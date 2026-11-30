@@ -16,7 +16,7 @@ const moreItems = [
 ] as const;
 type NavItem = (typeof primaryItems)[number] | (typeof moreItems)[number];
 
-export default function AppLayout({ children, title, description, action }: PropsWithChildren<{ title: string; description?: string; action?: React.ReactNode }>) {
+export default function AppLayout({ children, title, description, action, fullWidth = false }: PropsWithChildren<{ title: string; description?: string; action?: React.ReactNode; fullWidth?: boolean }>) {
     const { url, props } = usePage<{ flash?: { success?: string }; branding?: { logo_url?: string | null } }>();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
@@ -72,7 +72,7 @@ export default function AppLayout({ children, title, description, action }: Prop
             </div>
             {mobileOpen && <div className="border-t border-slate-200 bg-white p-4 lg:hidden dark:border-slate-800 dark:bg-slate-900"><div className="grid gap-2 sm:grid-cols-2">{[...primaryItems, ...moreItems].map(item => navLink(item, true))}</div></div>}
         </nav>
-        <main className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
+        <main className={clsx('mx-auto w-full p-4 sm:p-6 lg:p-8', !fullWidth && 'max-w-[1600px]')}>
             {props.flash?.success && <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">{props.flash.success}</div>}
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-2xl font-black text-slate-950 dark:text-white">{title}</h1>{description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}</div>{action}</div>
             {children}

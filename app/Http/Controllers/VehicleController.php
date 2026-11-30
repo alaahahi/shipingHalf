@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Trader;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class VehicleController extends Controller
@@ -27,6 +28,8 @@ class VehicleController extends Controller
             'trader_id' => ['nullable', 'exists:traders,id'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
             'year' => ['nullable', 'integer', 'between:1900,2100'], 'color' => ['nullable', 'string', 'max:50'], 'purchase_price' => ['required', 'numeric', 'min:0'],
             'lot_no' => ['nullable', 'string', 'max:80'], 'purchased_at' => ['nullable', 'date'],
+            'entry_date' => ['nullable', 'date'], 'container_opened_date' => ['nullable', 'date'],
+            'border_arrival_date' => ['nullable', 'date'], 'arrival_date' => ['nullable', 'date'],
         ]);
         $data['trader_id'] ??= Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0])->id;
         Vehicle::create($data);
@@ -39,5 +42,39 @@ class VehicleController extends Controller
         $vehicle->update($request->validate(['trader_id' => ['required', 'exists:traders,id']]));
 
         return back()->with('success', 'تم تعديل صاحب السيارة.');
+    }
+
+    public function update(Request $request, Vehicle $vehicle)
+    {
+        $request->merge([
+            'vin' => strtoupper(trim((string) $request->vin)),
+            'stock_no' => trim((string) $request->stock_no),
+        ]);
+        $data = $request->validate([
+            'stock_no' => ['required', 'string', 'max:50', Rule::unique('vehicles')->ignore($vehicle->id)],
+            'vin' => ['required', 'string', 'min:11', 'max:17', 'regex:/^[A-HJ-NPR-Z0-9]+$/', Rule::unique('vehicles')->ignore($vehicle->id)],
+            'trader_id' => ['required', 'exists:traders,id'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
+            'year' => ['nullable', 'integer', 'between:1900,2100'], 'color' => ['nullable', 'string', 'max:50'], 'purchase_price' => ['required', 'numeric', 'min:0'],
+            'lot_no' => ['nullable', 'string', 'max:80'], 'purchased_at' => ['nullable', 'date'],
+            'entry_date' => ['nullable', 'date'], 'container_opened_date' => ['nullable', 'date'],
+            'border_arrival_date' => ['nullable', 'date'], 'arrival_date' => ['nullable', 'date'],
+        ]);
+        $vehicle->update($data);
+
+        return back()->with('success', 'تم تحديث معلومات السيارة.');
+    }
+
+    public function destroy(Vehicle $vehicle)
+    {
+        $vehicle->delete();
+
+        return back()->with('success', 'تم نقل السيارة إلى المحذوفات ويمكن استرجاعها لاحقاً.');
+    }
+
+    public function restore(int $vehicle)
+    {
+        Vehicle::onlyTrashed()->findOrFail($vehicle)->restore();
+
+        return back()->with('success', 'تم استرجاع السيارة بنجاح.');
     }
 }

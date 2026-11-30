@@ -11,7 +11,7 @@ class BackupProductionData extends Command
 {
     protected $signature = 'system:backup {--keep=30 : Number of days to retain backups}';
 
-    protected $description = 'Back up the production database and private container attachments';
+    protected $description = 'Back up the production database and private attachments';
 
     public function handle(): int
     {
@@ -24,6 +24,10 @@ class BackupProductionData extends Command
             $attachments = storage_path('app/private/container-attachments');
             if (File::isDirectory($attachments)) {
                 File::copyDirectory($attachments, $backupDirectory.'/container-attachments');
+            }
+            $vehicleAttachments = storage_path('app/private/vehicle-attachments');
+            if (File::isDirectory($vehicleAttachments)) {
+                File::copyDirectory($vehicleAttachments, $backupDirectory.'/vehicle-attachments');
             }
             File::put($backupDirectory.'/backup-info.json', json_encode([
                 'created_at' => now()->toIso8601String(),

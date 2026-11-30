@@ -82,6 +82,10 @@ class SpreadsheetImportController extends Controller
                 'color' => $this->value($data, ['اللون', 'color']),
                 'purchase_price' => $this->number($this->value($data, ['سعرالشراء', 'purchaseprice', 'price'])),
                 'purchased_at' => $this->date($this->value($data, ['تاريخالشراء', 'purchasedate', 'date'])),
+                'entry_date' => $this->date($this->value($data, ['تاريخالادخال', 'entrydate', 'enteredat'])),
+                'container_opened_date' => $this->date($this->value($data, ['تاريخفتحالكونتير', 'تاريخفتحالحاوية', 'containeropeneddate', 'containeropendate'])),
+                'border_arrival_date' => $this->date($this->value($data, ['تاريخالوصولللمعبر', 'borderarrivaldate', 'borderdate'])),
+                'arrival_date' => $this->date($this->value($data, ['تاريخالوصول', 'arrivaldate', 'arrivedat'])),
             ]);
             $imported++;
         }

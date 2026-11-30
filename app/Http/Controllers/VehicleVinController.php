@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 class VehicleVinController extends Controller
 {
-    public function __invoke(string $vin): JsonResponse
+    public function __invoke(Request $request, string $vin): JsonResponse
     {
         $vin = strtoupper(trim($vin));
         if (! preg_match('/^[A-HJ-NPR-Z0-9]{11,17}$/', $vin)) {
@@ -20,7 +21,10 @@ class VehicleVinController extends Controller
             ], 422);
         }
 
-        $existing = Vehicle::withTrashed()->whereRaw('UPPER(vin) = ?', [$vin])->first();
+        $existing = Vehicle::withTrashed()
+            ->whereRaw('UPPER(vin) = ?', [$vin])
+            ->when($request->integer('exclude_id'), fn ($query, $id) => $query->whereKeyNot($id))
+            ->first();
         if ($existing) {
             return response()->json([
                 'exists' => true,

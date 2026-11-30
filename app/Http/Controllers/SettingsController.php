@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Services\VehicleMessageTemplateService;
 use App\Services\WaQueueService;
+use App\Models\VehicleLocation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
 class SettingsController extends Controller
@@ -25,6 +27,9 @@ class SettingsController extends Controller
                 'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
             ],
             'waQueueSettings' => $waQueue->settings(),
+            'vehicleLocations' => Schema::hasTable('vehicle_locations')
+                ? VehicleLocation::query()->orderBy('sort_order')->orderBy('id')->get()
+                : [],
         ]);
     }
 

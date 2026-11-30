@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 
 class Vehicle extends Model
 {
@@ -13,9 +14,21 @@ class Vehicle extends Model
 
     protected $appends = ['total_cost'];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Vehicle $vehicle) {
+            if (! $vehicle->vehicle_location_id && Schema::hasTable('vehicle_locations')) {
+                $vehicle->vehicle_location_id = VehicleLocation::query()->where('enabled', true)->orderBy('sort_order')->value('id');
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['purchased_at' => 'date', 'purchase_price' => 'decimal:2'];
+        return [
+            'purchased_at' => 'date', 'entry_date' => 'date', 'container_opened_date' => 'date',
+            'border_arrival_date' => 'date', 'arrival_date' => 'date', 'purchase_price' => 'decimal:2',
+        ];
     }
 
     public function trader()
@@ -36,6 +49,21 @@ class Vehicle extends Model
     public function messageLogs()
     {
         return $this->hasMany(VehicleMessageLog::class);
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(VehicleAttachment::class);
+    }
+
+    public function location()
+    {
+        return $this->belongsTo(VehicleLocation::class, 'vehicle_location_id');
+    }
+
+    public function locationHistory()
+    {
+        return $this->hasMany(VehicleLocationHistory::class);
     }
 
     public function getTotalCostAttribute(): string
