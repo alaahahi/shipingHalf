@@ -2,7 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardCheck, LoaderCircle, Plus, Search } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
-import SpreadsheetImport from '../../components/SpreadsheetImport';
+import { VehicleSpreadsheetImport } from '../../components/SpreadsheetImport';
 import VehicleOwnerButton from '../../components/VehicleOwnerButton';
 import { useLocale } from '../../components/Locale';
 import { Button, Card, Field, Input, Modal, Select, money } from '../../components/UI';
@@ -105,7 +105,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
         }
     };
 
-    return <AppLayout title="السيارات" description={`${vehicles.total} سيارة مسجلة`} action={<div className="flex flex-wrap gap-2"><SpreadsheetImport endpoint="/vehicles/import" title="استيراد السيارات من Excel" columns="يدعم ملف التفريغ: COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil"/><Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة سيارة</span></Button></div>}>
+    return <AppLayout title="السيارات" description={`${vehicles.total} سيارة مسجلة`} action={<div className="flex flex-wrap gap-2"><VehicleSpreadsheetImport/><Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة سيارة</span></Button></div>}>
         <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                 <form onSubmit={event => { event.preventDefault(); const value = new FormData(event.currentTarget).get('search'); router.get('/vehicles', { search: value }, { preserveState: true }); }} className="relative max-w-md flex-1">

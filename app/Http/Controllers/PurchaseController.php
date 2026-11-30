@@ -22,7 +22,7 @@ class PurchaseController extends Controller
             'purchases' => Inertia::scroll(fn () => Vehicle::query()
                 ->when($showDeleted, fn ($query) => $query->onlyTrashed())
                 ->with([
-                    'trader', 'location', 'attachments' => fn ($files) => $files->latest(), 'messageLogs' => fn ($logs) => $logs->latest('sent_at')->latest('id'),
+                    'trader', 'consigneeTrader', 'location', 'attachments' => fn ($files) => $files->latest(), 'messageLogs' => fn ($logs) => $logs->latest('sent_at')->latest('id'),
                     'locationHistory' => fn ($history) => $history->with(['fromLocation', 'toLocation'])->latest('changed_at')->latest('id')->limit(20),
                 ])
                 ->where('status', 'purchased')
@@ -37,6 +37,7 @@ class PurchaseController extends Controller
                 ->paginate(50)
                 ->withQueryString()),
             'traders' => Trader::query()->orderBy('name')->get(['id', 'name', 'phone']),
+            'companies' => Trader::query()->where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']),
             'filters' => ['search' => $search, 'deleted' => $showDeleted],
             'deletedCount' => Vehicle::onlyTrashed()->count(),
             'messageTemplates' => [

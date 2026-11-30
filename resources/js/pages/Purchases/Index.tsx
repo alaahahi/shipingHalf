@@ -1,8 +1,8 @@
 import { Form, InfiniteScroll, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Clock3, FileImage, Info, LoaderCircle, MessageCircle, PackageOpen, Paperclip, Pencil, Plus, RotateCcw, Search, Send, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock3, FileImage, Info, LoaderCircle, MessageCircle, PackageOpen, Paperclip, Pencil, Plus, RotateCcw, Search, Send, Trash2 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
-import SpreadsheetImport from '../../components/SpreadsheetImport';
+import { VehicleSpreadsheetImport } from '../../components/SpreadsheetImport';
 import { Button, Card, Field, formatDate, Input, Modal, money, Select } from '../../components/UI';
 import { Pagination, Trader, Vehicle } from '../../types';
 import { VehicleLocation } from '../../types';
@@ -10,7 +10,7 @@ import { useLocale } from '../../components/Locale';
 import DocumentVehicleMatcher from '../../components/DocumentVehicleMatcher';
 
 type Templates = Record<'registration' | 'erbil_arrival', Record<'ar' | 'en' | 'ckb', string>>;
-type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string; deleted?: boolean }; deletedCount: number; messageTemplates: Templates; vehicleLocations: VehicleLocation[] };
+type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; filters: { search?: string; deleted?: boolean }; deletedCount: number; messageTemplates: Templates; vehicleLocations: VehicleLocation[] };
 type VinState = { status: 'idle' | 'checking' | 'available' | 'duplicate' | 'invalid' | 'error'; message?: string };
 
 function todayInBaghdad() {
@@ -90,7 +90,7 @@ function fillMessage(template: string, vehicle: Vehicle) {
     return message.replace(/^(?:اللون|Color|ڕەنگ):\s*—\s*$/gmu, '').replace(/\n{3,}/g, '\n\n');
 }
 
-export default function Purchases({ purchases, traders, filters, deletedCount, messageTemplates, vehicleLocations }: Props) {
+export default function Purchases({ purchases, traders, companies, filters, deletedCount, messageTemplates, vehicleLocations }: Props) {
     const { locale } = useLocale();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<Vehicle | null>(null);
@@ -99,8 +99,15 @@ export default function Purchases({ purchases, traders, filters, deletedCount, m
     const [historyVehicle, setHistoryVehicle] = useState<Vehicle | null>(null);
     const [attachmentVehicle, setAttachmentVehicle] = useState<Vehicle | null>(null);
     const [detailsVehicle, setDetailsVehicle] = useState<Vehicle | null>(null);
+    const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
+    const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
     const [sendType, setSendType] = useState<'registration' | 'erbil_arrival'>('registration');
     const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb' | 'all'>('ar');
+    const editApproval = (vehicle: Vehicle) => {
+        setApprovalVehicle(vehicle);
+        approvalForm.setData({ delivery_approved_at: vehicle.delivery_approved_at?.slice(0, 10) ?? '', delivery_approval_note: vehicle.delivery_approval_note ?? '' });
+        approvalForm.clearErrors();
+    };
     const preview = !sendVehicle ? '' : sendLocale === 'all'
         ? (['ar', 'ckb', 'en'] as const).map(locale => fillMessage(messageTemplates[sendType][locale], sendVehicle)).join('\n\n━━━━━━━━━━━━\n\n')
         : fillMessage(messageTemplates[sendType][sendLocale], sendVehicle);
@@ -108,20 +115,20 @@ export default function Purchases({ purchases, traders, filters, deletedCount, m
     return <AppLayout fullWidth title="المشتريات" description={`${purchases.total} سيارة مشتراة`} action={<div className="flex flex-wrap gap-2">
         <DocumentVehicleMatcher/>
         <Button className="bg-slate-700 hover:bg-slate-800" onClick={() => router.get('/purchases', filters.deleted ? {} : { deleted: 1 })}>{filters.deleted ? 'عرض السيارات' : `المحذوفات (${deletedCount})`}</Button>
-        <SpreadsheetImport endpoint="/vehicles/import" title="استيراد ملف تفريغ السيارات من Excel" buttonLabel="استيراد ملف التفريغ" columns="COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil"/>
+        <VehicleSpreadsheetImport/>
         <Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة عملية شراء</span></Button>
     </div>}>
         <Card className="mb-5 p-4"><form onSubmit={event => { event.preventDefault(); const search = new FormData(event.currentTarget).get('search'); router.get('/purchases', { search, deleted: filters.deleted ? 1 : undefined }, { preserveState: true }); }} className="relative max-w-lg"><Input name="search" defaultValue={filters.search} placeholder="بحث بـ VIN أو المخزون أو اللوت أو التاجر..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/></form></Card>
 
         <InfiniteScroll data="purchases" onlyNext preserveUrl={false} buffer={300} loading={<div className="flex items-center justify-center gap-2 py-6 text-sm font-bold text-indigo-600"><LoaderCircle className="animate-spin" size={20}/>جارٍ تحميل المزيد...</div>}>
             <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[1550px] text-sm">
-                <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900/60"><tr>{['تسلسل', 'تاريخ الإدخال بالنظام', 'المخزون', 'رقم اللوت', 'VIN', 'السيارة', 'الزبون / الشركة', 'رقم الهاتف', 'موقع السيارة', 'سعر الشراء', 'التكلفة الحالية', 'المرفقات', 'الإجراءات'].map(header => <th key={header} className="p-3 text-right">{header}</th>)}</tr></thead>
+                <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900/60"><tr>{['تسلسل', 'تاريخ الإدخال بالنظام', 'المخزون', 'رقم اللوت', 'VIN', 'السيارة', 'الشركة المستلمة', 'موافقة التسليم', 'الزبون / الشركة', 'رقم الهاتف', 'موقع السيارة', 'سعر الشراء', 'التكلفة الحالية', 'المرفقات', 'الإجراءات'].map(header => <th key={header} className="whitespace-nowrap p-3 text-right">{header}</th>)}</tr></thead>
                 <tbody>{purchases.data.map((vehicle, index) => <tr key={vehicle.id} className="border-t border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50">
                     <td className="p-3 text-center font-black text-slate-500">{index + 1}</td><td className="p-3">{formatDate(vehicle.created_at)}</td><td className="p-3 font-black text-indigo-600 dark:text-indigo-400">{vehicle.stock_no}</td><td className="p-3">{vehicle.lot_no ?? '—'}</td><td className="p-3 font-mono text-xs" dir="ltr">{vehicle.vin}</td>
-                    <td className="p-3"><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year ?? '—'} · {vehicle.color ?? '—'}</div></td><td className="p-3"><select disabled={filters.deleted} value={vehicle.trader?.id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/trader`, { trader_id: event.target.value }, { preserveScroll: true })} className="h-10 min-w-44 rounded-xl border border-slate-300 bg-white px-2 text-sm font-bold dark:border-slate-600 dark:bg-slate-800">{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}</option>)}</select></td><td className="p-3 font-mono" dir="ltr">{vehicle.trader?.phone ?? '—'}</td><td className="p-3"><select disabled={filters.deleted} value={vehicle.vehicle_location_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/location`, { vehicle_location_id: event.target.value }, { preserveScroll: true })} className="h-10 min-w-40 rounded-xl border-2 bg-white px-2 text-sm font-bold dark:bg-slate-800" style={{ borderColor: vehicle.location?.color ?? '#cbd5e1', color: vehicle.location?.color ?? undefined }}>{vehicleLocations.map(location => <option key={location.id} value={location.id}>{locale === 'en' ? location.name_en : location.name_ar}</option>)}</select></td><td className="p-3">{money(vehicle.purchase_price)}</td><td className="p-3 font-black">{money(vehicle.total_cost)}</td>
+                    <td className="p-3"><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year ?? '—'} · {vehicle.color ?? '—'}</div></td><td className="p-3"><select disabled={filters.deleted} value={vehicle.consignee_trader_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/consignee-trader`, { consignee_trader_id: event.target.value || null }, { preserveScroll: true })} className="h-10 min-w-48 rounded-xl border border-slate-300 bg-white px-2 text-sm font-bold dark:border-slate-600 dark:bg-slate-800"><option value="">{vehicle.consignee_trader?.name ?? 'اختر الشركة'}</option>{companies.map(company => <option key={company.id} value={company.id}>{company.name}{company.phone ? ` · ${company.phone}` : ''}</option>)}</select></td><td className="p-3">{vehicle.delivery_approved_at ? <button type="button" disabled={filters.deleted} onClick={() => editApproval(vehicle)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-700 disabled:opacity-50"><ClipboardCheck size={13}/>{vehicle.delivery_approved_at.slice(0, 10)}</button> : <button type="button" disabled={filters.deleted} onClick={() => editApproval(vehicle)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-slate-600 disabled:opacity-50"><ClipboardCheck size={13}/>إدخال الموافقة</button>}{vehicle.delivery_approval_note && <div className="max-w-48 whitespace-normal text-xs text-slate-500">{vehicle.delivery_approval_note}</div>}</td><td className="p-3"><select disabled={filters.deleted} value={vehicle.trader?.id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/trader`, { trader_id: event.target.value }, { preserveScroll: true })} className="h-10 min-w-44 rounded-xl border border-slate-300 bg-white px-2 text-sm font-bold dark:border-slate-600 dark:bg-slate-800">{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}</option>)}</select></td><td className="p-3 font-mono" dir="ltr">{vehicle.trader?.phone ?? '—'}</td><td className="p-3"><select disabled={filters.deleted} value={vehicle.vehicle_location_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/location`, { vehicle_location_id: event.target.value }, { preserveScroll: true })} className="h-10 min-w-40 rounded-xl border-2 bg-white px-2 text-sm font-bold dark:bg-slate-800" style={{ borderColor: vehicle.location?.color ?? '#cbd5e1', color: vehicle.location?.color ?? undefined }}>{vehicleLocations.map(location => <option key={location.id} value={location.id}>{locale === 'en' ? location.name_en : location.name_ar}</option>)}</select></td><td className="p-3">{money(vehicle.purchase_price)}</td><td className="p-3 font-black">{money(vehicle.total_cost)}</td>
                     <td className="p-3"><button type="button" onClick={() => setAttachmentVehicle(vehicle)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300"><Paperclip size={16}/>{vehicle.attachments?.length ?? 0}</button></td>
                     <td className="p-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setDetailsVehicle(vehicle)} title="معلومات السيارة" className="rounded-lg p-2 text-sky-600 hover:bg-sky-50"><Info size={17}/></button>{filters.deleted ? <button type="button" onClick={() => router.post(`/vehicles/${vehicle.id}/restore`)} title="استرجاع" className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50"><RotateCcw size={17}/></button> : <><button type="button" onClick={() => setHistoryVehicle(vehicle)} title="سجل المواقع" className="rounded-lg p-2 text-amber-600 hover:bg-amber-50"><Clock3 size={16}/></button><button type="button" onClick={() => setEditing(vehicle)} title="تعديل" className="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50"><Pencil size={16}/></button><button type="button" onClick={() => setSendVehicle(vehicle)} disabled={!vehicle.trader?.phone} title="إرسال واتساب" className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Send size={15}/>إرسال</button><button type="button" onClick={() => setMessageVehicle(vehicle)} title="سجل الرسائل" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400"><MessageCircle size={16}/>{vehicle.message_logs?.length ?? 0}</button><button type="button" onClick={() => window.confirm(`حذف السيارة ${vehicle.stock_no}؟ يمكن استرجاعها من المحذوفات.`) && router.delete(`/vehicles/${vehicle.id}`, { preserveScroll: true })} title="حذف" className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 size={17}/></button></>}</div></td>
-                </tr>)}{!purchases.data.length && <tr><td colSpan={13} className="p-12 text-center text-slate-400"><PackageOpen className="mx-auto mb-3" size={40}/>{filters.deleted ? 'لا توجد سيارات محذوفة' : 'لا توجد مشتريات'}</td></tr>}</tbody>
+                </tr>)}{!purchases.data.length && <tr><td colSpan={15} className="p-12 text-center text-slate-400"><PackageOpen className="mx-auto mb-3" size={40}/>{filters.deleted ? 'لا توجد سيارات محذوفة' : 'لا توجد مشتريات'}</td></tr>}</tbody>
             </table></div></Card>
         </InfiniteScroll>
 
@@ -129,6 +136,13 @@ export default function Purchases({ purchases, traders, filters, deletedCount, m
             <PurchaseForm traders={traders} onSuccess={() => setOpen(false)}/>
         </Modal>
         <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="تعديل معلومات السيارة">{editing && <PurchaseForm vehicle={editing} traders={traders} onSuccess={() => setEditing(null)}/>}</Modal>
+        <Modal open={Boolean(approvalVehicle)} onClose={() => setApprovalVehicle(null)} title={`موافقة التسليم ${approvalVehicle ? `· ${approvalVehicle.stock_no}` : ''}`}>
+            <form onSubmit={event => { event.preventDefault(); if (!approvalVehicle) return; approvalForm.put(`/vehicles/${approvalVehicle.id}/delivery-approval`, { preserveScroll: true, onSuccess: () => setApprovalVehicle(null) }); }} className="grid gap-4 p-5">
+                <Field label="تاريخ الموافقة"><Input type="date" value={approvalForm.data.delivery_approved_at} onChange={event => approvalForm.setData('delivery_approved_at', event.target.value)} required/>{approvalForm.errors.delivery_approved_at && <p className="mt-1 text-xs text-red-600">{approvalForm.errors.delivery_approved_at}</p>}</Field>
+                <Field label="ملاحظة الموافقة"><textarea value={approvalForm.data.delivery_approval_note} onChange={event => approvalForm.setData('delivery_approval_note', event.target.value)} rows={4} maxLength={2000} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900" placeholder="أدخل ملاحظة الموافقة إن وجدت"/>{approvalForm.errors.delivery_approval_note && <p className="mt-1 text-xs text-red-600">{approvalForm.errors.delivery_approval_note}</p>}</Field>
+                <div className="flex justify-end border-t pt-4"><Button disabled={approvalForm.processing}>{approvalForm.processing ? 'جارٍ الحفظ...' : 'حفظ الموافقة'}</Button></div>
+            </form>
+        </Modal>
         <Modal open={Boolean(detailsVehicle)} onClose={() => setDetailsVehicle(null)} title="معلومات السيارة">
             {detailsVehicle && <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
                 {[
