@@ -1,5 +1,5 @@
 import { Form, router } from '@inertiajs/react';
-import { DatabaseBackup, FileWarning, ImageUp, MessageCircle, Play, Upload } from 'lucide-react';
+import { DatabaseBackup, FileWarning, ImageUp, MessageCircle, Play, Trash2, Upload } from 'lucide-react';
 import AppLayout from '../../components/AppLayout';
 import { Button, Card } from '../../components/UI';
 import { ContainerStatus, VehicleLocation } from '../../types';
@@ -36,6 +36,9 @@ export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMe
     const runMigrations = () => {
         if (confirm('سيتم إنشاء Backup أولاً ثم تشغيل migrations. هل تريد المتابعة؟')) router.post('/settings/migrations');
     };
+    const clearErrorLog = () => {
+        if (confirm('هل تريد تفريغ سجل أخطاء Laravel بالكامل؟ لا يمكن استعادة السجل بعد التفريغ.')) router.post('/settings/error-log/clear');
+    };
 
     return <AppLayout title="الإعدادات" description="الشعار وصيانة قاعدة البيانات وسجل الأخطاء">
         <div className="grid gap-5 xl:grid-cols-2">
@@ -47,6 +50,6 @@ export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMe
         <Card className="mt-5 p-5"><div className="flex items-start gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><MessageCircle size={20}/></div><div><h2 className="font-black">إعدادات WA Queue</h2><p className="text-sm text-slate-500">اربط النظام بنفس خادم واتساب المستخدم في Vinstack.</p></div></div><Form action="/settings/wa-queue" method="put" className="mt-5 grid gap-4 md:grid-cols-3">{({ processing, errors }) => <><label className="flex items-center gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700"><input type="checkbox" name="enabled" value="1" defaultChecked={waQueueSettings.enabled}/><b>تفعيل إرسال واتساب</b></label><label className="md:col-span-2"><span className="mb-1.5 block text-xs font-bold">WA Queue Base URL</span><input name="base_url" type="url" required defaultValue={waQueueSettings.base_url ?? ''} placeholder="https://wa-queue.example.com/api/v1" dir="ltr" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"/>{errors.base_url && <p className="text-xs text-red-600">{errors.base_url}</p>}</label><label><span className="mb-1.5 block text-xs font-bold">Sender ID</span><input name="sender_id" type="number" min="1" defaultValue={waQueueSettings.sender_id ?? ''} dir="ltr" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"/></label><div className="flex flex-wrap items-end gap-2 md:col-span-2"><Button disabled={processing}>حفظ إعدادات واتساب</Button><Button type="button" onClick={() => router.post('/settings/wa-queue/test')} className="bg-slate-700 hover:bg-slate-800">اختبار الاتصال</Button>{errors.wa_queue && <p className="w-full text-sm font-bold text-red-600">{errors.wa_queue}</p>}</div></>}</Form></Card>
         <MessageTemplateEditor title="رسالة تسجيل السيارة قبل الحدود" description="تُرسل للتاجر قبل إرسال السيارة إلى المنفذ الحدودي، وتُضاف معلومات السيارة تلقائياً." endpoint="/settings/vehicle-message-templates" templates={vehicleMessageTemplates.registration}/>
         <MessageTemplateEditor title="رسالة وصول السيارة إلى أربيل" description="تُرسل للتاجر عند وصول السيارة إلى أربيل، وتستخدم معلومات السيارة نفسها مع محتوى مستقل." endpoint="/settings/erbil-arrival-message-templates" templates={vehicleMessageTemplates.erbil_arrival}/>
-        <Card className="mt-5 overflow-hidden"><div className="flex items-center gap-3 border-b p-5 dark:border-slate-700"><div className="flex size-10 items-center justify-center rounded-xl bg-red-100 text-red-700"><FileWarning size={20}/></div><div><h2 className="font-black">سجل أخطاء Laravel</h2><p className="text-xs text-slate-500">آخر 250 سطراً من laravel.log</p></div></div><pre className="max-h-[520px] overflow-auto bg-slate-950 p-5 text-left text-xs leading-6 text-slate-200" dir="ltr">{errorLog}</pre></Card>
+        <Card className="mt-5 overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b p-5 dark:border-slate-700"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-red-100 text-red-700"><FileWarning size={20}/></div><div><h2 className="font-black">سجل أخطاء Laravel</h2><p className="text-xs text-slate-500">آخر 250 سطراً من laravel.log</p></div></div><Button type="button" onClick={clearErrorLog} className="bg-red-600 hover:bg-red-700"><span className="flex items-center gap-2"><Trash2 size={16}/>تفريغ السجل</span></Button></div><pre className="max-h-[520px] overflow-auto bg-slate-950 p-5 text-left text-xs leading-6 text-slate-200" dir="ltr">{errorLog}</pre></Card>
     </AppLayout>;
 }
