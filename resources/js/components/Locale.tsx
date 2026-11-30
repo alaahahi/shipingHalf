@@ -31,6 +31,7 @@ const english: Record<string, string> = {
     'إضافة عملية شراء': 'Add Purchase', 'استيراد المشتريات من Excel': 'Import Purchases from Excel',
     'تعديل معلومات السيارة': 'Edit Vehicle Information',
     'تاريخ الشراء': 'Purchase Date', 'تاريخ الإدخال بالنظام': 'System Entry Date', 'رقم اللوت': 'Lot Number',
+    'معلومات السيارة': 'Vehicle Information',
     'تاريخ الإدخال': 'Entry Date', 'تاريخ فتح الحاوية': 'Container Opening Date',
     'تاريخ الوصول إلى المعبر': 'Border Arrival Date', 'تاريخ الوصول': 'Arrival Date',
     'تواريخ المتابعة': 'Tracking Dates', 'الإدخال:': 'Entry:', 'فتح الحاوية:': 'Container Opened:', 'المعبر:': 'Border:', 'الوصول:': 'Arrival:',
