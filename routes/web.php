@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContainerController;
+use App\Http\Controllers\ContainerStatusController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RoadShipmentController;
@@ -43,6 +44,7 @@ Route::get('/containers', [ContainerController::class, 'index'])->name('containe
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
 Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
 Route::put('/containers/{container}', [ContainerController::class, 'update'])->name('containers.update');
+Route::put('/containers/{container}/operational-status', [ContainerController::class, 'updateOperationalStatus'])->name('containers.operational-status');
 Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');
 Route::post('/containers/{container}/vehicles', [ContainerController::class, 'attachVehicle'])->name('containers.vehicles.store');
 Route::delete('/containers/{container}/vehicles/{vehicle}', [ContainerController::class, 'detachVehicle'])->name('containers.vehicles.destroy');
@@ -64,6 +66,8 @@ Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
 Route::post('/settings/vehicle-locations', [VehicleLocationController::class, 'store'])->name('settings.vehicle-locations.store');
 Route::put('/settings/vehicle-locations/{vehicleLocation}', [VehicleLocationController::class, 'update'])->name('settings.vehicle-locations.update');
+Route::post('/settings/container-statuses', [ContainerStatusController::class, 'store'])->name('settings.container-statuses.store');
+Route::put('/settings/container-statuses/{containerStatus}', [ContainerStatusController::class, 'update'])->name('settings.container-statuses.update');
 Route::put('/settings/wa-queue', [SettingsController::class, 'updateWaQueue'])->name('settings.wa-queue');
 Route::post('/settings/wa-queue/test', [SettingsController::class, 'testWaQueue'])->name('settings.wa-queue.test');
 Route::put('/settings/vehicle-message-templates', [SettingsController::class, 'updateVehicleMessageTemplates'])->name('settings.vehicle-message-templates');

@@ -18,6 +18,11 @@ class Container extends Model
         return $this->hasMany(Vehicle::class);
     }
 
+    public function containerStatus()
+    {
+        return $this->belongsTo(ContainerStatus::class);
+    }
+
     public function expenses()
     {
         return $this->morphMany(Expense::class, 'expenseable');

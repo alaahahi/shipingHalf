@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\VehicleMessageTemplateService;
 use App\Services\WaQueueService;
 use App\Models\VehicleLocation;
+use App\Models\ContainerStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -29,6 +30,9 @@ class SettingsController extends Controller
             'waQueueSettings' => $waQueue->settings(),
             'vehicleLocations' => Schema::hasTable('vehicle_locations')
                 ? VehicleLocation::query()->orderBy('sort_order')->orderBy('id')->get()
+                : [],
+            'containerStatuses' => Schema::hasTable('container_statuses')
+                ? ContainerStatus::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
         ]);
     }

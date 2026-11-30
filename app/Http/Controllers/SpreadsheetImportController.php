@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Container;
+use App\Models\ContainerStatus;
 use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Services\SpreadsheetReader;
@@ -61,7 +62,7 @@ class SpreadsheetImportController extends Controller
                 }
                 $releaseStatus = strtoupper(trim((string) $this->value($data, ['blstatus', 'status', 'حالةbl'])));
                 $containerData = [
-                    'sequence_no' => $this->nullableNumber($this->value($data, ['تسلسل', 'sequence', 'sira', 'no'])) ?? ($container?->sequence_no ?? ((int) Container::max('sequence_no') + 1)),
+                    'sequence_no' => $container?->sequence_no ?? ((int) Container::max('sequence_no') + 1),
                     'container_no' => $number,
                     'shipment_date' => $this->date($this->value($data, ['التاريخ', 'date', 'tarih', 'eta', 'estimatedtimeofarrival'])) ?? $container?->shipment_date,
                     'shipping_agent' => $this->value($data, ['الوكيل', 'shippingagent', 'acenta', 'carrier']) ?: ($container?->shipping_agent ?? 'KARAKUŞ'),
@@ -73,7 +74,9 @@ class SpreadsheetImportController extends Controller
                     $container->update($containerData);
                     $updated++;
                 } else {
-                    $container = Container::create($containerData + ['paid_amount' => 0]);
+                    $defaultStatusId = ContainerStatus::where('enabled', true)->orderBy('sort_order')->orderBy('id')->value('id')
+                        ?? ContainerStatus::orderBy('sort_order')->orderBy('id')->value('id');
+                    $container = Container::create($containerData + ['paid_amount' => 0, 'container_status_id' => $defaultStatusId]);
                     $imported++;
                 }
                 foreach (['agent' => ['أجورالوكيل', 'agentfee', 'acenta2', 'acentaucreti'], 'mip' => ['mip'], 'demurrage' => ['demurrage', 'demuraj'], 'depot' => ['المخزن', 'depot', 'depo'], 'commission' => ['العمولة', 'commission', 'komisyon'], 'customs' => ['مصروفالجمارك', 'customs', 'gumrukmasraf']] as $category => $aliases) {

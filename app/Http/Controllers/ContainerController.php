@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Container;
 use App\Models\ContainerAttachment;
+use App\Models\ContainerStatus;
 use App\Models\Vehicle;
 use App\Services\CostAllocationService;
 use Illuminate\Http\Request;
@@ -13,10 +14,17 @@ use Inertia\Inertia;
 
 class ContainerController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate(['status_id' => ['nullable', 'integer', 'exists:container_statuses,id']]);
+        $statusId = $filters['status_id'] ?? null;
+
         return Inertia::render('Containers/Index', [
-            'containers' => Inertia::scroll(fn () => Container::withCount('vehicles')->withSum('expenses', 'amount')->latest()->paginate(50)),
+            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')->withCount('vehicles')->withSum('expenses', 'amount')
+                ->when($statusId, fn ($query) => $query->where('container_status_id', $statusId))
+                ->orderByDesc('sequence_no')->orderByDesc('id')->paginate(50)),
+            'containerStatuses' => ContainerStatus::orderBy('sort_order')->orderBy('id')->get(),
+            'statusFilter' => $statusId,
         ]);
     }
 
@@ -24,8 +32,11 @@ class ContainerController extends Controller
     {
         $data = $this->validateExcelRow($request);
         DB::transaction(function () use ($data) {
+            $nextSequence = ((int) Container::max('sequence_no')) + 1;
             $container = Container::create([
-                'sequence_no' => $data['sequence_no'] ?? ((int) Container::max('sequence_no') + 1),
+                'sequence_no' => $nextSequence,
+                'container_status_id' => ContainerStatus::where('enabled', true)->orderBy('sort_order')->orderBy('id')->value('id')
+                    ?? ContainerStatus::orderBy('sort_order')->orderBy('id')->value('id'),
                 'container_no' => $data['container_no'], 'bill_of_lading' => $data['bill_of_lading'] ?? null,
                 'arf_date' => $data['arf_date'] ?? null, 'shipping_agent' => $data['shipping_agent'] ?? null,
                 'shipment_date' => $data['shipment_date'] ?? null, 'paid_amount' => $data['paid_amount'] ?? 0,
@@ -42,7 +53,7 @@ class ContainerController extends Controller
         $data = $this->validateExcelRow($request, $container);
         DB::transaction(function () use ($container, $data) {
             $container->update([
-                'sequence_no' => $data['sequence_no'], 'container_no' => $data['container_no'],
+                'container_no' => $data['container_no'],
                 'bill_of_lading' => $data['bill_of_lading'] ?? null, 'arf_date' => $data['arf_date'] ?? null,
                 'shipping_agent' => $data['shipping_agent'] ?? null, 'shipment_date' => $data['shipment_date'] ?? null,
                 'paid_amount' => $data['paid_amount'] ?? 0,
@@ -51,6 +62,17 @@ class ContainerController extends Controller
         });
 
         return back()->with('success', 'تم تحديث معلومات الحاوية.');
+    }
+
+    public function updateOperationalStatus(Request $request, Container $container)
+    {
+        abort_if($container->allocation_locked_at, 422, 'لا يمكن تعديل حالة الحاوية بعد اعتماد التوزيع.');
+        $data = $request->validate(['container_status_id' => ['required', 'integer', 'exists:container_statuses,id']]);
+        $status = ContainerStatus::findOrFail($data['container_status_id']);
+        abort_unless($status->enabled || (int) $container->container_status_id === (int) $status->id, 422, 'هذه الحالة غير مفعّلة.');
+        $container->update(['container_status_id' => $status->id]);
+
+        return back()->with('success', 'تم تحديث حالة الحاوية.');
     }
 
     public function show(Container $container)
@@ -133,10 +155,7 @@ class ContainerController extends Controller
     private function validateExcelRow(Request $request, ?Container $container = null): array
     {
         $uniqueContainer = 'unique:containers,container_no'.($container ? ','.$container->id : '');
-        $uniqueSequence = 'unique:containers,sequence_no'.($container ? ','.$container->id : '');
-
         return $request->validate([
-            'sequence_no' => [$container ? 'required' : 'nullable', 'integer', 'min:1', $uniqueSequence],
             'shipment_date' => ['nullable', 'date'], 'shipping_agent' => ['nullable', 'string', 'max:100'],
             'bill_of_lading' => ['nullable', 'string', 'max:80'], 'container_no' => ['required', 'string', 'max:50', $uniqueContainer],
             'arf_date' => ['nullable', 'date'], 'agent_fee' => ['nullable', 'numeric', 'min:0'],
