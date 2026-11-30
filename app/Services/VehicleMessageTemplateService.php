@@ -8,41 +8,44 @@ use Illuminate\Support\Facades\Schema;
 
 class VehicleMessageTemplateService
 {
-    public const SETTING_PREFIX = 'vehicle_registration_message_';
+    public const TYPES = ['registration', 'erbil_arrival'];
 
-    public function templates(): array
+    public function templates(string $type = 'registration'): array
     {
-        $defaults = $this->defaults();
+        $defaults = $this->defaults()[$type] ?? $this->defaults()['registration'];
 
         if (! Schema::hasTable('app_settings')) {
             return $defaults;
         }
 
         $stored = AppSetting::query()
-            ->whereIn('key', array_map(fn (string $locale) => self::SETTING_PREFIX.$locale, array_keys($defaults)))
+            ->whereIn('key', array_map(fn (string $locale) => $this->key($type, $locale), array_keys($defaults)))
             ->pluck('value', 'key');
 
         foreach ($defaults as $locale => $template) {
-            $defaults[$locale] = $stored->get(self::SETTING_PREFIX.$locale) ?: $template;
+            $defaults[$locale] = $stored->get($this->key($type, $locale)) ?: $template;
         }
 
         return $defaults;
     }
 
-    public function save(array $templates): void
+    public function save(string $type, array $templates): void
     {
+        abort_unless(in_array($type, self::TYPES, true), 422, 'نوع الرسالة غير صالح.');
+
         foreach ($templates as $locale => $template) {
             AppSetting::query()->updateOrCreate(
-                ['key' => self::SETTING_PREFIX.$locale],
+                ['key' => $this->key($type, $locale)],
                 ['value' => trim($template)],
             );
         }
     }
 
-    public function render(Vehicle $vehicle, string $locale): string
+    public function render(Vehicle $vehicle, string $locale, string $type = 'registration'): string
     {
         $vehicle->loadMissing('trader');
-        $template = $this->templates()[$locale] ?? $this->templates()['ar'];
+        $templates = $this->templates($type);
+        $template = $templates[$locale] ?? $templates['ar'];
         $values = [
             '{stock_no}' => $vehicle->stock_no ?: '—',
             '{vin}' => $vehicle->vin ?: '—',
@@ -60,7 +63,8 @@ class VehicleMessageTemplateService
     public function defaults(): array
     {
         return [
-            'ar' => <<<'TEXT'
+            'registration' => [
+                'ar' => <<<'TEXT'
 السادة أصحاب السيارات المحترمون،
 
 معلومات السيارة:
@@ -76,7 +80,7 @@ class VehicleMessageTemplateService
 
 يرجى الرد بأسرع وقت ممكن لضمان استكمال الإجراءات دون تأخير. شكراً لتعاونكم.
 TEXT,
-            'en' => <<<'TEXT'
+                'en' => <<<'TEXT'
 Dear Vehicle Owners,
 
 Vehicle information:
@@ -92,7 +96,7 @@ Please pay the transportation cost; otherwise, the vehicle will be registered un
 
 Please let us know as soon as possible. Thank you for your cooperation.
 TEXT,
-            'ckb' => <<<'TEXT'
+                'ckb' => <<<'TEXT'
 خاوەن ئۆتۆمبێلە بەڕێزەکان،
 
 زانیاری ئۆتۆمبێل:
@@ -108,6 +112,62 @@ TEXT,
 
 تکایە بە زووترین کات ئاگادارمان بکەنەوە. سوپاس بۆ هاوکاریتان.
 TEXT,
+            ],
+            'erbil_arrival' => [
+                'ar' => <<<'TEXT'
+السيد صاحب السيارة المحترم،
+
+نود إعلامكم بوصول سيارتكم إلى أربيل.
+
+معلومات السيارة:
+رقم المخزون: {stock_no}
+رقم VIN: {vin}
+السيارة: {year} {make} {model}
+اللون: {color}
+التاجر: {trader}
+
+يرجى التواصل معنا في أقرب وقت لاستكمال إجراءات الاستلام وتسديد المبالغ المستحقة إن وجدت.
+
+شكراً لتعاونكم.
+TEXT,
+                'en' => <<<'TEXT'
+Dear Vehicle Owner,
+
+We would like to inform you that your vehicle has arrived in Erbil.
+
+Vehicle information:
+Stock number: {stock_no}
+VIN: {vin}
+Vehicle: {year} {make} {model}
+Color: {color}
+Trader: {trader}
+
+Please contact us as soon as possible to complete the collection procedures and settle any outstanding amount, if applicable.
+
+Thank you for your cooperation.
+TEXT,
+                'ckb' => <<<'TEXT'
+خاوەن ئۆتۆمبێلی بەڕێز،
+
+ئاگادارت دەکەینەوە کە ئۆتۆمبێلەکەت گەیشتووەتە هەولێر.
+
+زانیاری ئۆتۆمبێل:
+ژمارەی کۆگا: {stock_no}
+ژمارەی VIN: {vin}
+ئۆتۆمبێل: {year} {make} {model}
+ڕەنگ: {color}
+بازرگان: {trader}
+
+تکایە بە زووترین کات پەیوەندیمان پێوە بکە بۆ تەواوکردنی ڕێکارەکانی وەرگرتن و دانەوەی هەر بڕە پارەیەکی ماوە، ئەگەر هەبێت.
+
+سوپاس بۆ هاوکاریت.
+TEXT,
+            ],
         ];
+    }
+
+    private function key(string $type, string $locale): string
+    {
+        return 'vehicle_message_'.$type.'_'.$locale;
     }
 }

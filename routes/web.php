@@ -44,6 +44,7 @@ Route::get('/settings', [SettingsController::class, 'index'])->name('settings.in
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
 Route::put('/settings/vehicle-message-templates', [SettingsController::class, 'updateVehicleMessageTemplates'])->name('settings.vehicle-message-templates');
+Route::put('/settings/erbil-arrival-message-templates', [SettingsController::class, 'updateErbilArrivalTemplates'])->name('settings.erbil-arrival-message-templates');
 
 foreach (['purchases', 'sales', 'expenses', 'accounting', 'ledger', 'reports'] as $page) {
     Route::get('/'.$page, fn () => inertia('Placeholder', ['section' => $page]))->name($page.'.index');

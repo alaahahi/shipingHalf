@@ -19,7 +19,10 @@ class SettingsController extends Controller
             'migrationStatus' => Artisan::output(),
             'errorLog' => $this->tail(storage_path('logs/laravel.log'), 250),
             'logoUrl' => $this->logoUrl(),
-            'vehicleMessageTemplates' => $messageTemplates->templates(),
+            'vehicleMessageTemplates' => [
+                'registration' => $messageTemplates->templates('registration'),
+                'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
+            ],
         ]);
     }
 
@@ -31,9 +34,22 @@ class SettingsController extends Controller
             'ckb' => ['required', 'string', 'max:10000'],
         ]);
 
-        $messageTemplates->save($data);
+        $messageTemplates->save('registration', $data);
 
         return back()->with('success', 'تم تحديث رسائل السيارات بثلاث لغات.');
+    }
+
+    public function updateErbilArrivalTemplates(Request $request, VehicleMessageTemplateService $messageTemplates)
+    {
+        $data = $request->validate([
+            'ar' => ['required', 'string', 'max:10000'],
+            'en' => ['required', 'string', 'max:10000'],
+            'ckb' => ['required', 'string', 'max:10000'],
+        ]);
+
+        $messageTemplates->save('erbil_arrival', $data);
+
+        return back()->with('success', 'تم تحديث رسائل وصول السيارة إلى أربيل.');
     }
 
     public function uploadLogo(Request $request)
