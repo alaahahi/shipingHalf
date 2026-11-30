@@ -59,7 +59,7 @@ class WaQueueService
         }
         try {
             $response = $this->client()->post('/queue', [
-                'phone' => $phone, 'message' => Str::limit(trim($message), 4096, ''), 'source' => 'haulf-logistics',
+                'phone' => $phone, 'message' => Str::limit(trim($message), 4096, ''), 'source' => 'support',
                 'event' => $event, 'recipient_name' => $recipientName, 'unique_key' => $uniqueKey, 'created_by' => 'haulf-logistics', 'priority' => 5,
             ]);
             $data = $response->json('data') ?? $response->json();
