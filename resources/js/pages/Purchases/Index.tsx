@@ -9,13 +9,22 @@ import { Pagination, Trader, Vehicle } from '../../types';
 type Templates = Record<'registration' | 'erbil_arrival', Record<'ar' | 'en' | 'ckb', string>>;
 type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string }; messageTemplates: Templates };
 
+function fillMessage(template: string, vehicle: Vehicle) {
+    const values = { stock_no: vehicle.stock_no, vin: vehicle.vin, lot_no: vehicle.lot_no ?? '—', year: vehicle.year ?? '—', make: vehicle.make, model: vehicle.model, color: vehicle.color ?? '—', trader: vehicle.trader?.name ?? '—' };
+    const message = Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), template)
+        .replaceAll('التاجر:', 'الشركة:').replaceAll('Trader:', 'Company:').replaceAll('بازرگان:', 'کۆمپانیا:');
+    return message.replace(/^(?:اللون|Color|ڕەنگ):\s*—\s*$/gmu, '').replace(/\n{3,}/g, '\n\n');
+}
+
 export default function Purchases({ purchases, traders, filters, messageTemplates }: Props) {
     const [open, setOpen] = useState(false);
     const [messageVehicle, setMessageVehicle] = useState<Vehicle | null>(null);
     const [sendVehicle, setSendVehicle] = useState<Vehicle | null>(null);
     const [sendType, setSendType] = useState<'registration' | 'erbil_arrival'>('registration');
-    const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb'>('ar');
-    const preview = sendVehicle ? Object.entries({ stock_no: sendVehicle.stock_no, vin: sendVehicle.vin, lot_no: sendVehicle.lot_no ?? '—', year: sendVehicle.year ?? '—', make: sendVehicle.make, model: sendVehicle.model, color: sendVehicle.color ?? '—', trader: sendVehicle.trader?.name ?? '—' }).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), messageTemplates[sendType][sendLocale]) : '';
+    const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb' | 'all'>('ar');
+    const preview = !sendVehicle ? '' : sendLocale === 'all'
+        ? (['ar', 'ckb', 'en'] as const).map(locale => fillMessage(messageTemplates[sendType][locale], sendVehicle)).join('\n\n━━━━━━━━━━━━\n\n')
+        : fillMessage(messageTemplates[sendType][sendLocale], sendVehicle);
 
     return <AppLayout title="المشتريات" description={`${purchases.total} سيارة مشتراة`} action={<div className="flex flex-wrap gap-2">
         <SpreadsheetImport endpoint="/vehicles/import" title="استيراد المشتريات من Excel" columns="رقم المخزون، VIN، رقم اللوت، الماركة، الموديل، السنة، اللون، تاريخ الشراء، التاجر، هاتف التاجر، سعر الشراء"/>
@@ -51,7 +60,7 @@ export default function Purchases({ purchases, traders, filters, messageTemplate
             </div>)}{!messageVehicle?.message_logs?.length && <div className="py-10 text-center text-slate-400"><MessageCircle className="mx-auto mb-3" size={40}/>لم تُرسل رسائل لهذه السيارة بعد.</div>}</div>
         </Modal>
         <Modal open={Boolean(sendVehicle)} onClose={() => setSendVehicle(null)} title="إرسال رسالة واتساب">
-            {sendVehicle && <Form action={`/vehicles/${sendVehicle.id}/send-message`} method="post" onSuccess={() => setSendVehicle(null)} className="space-y-4 p-5">{({ processing, errors }) => <><div className="grid gap-4 sm:grid-cols-2"><Field label="نوع الرسالة"><Select name="template_type" value={sendType} onChange={event => setSendType(event.target.value as typeof sendType)}><option value="registration">التسجيل قبل الحدود</option><option value="erbil_arrival">الوصول إلى أربيل</option></Select></Field><Field label="لغة الرسالة"><Select name="locale" value={sendLocale} onChange={event => setSendLocale(event.target.value as typeof sendLocale)}><option value="ar">العربية</option><option value="en">English</option><option value="ckb">کوردی</option></Select></Field></div><div className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><b>{sendVehicle.trader?.name}</b><div dir="ltr" className="font-mono text-xs text-slate-500">{sendVehicle.trader?.phone}</div></div><pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 p-4 font-sans text-sm leading-7 dark:border-slate-700">{preview}</pre>{errors.message && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{errors.message}</p>}<div className="flex justify-end"><Button disabled={processing}>{processing ? 'جارٍ الإرسال...' : 'إرسال عبر واتساب'}</Button></div></>}</Form>}
+            {sendVehicle && <Form action={`/vehicles/${sendVehicle.id}/send-message`} method="post" onSuccess={() => setSendVehicle(null)} className="space-y-4 p-5">{({ processing, errors }) => <><div className="grid gap-4 sm:grid-cols-2"><Field label="نوع الرسالة"><Select name="template_type" value={sendType} onChange={event => setSendType(event.target.value as typeof sendType)}><option value="registration">التسجيل قبل الحدود</option><option value="erbil_arrival">الوصول إلى أربيل</option></Select></Field><Field label="لغة الرسالة"><Select name="locale" value={sendLocale} onChange={event => setSendLocale(event.target.value as typeof sendLocale)}><option value="all">اللغات الثلاث في رسالة واحدة</option><option value="ar">العربية</option><option value="ckb">کوردی</option><option value="en">English</option></Select></Field></div><div className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><b>{sendVehicle.trader?.name}</b><div dir="ltr" className="font-mono text-xs text-slate-500">{sendVehicle.trader?.phone}</div></div><pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 p-4 font-sans text-sm leading-7 dark:border-slate-700">{preview}</pre>{errors.message && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{errors.message}</p>}<div className="flex justify-end"><Button disabled={processing}>{processing ? 'جارٍ الإرسال...' : 'إرسال عبر واتساب'}</Button></div></>}</Form>}
         </Modal>
     </AppLayout>;
 }

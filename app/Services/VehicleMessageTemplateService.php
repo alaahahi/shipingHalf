@@ -43,6 +43,12 @@ class VehicleMessageTemplateService
 
     public function render(Vehicle $vehicle, string $locale, string $type = 'registration'): string
     {
+        if ($locale === 'all') {
+            return collect(['ar', 'ckb', 'en'])
+                ->map(fn (string $language) => $this->render($vehicle, $language, $type))
+                ->implode("\n\n━━━━━━━━━━━━\n\n");
+        }
+
         $vehicle->loadMissing('trader');
         $templates = $this->templates($type);
         $template = $templates[$locale] ?? $templates['ar'];
@@ -57,7 +63,13 @@ class VehicleMessageTemplateService
             '{trader}' => $vehicle->trader?->name ?: '—',
         ];
 
-        return strtr($template, $values);
+        $message = str_replace(
+            ['التاجر:', 'Trader:', 'بازرگان:'],
+            ['الشركة:', 'Company:', 'کۆمپانیا:'],
+            strtr($template, $values),
+        );
+
+        return preg_replace('/^(?:اللون|Color|ڕەنگ):\s*—\R?/mu', '', $message) ?? $message;
     }
 
     public function defaults(): array
@@ -72,7 +84,7 @@ class VehicleMessageTemplateService
 رقم VIN: {vin}
 السيارة: {year} {make} {model}
 اللون: {color}
-التاجر: {trader}
+الشركة: {trader}
 
 نود إعلامكم بأنه يمكن تسجيل السيارة باسم شركتكم أو باسم شركة من اختياركم، شريطة تسديد أجور النقل مسبقاً قبل إرسال السيارة إلى المنفذ الحدودي.
 
@@ -88,7 +100,7 @@ Stock number: {stock_no}
 VIN: {vin}
 Vehicle: {year} {make} {model}
 Color: {color}
-Trader: {trader}
+Company: {trader}
 
 Please be informed that you may register your vehicle under the name of your own company or a company of your choice, provided that the transportation cost is paid before the vehicle is sent to the border crossing.
 
@@ -104,7 +116,7 @@ TEXT,
 ژمارەی VIN: {vin}
 ئۆتۆمبێل: {year} {make} {model}
 ڕەنگ: {color}
-بازرگان: {trader}
+کۆمپانیا: {trader}
 
 ئاگادارتان دەکەینەوە کە دەتوانن ئۆتۆمبێلەکەتان بە ناوی کۆمپانیای خۆتان یان کۆمپانیایەکی دڵخواز تۆمار بکەن، بە مەرجێک پێش ناردنی ئۆتۆمبێل بۆ دەروازەی سنووری کرێی گواستنەوە بدرێت.
 
@@ -124,7 +136,7 @@ TEXT,
 رقم VIN: {vin}
 السيارة: {year} {make} {model}
 اللون: {color}
-التاجر: {trader}
+الشركة: {trader}
 
 يرجى التواصل معنا في أقرب وقت لاستكمال إجراءات الاستلام وتسديد المبالغ المستحقة إن وجدت.
 
@@ -140,7 +152,7 @@ Stock number: {stock_no}
 VIN: {vin}
 Vehicle: {year} {make} {model}
 Color: {color}
-Trader: {trader}
+Company: {trader}
 
 Please contact us as soon as possible to complete the collection procedures and settle any outstanding amount, if applicable.
 
@@ -156,7 +168,7 @@ TEXT,
 ژمارەی VIN: {vin}
 ئۆتۆمبێل: {year} {make} {model}
 ڕەنگ: {color}
-بازرگان: {trader}
+کۆمپانیا: {trader}
 
 تکایە بە زووترین کات پەیوەندیمان پێوە بکە بۆ تەواوکردنی ڕێکارەکانی وەرگرتن و دانەوەی هەر بڕە پارەیەکی ماوە، ئەگەر هەبێت.
 

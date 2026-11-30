@@ -11,7 +11,7 @@ class VehicleMessageController extends Controller
 {
     public function __invoke(Request $request, Vehicle $vehicle, VehicleMessageTemplateService $templates, WaQueueService $waQueue)
     {
-        $data = $request->validate(['template_type' => ['required', 'in:registration,erbil_arrival'], 'locale' => ['required', 'in:ar,en,ckb']]);
+        $data = $request->validate(['template_type' => ['required', 'in:registration,erbil_arrival'], 'locale' => ['required', 'in:ar,en,ckb,all']]);
         $vehicle->loadMissing('trader');
         abort_unless(filled($vehicle->trader?->phone), 422, 'لا يوجد رقم هاتف للتاجر.');
         $message = $templates->render($vehicle, $data['locale'], $data['template_type']);

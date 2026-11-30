@@ -40,6 +40,7 @@ const english: Record<string, string> = {
     'إرسال': 'Send', 'إرسال واتساب': 'Send WhatsApp', 'إرسال رسالة واتساب': 'Send WhatsApp Message',
     'نوع الرسالة': 'Message Type', 'لغة الرسالة': 'Message Language', 'التسجيل قبل الحدود': 'Registration Before Border',
     'الوصول إلى أربيل': 'Arrival in Erbil', 'جارٍ الإرسال...': 'Sending...', 'إرسال عبر واتساب': 'Send via WhatsApp',
+    'اللغات الثلاث في رسالة واحدة': 'All Three Languages in One Message',
     'إعدادات WA Queue': 'WA Queue Settings', 'اربط النظام بنفس خادم واتساب المستخدم في Vinstack.': 'Connect the system to the same WhatsApp server used by Vinstack.',
     'تفعيل إرسال واتساب': 'Enable WhatsApp Sending', 'حفظ إعدادات واتساب': 'Save WhatsApp Settings', 'اختبار الاتصال': 'Test Connection',
     'مشتراة': 'Purchased', 'لا توجد نتائج': 'No results', 'الماركة': 'Make', 'الموديل': 'Model',

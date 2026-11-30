@@ -12,7 +12,7 @@ class VehicleMessageLogController extends Controller
     {
         $data = $request->validate([
             'template_type' => ['required', 'in:registration,erbil_arrival'],
-            'locale' => ['required', 'in:ar,en,ckb'],
+            'locale' => ['required', 'in:ar,en,ckb,all'],
             'phone' => ['nullable', 'string', 'max:30'],
             'message' => ['required', 'string', 'max:20000'],
             'status' => ['required', 'in:sent,failed'],
