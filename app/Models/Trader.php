@@ -25,8 +25,21 @@ class Trader extends Model
     protected function phone(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value) => $value ? preg_replace('/[\s().-]+/', '', $value) : null,
-            set: fn (?string $value) => $value ? preg_replace('/[\s().-]+/', '', $value) : null,
+            get: fn (?string $value) => $this->normalizePhone($value),
+            set: fn (?string $value) => $this->normalizePhone($value),
         );
+    }
+
+    private function normalizePhone(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = preg_replace('/[^0-9+]/', '', trim($value));
+
+        return str_starts_with($value, '+')
+            ? '+'.str_replace('+', '', substr($value, 1))
+            : str_replace('+', '', $value);
     }
 }

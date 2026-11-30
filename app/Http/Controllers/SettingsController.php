@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\VehicleMessageTemplateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -10,7 +11,7 @@ use Inertia\Inertia;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, VehicleMessageTemplateService $messageTemplates)
     {
         Artisan::call('migrate:status', ['--no-ansi' => true]);
 
@@ -18,7 +19,21 @@ class SettingsController extends Controller
             'migrationStatus' => Artisan::output(),
             'errorLog' => $this->tail(storage_path('logs/laravel.log'), 250),
             'logoUrl' => $this->logoUrl(),
+            'vehicleMessageTemplates' => $messageTemplates->templates(),
         ]);
+    }
+
+    public function updateVehicleMessageTemplates(Request $request, VehicleMessageTemplateService $messageTemplates)
+    {
+        $data = $request->validate([
+            'ar' => ['required', 'string', 'max:10000'],
+            'en' => ['required', 'string', 'max:10000'],
+            'ckb' => ['required', 'string', 'max:10000'],
+        ]);
+
+        $messageTemplates->save($data);
+
+        return back()->with('success', 'تم تحديث رسائل السيارات بثلاث لغات.');
     }
 
     public function uploadLogo(Request $request)

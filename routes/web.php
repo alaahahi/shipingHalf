@@ -19,6 +19,7 @@ Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles']
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
 Route::get('/traders', [TraderController::class, 'index'])->name('traders.index');
 Route::post('/traders', [TraderController::class, 'store'])->name('traders.store');
+Route::put('/traders/{trader}', [TraderController::class, 'update'])->name('traders.update');
 Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
 Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
@@ -42,6 +43,7 @@ Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
+Route::put('/settings/vehicle-message-templates', [SettingsController::class, 'updateVehicleMessageTemplates'])->name('settings.vehicle-message-templates');
 
 foreach (['purchases', 'sales', 'expenses', 'accounting', 'ledger', 'reports'] as $page) {
     Route::get('/'.$page, fn () => inertia('Placeholder', ['section' => $page]))->name($page.'.index');
