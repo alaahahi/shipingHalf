@@ -58,6 +58,7 @@ Route::post('/containers/{container}/allocate', [ContainerController::class, 'al
 Route::get('/road-shipments', [RoadShipmentController::class, 'index'])->name('road-shipments.index');
 Route::post('/road-shipments', [RoadShipmentController::class, 'store'])->name('road-shipments.store');
 Route::get('/road-shipments/{roadShipment}', [RoadShipmentController::class, 'show'])->name('road-shipments.show');
+Route::put('/road-shipments/{roadShipment}', [RoadShipmentController::class, 'update'])->name('road-shipments.update');
 Route::post('/road-shipments/{roadShipment}/vehicles', [RoadShipmentController::class, 'attachVehicle'])->name('road-shipments.vehicles.store');
 Route::delete('/road-shipments/{roadShipment}/vehicles/{vehicle}', [RoadShipmentController::class, 'detachVehicle'])->name('road-shipments.vehicles.destroy');
 Route::post('/road-shipments/{roadShipment}/expenses', [RoadShipmentController::class, 'addExpense'])->name('road-shipments.expenses.store');

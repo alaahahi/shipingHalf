@@ -92,6 +92,7 @@ class SpreadsheetReader
             if ($values) {
                 $max = max(array_keys($values));
                 $rowValues = array_map(fn ($index) => $values[$index] ?? '', range(0, $max));
+                if (collect($rowValues)->every(fn ($value) => trim((string) $value) === '')) continue;
                 if (count($rowValues) > 2 && strtoupper(trim((string) ($rowValues[2] ?? ''))) === 'VEHICLS') {
                     continue;
                 }

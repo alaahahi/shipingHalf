@@ -12,7 +12,7 @@ class VehicleController extends Controller
 {
     public function index(Request $request)
     {
-        $vehicles = Vehicle::with('trader')->when($request->search, fn ($q, $search) => $q->where(fn ($q) => $q->where('vin', 'like', "%{$search}%")->orWhere('stock_no', 'like', "%{$search}%")->orWhere('make', 'like', "%{$search}%")))->latest()->paginate(15)->withQueryString();
+        $vehicles = Vehicle::with(['trader', 'location', 'container:id,container_no,bill_of_lading', 'roadShipment:id,reference,carrier_name,truck_plate,driver_name,driver_phone'])->when($request->search, fn ($q, $search) => $q->where(fn ($q) => $q->where('vin', 'like', "%{$search}%")->orWhere('stock_no', 'like', "%{$search}%")->orWhere('make', 'like', "%{$search}%")))->latest()->paginate(15)->withQueryString();
 
         return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'filters' => $request->only('search')]);
     }

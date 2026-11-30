@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class SpreadsheetImportController extends Controller
@@ -44,6 +45,7 @@ class SpreadsheetImportController extends Controller
             $previewRows[] = array_map(fn ($value) => (string) $value, array_slice($row, 0, 12));
         }
         $duplicateVins = 0;
+        $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
         if ($type === 'vehicles') {
             $seenVins = [];
             foreach ($dataRows as $row) {
@@ -51,6 +53,51 @@ class SpreadsheetImportController extends Controller
                 $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
                 if ($vin && isset($seenVins[$vin])) $duplicateVins++;
                 if ($vin) $seenVins[$vin] = true;
+            }
+        }
+        $snapshotKey = hash('sha256', mb_strtolower($validated['file']->getClientOriginalName()));
+        if (Schema::hasTable('spreadsheet_import_snapshots')) {
+            $snapshot = DB::table('spreadsheet_import_snapshots')->where('type', $type)->where('file_key', $snapshotKey)->first();
+            if ($snapshot) {
+                $oldRows = json_decode($snapshot->rows, true) ?: [];
+                $oldHeaders = json_decode($snapshot->headers, true) ?: [];
+                $keyAliases = $type === 'vehicles' ? ['vin', 'رقمالشاصي'] : ['containernumber', 'container', 'konteyner'];
+                $toIndex = function (array $headers, array $sourceRows) use ($keyAliases) {
+                    $index = [];
+                    foreach ($sourceRows as $sourceRow) {
+                        $record = $this->map($headers, $sourceRow);
+                        $key = $this->value($record, $keyAliases);
+                        if ($key) $index[strtoupper(trim($key))] = $record;
+                    }
+                    return $index;
+                };
+                $oldIndex = $toIndex($oldHeaders, $oldRows);
+                $newIndex = $toIndex($headers, $dataRows);
+                foreach ($newIndex as $key => $newRecord) {
+                    if (! isset($oldIndex[$key])) {
+                        $changeSummary['new']++;
+                        if (count($changeSummary['details']) < 100) $changeSummary['details'][] = ['kind' => 'new', 'key' => $key, 'changes' => []];
+                        continue;
+                    }
+                    $changes = [];
+                    foreach ($headers as $header) {
+                        $oldValue = trim((string) ($oldIndex[$key][$header] ?? ''));
+                        $newValue = trim((string) ($newRecord[$header] ?? ''));
+                        if ($oldValue !== $newValue) $changes[] = ['field' => $header, 'old' => $oldValue, 'new' => $newValue];
+                    }
+                    if ($changes) {
+                        $changeSummary['changed']++;
+                        if (count($changeSummary['details']) < 100) $changeSummary['details'][] = ['kind' => 'changed', 'key' => $key, 'changes' => $changes];
+                    } else $changeSummary['unchanged']++;
+                }
+                foreach ($oldIndex as $key => $record) {
+                    if (! isset($newIndex[$key])) {
+                        $changeSummary['removed']++;
+                        if (count($changeSummary['details']) < 100) $changeSummary['details'][] = ['kind' => 'removed', 'key' => $key, 'changes' => []];
+                    }
+                }
+            } else {
+                $changeSummary['new'] = count($dataRows);
             }
         }
         $token = Str::random(40);
@@ -87,6 +134,7 @@ class SpreadsheetImportController extends Controller
             'total' => count($dataRows),
             'documents' => count($documents),
             'duplicates' => $duplicateVins,
+            'comparison' => $changeSummary,
         ]);
     }
 
@@ -187,7 +235,7 @@ class SpreadsheetImportController extends Controller
 
         $unmatchedDocuments = count($documents) - count($usedDocuments);
         $message = "اكتمل الاستيراد: {$imported} حاوية جديدة، {$updated} تحديث، {$skipped} مكرر، {$missingContainerNo} بلا رقم حاوية، {$locked} مقفلة تم تجاوزها، {$attachedDocuments} PDF مرفق، {$unmatchedDocuments} PDF لم يطابق رقم حاوية أو حجز.";
-
+        $this->saveSnapshot($request, $reader, 'containers');
         return back()->with('success', $message);
     }
 
@@ -197,23 +245,30 @@ class SpreadsheetImportController extends Controller
         if (! $file) return back()->withErrors(['file' => 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.']);
         $unknown = Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0]);
         $imported = 0;
+        $updated = 0;
         $skipped = 0;
+        $seenVins = [];
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
             $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
-            $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']));
-            if (! $stock || strlen($vin) < 11 || Vehicle::withTrashed()->where(fn ($query) => $query->where('vin', $vin)->orWhere('stock_no', $stock))->exists()) {
+            $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot'])) ?: (in_array('vehicls', $headers, true) ? 'VIN-'.$vin : null);
+            if (! $stock || strlen($vin) < 11) {
                 $skipped++;
 
                 continue;
             }
-            $traderName = $this->value($data, ['التاجر', 'trader', 'owner', 'المالك']);
+            if (isset($seenVins[$vin])) { $skipped++; continue; }
+            $seenVins[$vin] = true;
+            $existingVehicle = Vehicle::withTrashed()->where('vin', $vin)->first();
+            $stockConflict = Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists();
+            if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; continue; }
+            $traderName = $this->value($data, ['التاجر', 'trader', 'owner', 'المالك', 'companyname']);
             $trader = $traderName ? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]) : $unknown;
             $traderPhone = $this->value($data, ['هاتفالتاجر', 'رقمالهاتف', 'traderphone', 'phone']);
             if ($traderPhone && ! $trader->phone) {
                 $trader->update(['phone' => $traderPhone]);
             }
-            $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'car']);
+            $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
             [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
             $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container']));
             $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], [
@@ -222,13 +277,13 @@ class SpreadsheetImportController extends Controller
             ]) : null;
             $releaseValue = $this->normalize((string) $this->value($data, ['release', 'realese', 'releasestatus']));
             $releaseStatus = in_array($releaseValue, ['yes', 'نعم', 'released', 'release'], true) ? 'released' : (in_array($releaseValue, ['no', 'لا', 'notreleased'], true) ? 'not_released' : null);
-            Vehicle::create([
+            $vehicleData = [
                 'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
                 'container_id' => $container && $container->vehicles()->count() < 4 ? $container->id : null,
                 'lot_no' => $this->value($data, ['رقماللوت', 'lotnumber', 'lotno']),
                 'make' => $this->value($data, ['الماركة', 'make', 'brand']) ?: $descriptionMake ?: 'غير محدد',
                 'model' => $this->value($data, ['الموديل', 'model']) ?: $descriptionModel ?: 'غير محدد',
-                'year' => $this->nullableNumber($this->value($data, ['السنة', 'year'])),
+                'year' => $this->nullableNumber($this->value($data, ['السنة', 'year'])) ?: $this->descriptionYear($description),
                 'color' => $this->value($data, ['اللون', 'color']),
                 'purchase_price' => $this->number($this->value($data, ['سعرالشراء', 'purchaseprice', 'price'])),
                 'purchased_at' => $this->date($this->value($data, ['تاريخالشراء', 'purchasedate', 'date'])),
@@ -239,14 +294,21 @@ class SpreadsheetImportController extends Controller
                 'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
                 'release_status' => $releaseStatus,
                 'crossing_point' => $this->value($data, ['crosser', 'crossingpoint', 'المعبر']),
-                'consignee_name' => $this->value($data, ['companyname', 'consignee', 'المستلم']),
+                'consignee_name' => $this->value($data, ['companyname2', 'consignee', 'المستلم', 'companyname']),
                 'unloaded_at' => $this->date($this->value($data, ['unloadingdate', 'unloadedat', 'تاريخالتنزيل'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
-            ]);
-            $imported++;
+            ];
+            if ($existingVehicle) {
+                $existingVehicle->update(collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all());
+                $updated++;
+            } else {
+                Vehicle::create($vehicleData);
+                $imported++;
+            }
         }
 
-        return back()->with('success', "تم استيراد {$imported} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.");
+        $this->saveSnapshot($request, $reader, 'vehicles');
+        return back()->with('success', "تم استيراد {$imported} سيارة جديدة، وتحديث {$updated} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.");
     }
 
     private function confirmedImport(Request $request, SpreadsheetReader $reader, string $type): array
@@ -264,16 +326,28 @@ class SpreadsheetImportController extends Controller
         $file = new \Illuminate\Http\UploadedFile(Storage::disk('local')->path($preview['path']), $preview['name'], null, null, true);
         $rows = $reader->rows($file->getRealPath(), $preview['extension']);
         [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
+        $request->session()->put('spreadsheet-import.last-confirmed', ['type' => $type, 'name' => $preview['name'], 'headers' => $headers, 'rows' => $dataRows]);
         $documents = [];
         foreach ($preview['documents'] as $document) {
             if (Storage::disk('local')->exists($document['path'])) {
                 $documents[] = new \Illuminate\Http\UploadedFile(Storage::disk('local')->path($document['path']), $document['name'], $document['mime'], null, true);
             }
         }
-        Storage::disk('local')->delete($preview['path']);
         Storage::disk('local')->deleteDirectory('import-previews/'.$token);
 
         return [$file, $documents, $headers, $dataRows];
+    }
+
+    private function saveSnapshot(Request $request, SpreadsheetReader $reader, string $type): void
+    {
+        if (! Schema::hasTable('spreadsheet_import_snapshots')) return;
+        $preview = $request->session()->get('spreadsheet-import.last-confirmed');
+        if (! $preview || $preview['type'] !== $type) return;
+        DB::table('spreadsheet_import_snapshots')->updateOrInsert(
+            ['type' => $type, 'file_key' => hash('sha256', mb_strtolower($preview['name']))],
+            ['file_name' => $preview['name'], 'headers' => json_encode($preview['headers'], JSON_UNESCAPED_UNICODE), 'rows' => json_encode($preview['rows'], JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()],
+        );
+        $request->session()->forget('spreadsheet-import.last-confirmed');
     }
 
     private function vehicleTable(array $rows): array
@@ -284,7 +358,7 @@ class SpreadsheetImportController extends Controller
 
         $first = $rows[0] ?? [];
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
-        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname'))) {
+        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname')))) {
             return $this->table($rows);
         }
 
@@ -370,9 +444,16 @@ class SpreadsheetImportController extends Controller
 
     private function vehicleName(?string $description): array
     {
-        $parts = preg_split('/\s+/', trim((string) $description), 2) ?: [];
+        $name = trim((string) $description);
+        $name = preg_replace('/^\d{4}\s+/', '', $name) ?? $name;
+        $parts = preg_split('/\s+/', $name, 2) ?: [];
 
         return [$parts[0] ?? null, $parts[1] ?? null];
+    }
+
+    private function descriptionYear(?string $description): ?int
+    {
+        return preg_match('/^(19|20|21)\d{2}\b/', trim((string) $description), $match) ? (int) $match[0] : null;
     }
 
     private function date(?string $value): ?string

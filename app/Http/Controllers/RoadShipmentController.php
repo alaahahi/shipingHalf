@@ -28,7 +28,7 @@ class RoadShipmentController extends Controller
             'arrived_at' => ['nullable', 'date'],
         ]));
 
-        return redirect()->route('road-shipments.show', $shipment)->with('success', 'تم إنشاء النقلة البرية.');
+        return redirect()->route('road-shipments.show', $shipment)->with('success', 'تم إنشاء النقلة الداخلية.');
     }
 
     public function show(RoadShipment $roadShipment)
@@ -42,11 +42,24 @@ class RoadShipmentController extends Controller
         ]);
     }
 
+    public function update(Request $request, RoadShipment $roadShipment)
+    {
+        abort_if($roadShipment->allocation_locked_at, 422, 'لا يمكن تعديل النقلة بعد اعتماد التوزيع.');
+        $roadShipment->update($request->validate([
+            'reference' => ['required', 'string', 'max:60', 'unique:road_shipments,reference,'.$roadShipment->id],
+            'carrier_name' => ['nullable', 'string', 'max:120'], 'truck_plate' => ['nullable', 'string', 'max:40'],
+            'driver_name' => ['required', 'string', 'max:120'], 'driver_phone' => ['required', 'string', 'max:40'],
+            'loaded_at' => ['nullable', 'date'], 'arrived_at' => ['nullable', 'date'],
+        ]));
+
+        return back()->with('success', 'تم تحديث معلومات الناقلة والسائق.');
+    }
+
     public function attachVehicle(Request $request, RoadShipment $roadShipment)
     {
         abort_if($roadShipment->allocation_locked_at, 422, 'لا يمكن تعديل النقلة بعد اعتماد التوزيع.');
-        if ($roadShipment->vehicles()->count() >= 8) {
-            return back()->withErrors(['vehicle_id' => 'الناقلة تستوعب 8 سيارات كحد أقصى.']);
+        if ($roadShipment->vehicles()->count() >= 6) {
+            return back()->withErrors(['vehicle_id' => 'الناقلة تستوعب 6 سيارات كحد أقصى.']);
         }
         $data = $request->validate(['vehicle_id' => ['required', 'exists:vehicles,id']]);
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
@@ -64,7 +77,12 @@ class RoadShipmentController extends Controller
             return back()->withErrors(['vehicle_id' => 'السيارة مرتبطة بنقلة أخرى.']);
         }
         $location = VehicleLocation::query()->where('enabled', true)->whereRaw('LOWER(name_en) = ?', ['in internal transit'])->first();
-        $vehicle->update(['road_shipment_id' => $roadShipment->id, 'status' => 'road_transport'] + ($location ? ['vehicle_location_id' => $location->id] : []));
+        \Illuminate\Support\Facades\DB::transaction(function () use ($vehicle, $roadShipment, $location) {
+            if ($location && (int) $vehicle->vehicle_location_id !== (int) $location->id) {
+                $vehicle->locationHistory()->create(['from_location_id' => $vehicle->vehicle_location_id, 'to_location_id' => $location->id, 'note' => 'تحميل على النقلة '.$roadShipment->reference, 'changed_at' => now()]);
+            }
+            $vehicle->update(['road_shipment_id' => $roadShipment->id, 'status' => 'road_transport'] + ($location ? ['vehicle_location_id' => $location->id] : []));
+        });
 
         return back()->with('success', 'تم تحميل السيارة على الناقلة.');
     }
@@ -74,7 +92,12 @@ class RoadShipmentController extends Controller
         abort_if($roadShipment->allocation_locked_at, 422, 'لا يمكن تعديل النقلة بعد اعتماد التوزيع.');
         abort_unless($vehicle->road_shipment_id === $roadShipment->id, 404);
         $location = VehicleLocation::query()->where('enabled', true)->whereRaw('LOWER(name_en) = ?', ['at port'])->first();
-        $vehicle->update(['road_shipment_id' => null, 'status' => $vehicle->container_id ? 'in_container' : 'port_arrived'] + ($location ? ['vehicle_location_id' => $location->id] : []));
+        \Illuminate\Support\Facades\DB::transaction(function () use ($vehicle, $roadShipment, $location) {
+            if ($location && (int) $vehicle->vehicle_location_id !== (int) $location->id) {
+                $vehicle->locationHistory()->create(['from_location_id' => $vehicle->vehicle_location_id, 'to_location_id' => $location->id, 'note' => 'إنزال من النقلة '.$roadShipment->reference, 'changed_at' => now()]);
+            }
+            $vehicle->update(['road_shipment_id' => null, 'status' => $vehicle->container_id ? 'in_container' : 'port_arrived'] + ($location ? ['vehicle_location_id' => $location->id] : []));
+        });
 
         return back()->with('success', 'تم إخراج السيارة من الناقلة.');
     }
