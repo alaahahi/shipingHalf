@@ -77,13 +77,15 @@ export default function DocumentVehicleMatcher() {
                     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
                         setStatus(`قراءة ${file.name} — صفحة ${pageNumber}/${pdf.numPages}`);
                         const page = await pdf.getPage(pageNumber);
-                        const viewport = page.getViewport({ scale: 2 });
+                        const textContent = await page.getTextContent();
+                        const embeddedText = textContent.items.map(item => 'str' in item ? item.str : '').join('\n');
+                        const viewport = page.getViewport({ scale: 3 });
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
                         const context = canvas.getContext('2d');
                         if (!context) throw new Error('تعذر تجهيز صفحة PDF للقراءة.');
                         await page.render({ canvas, canvasContext: context, viewport }).promise;
-                        text += `\n${await recognize(canvas)}`;
+                        text += `\n${embeddedText}\n${await recognize(canvas)}`;
                     }
                 } else {
                     text = await recognize(await imageCanvas(file));
