@@ -69,6 +69,25 @@ class VehicleMessageTemplateService
             strtr($template, $values),
         );
 
+        $message = str_replace(
+            [
+                'رقم VIN: '.$values['{vin}'], 'VIN: '.$values['{vin}'], 'ژمارەی VIN: '.$values['{vin}'],
+                'السيارة: '.$values['{year}'].' '.$values['{make}'].' '.$values['{model}'],
+                'Vehicle: '.$values['{year}'].' '.$values['{make}'].' '.$values['{model}'],
+                'ئۆتۆمبێل: '.$values['{year}'].' '.$values['{make}'].' '.$values['{model}'],
+            ],
+            [
+                $values['{vin}'], $values['{vin}'], $values['{vin}'],
+                $values['{make}'].' '.$values['{model}'].' '.$values['{year}'],
+                $values['{make}'].' '.$values['{model}'].' '.$values['{year}'],
+                $values['{make}'].' '.$values['{model}'].' '.$values['{year}'],
+            ],
+            $message,
+        );
+
+        $message = preg_replace('/^(?:معلومات السيارة|Vehicle information|زانیاری ئۆتۆمبێل):\s*\R?/mu', '', $message) ?? $message;
+        $message = preg_replace('/^(?:رقم المخزون|Stock number|ژمارەی کۆگا):.*\R?/mu', '', $message) ?? $message;
+
         return preg_replace('/^(?:اللون|Color|ڕەنگ):\s*—\R?/mu', '', $message) ?? $message;
     }
 
@@ -79,8 +98,6 @@ class VehicleMessageTemplateService
                 'ar' => <<<'TEXT'
 السادة أصحاب السيارات المحترمون،
 
-معلومات السيارة:
-رقم المخزون: {stock_no}
 رقم VIN: {vin}
 السيارة: {year} {make} {model}
 اللون: {color}
@@ -95,8 +112,6 @@ TEXT,
                 'en' => <<<'TEXT'
 Dear Vehicle Owners,
 
-Vehicle information:
-Stock number: {stock_no}
 VIN: {vin}
 Vehicle: {year} {make} {model}
 Color: {color}
@@ -111,8 +126,6 @@ TEXT,
                 'ckb' => <<<'TEXT'
 خاوەن ئۆتۆمبێلە بەڕێزەکان،
 
-زانیاری ئۆتۆمبێل:
-ژمارەی کۆگا: {stock_no}
 ژمارەی VIN: {vin}
 ئۆتۆمبێل: {year} {make} {model}
 ڕەنگ: {color}
@@ -131,8 +144,6 @@ TEXT,
 
 نود إعلامكم بوصول سيارتكم إلى أربيل.
 
-معلومات السيارة:
-رقم المخزون: {stock_no}
 رقم VIN: {vin}
 السيارة: {year} {make} {model}
 اللون: {color}
@@ -147,8 +158,6 @@ Dear Vehicle Owner,
 
 We would like to inform you that your vehicle has arrived in Erbil.
 
-Vehicle information:
-Stock number: {stock_no}
 VIN: {vin}
 Vehicle: {year} {make} {model}
 Color: {color}
@@ -163,8 +172,6 @@ TEXT,
 
 ئاگادارت دەکەینەوە کە ئۆتۆمبێلەکەت گەیشتووەتە هەولێر.
 
-زانیاری ئۆتۆمبێل:
-ژمارەی کۆگا: {stock_no}
 ژمارەی VIN: {vin}
 ئۆتۆمبێل: {year} {make} {model}
 ڕەنگ: {color}

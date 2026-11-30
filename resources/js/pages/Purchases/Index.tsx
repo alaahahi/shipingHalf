@@ -11,8 +11,15 @@ type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; filters: { sea
 
 function fillMessage(template: string, vehicle: Vehicle) {
     const values = { stock_no: vehicle.stock_no, vin: vehicle.vin, lot_no: vehicle.lot_no ?? '—', year: vehicle.year ?? '—', make: vehicle.make, model: vehicle.model, color: vehicle.color ?? '—', trader: vehicle.trader?.name ?? '—' };
-    const message = Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), template)
+    let message = Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), template)
         .replaceAll('التاجر:', 'الشركة:').replaceAll('Trader:', 'Company:').replaceAll('بازرگان:', 'کۆمپانیا:');
+    message = message
+        .replaceAll(`رقم VIN: ${values.vin}`, values.vin).replaceAll(`VIN: ${values.vin}`, values.vin).replaceAll(`ژمارەی VIN: ${values.vin}`, values.vin)
+        .replaceAll(`السيارة: ${values.year} ${values.make} ${values.model}`, `${values.make} ${values.model} ${values.year}`)
+        .replaceAll(`Vehicle: ${values.year} ${values.make} ${values.model}`, `${values.make} ${values.model} ${values.year}`)
+        .replaceAll(`ئۆتۆمبێل: ${values.year} ${values.make} ${values.model}`, `${values.make} ${values.model} ${values.year}`)
+        .replace(/^(?:معلومات السيارة|Vehicle information|زانیاری ئۆتۆمبێل):\s*$/gmu, '')
+        .replace(/^(?:رقم المخزون|Stock number|ژمارەی کۆگا):.*$/gmu, '');
     return message.replace(/^(?:اللون|Color|ڕەنگ):\s*—\s*$/gmu, '').replace(/\n{3,}/g, '\n\n');
 }
 
