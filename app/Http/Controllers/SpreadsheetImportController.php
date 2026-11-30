@@ -55,13 +55,13 @@ class SpreadsheetImportController extends Controller
                 if ($vin) $seenVins[$vin] = true;
             }
         }
+        $keyAliases = $type === 'vehicles' ? ['vin', 'رقمالشاصي'] : ['containernumber', 'container', 'konteyner'];
         $snapshotKey = hash('sha256', mb_strtolower($validated['file']->getClientOriginalName()));
         if (Schema::hasTable('spreadsheet_import_snapshots')) {
             $snapshot = DB::table('spreadsheet_import_snapshots')->where('type', $type)->where('file_key', $snapshotKey)->first();
             if ($snapshot) {
                 $oldRows = json_decode($snapshot->rows, true) ?: [];
                 $oldHeaders = json_decode($snapshot->headers, true) ?: [];
-                $keyAliases = $type === 'vehicles' ? ['vin', 'رقمالشاصي'] : ['containernumber', 'container', 'konteyner'];
                 $toIndex = function (array $headers, array $sourceRows) use ($keyAliases) {
                     $index = [];
                     foreach ($sourceRows as $sourceRow) {
@@ -76,7 +76,14 @@ class SpreadsheetImportController extends Controller
                 foreach ($newIndex as $key => $newRecord) {
                     if (! isset($oldIndex[$key])) {
                         $changeSummary['new']++;
-                        if (count($changeSummary['details']) < 100) $changeSummary['details'][] = ['kind' => 'new', 'key' => $key, 'changes' => []];
+                        if (count($changeSummary['details']) < 100) {
+                            $changes = [];
+                            foreach ($headers as $header) {
+                                $value = trim((string) ($newRecord[$header] ?? ''));
+                                if ($value !== '') $changes[] = ['field' => $header, 'old' => '', 'new' => $value];
+                            }
+                            $changeSummary['details'][] = ['kind' => 'new', 'key' => $key, 'changes' => $changes];
+                        }
                         continue;
                     }
                     $changes = [];
@@ -93,11 +100,29 @@ class SpreadsheetImportController extends Controller
                 foreach ($oldIndex as $key => $record) {
                     if (! isset($newIndex[$key])) {
                         $changeSummary['removed']++;
-                        if (count($changeSummary['details']) < 100) $changeSummary['details'][] = ['kind' => 'removed', 'key' => $key, 'changes' => []];
+                        if (count($changeSummary['details']) < 100) {
+                            $changes = [];
+                            foreach ($oldHeaders as $header) {
+                                $value = trim((string) ($record[$header] ?? ''));
+                                if ($value !== '') $changes[] = ['field' => $header, 'old' => $value, 'new' => ''];
+                            }
+                            $changeSummary['details'][] = ['kind' => 'removed', 'key' => $key, 'changes' => $changes];
+                        }
                     }
                 }
             } else {
                 $changeSummary['new'] = count($dataRows);
+                foreach ($dataRows as $row) {
+                    if (count($changeSummary['details']) >= 100) break;
+                    $record = $this->map($headers, $row);
+                    $key = $this->value($record, $keyAliases) ?: 'صف '.(count($changeSummary['details']) + 1);
+                    $changes = [];
+                    foreach ($headers as $header) {
+                        $value = trim((string) ($record[$header] ?? ''));
+                        if ($value !== '') $changes[] = ['field' => $header, 'old' => '', 'new' => $value];
+                    }
+                    $changeSummary['details'][] = ['kind' => 'new', 'key' => $key, 'changes' => $changes];
+                }
             }
         }
         $token = Str::random(40);
@@ -272,6 +297,7 @@ class SpreadsheetImportController extends Controller
             }
             $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
             [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
+            $purchasePrice = $this->value($data, ['سعرالشراء', 'purchaseprice', 'price']);
             $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteynerno']));
             $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], [
                 'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
@@ -289,7 +315,7 @@ class SpreadsheetImportController extends Controller
                 'model' => $this->value($data, ['الموديل', 'model']) ?: $descriptionModel ?: 'غير محدد',
                 'year' => $this->nullableNumber($this->value($data, ['السنة', 'year'])) ?: $this->descriptionYear($description),
                 'color' => $this->value($data, ['اللون', 'color']),
-                'purchase_price' => $this->number($this->value($data, ['سعرالشراء', 'purchaseprice', 'price'])),
+                'purchase_price' => $purchasePrice !== null ? $this->number($purchasePrice) : null,
                 'purchased_at' => $this->date($this->value($data, ['تاريخالشراء', 'purchasedate', 'date'])),
                 'entry_date' => $this->date($this->value($data, ['تاريخالادخال', 'entrydate', 'enteredat'])),
                 'container_opened_date' => $this->date($this->value($data, ['تاريخفتحالكونتير', 'تاريخفتحالحاوية', 'containeropeneddate', 'containeropendate'])),
@@ -307,7 +333,7 @@ class SpreadsheetImportController extends Controller
                 $existingVehicle->update(collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all());
                 $updated++;
             } else {
-                Vehicle::create($vehicleData);
+                Vehicle::create(collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all());
                 $imported++;
             }
         }
