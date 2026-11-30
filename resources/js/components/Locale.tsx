@@ -7,6 +7,7 @@ const english: Record<string, string> = {
     'الرئيسية': 'Dashboard', 'المشتريات': 'Purchases', 'المبيعات': 'Sales', 'السيارات': 'Vehicles',
     'التجار': 'Traders', 'الحاويات': 'Containers', 'النقل البري': 'Road Transport',
     'حالات الحاويات': 'Container Statuses', 'فلترة حسب الحالة': 'Filter by status', 'كل الحالات': 'All statuses',
+    'عرض': 'View', 'معاينة المرفق': 'Attachment Preview', 'معاينة': 'Preview',
     'ترقب الفتح': 'Awaiting opening', 'في الميناء': 'At port', 'تم الفتح': 'Opened',
     'التسلسل تنازلياً:': 'Sequence, descending:', '(غير مفعّل)': '(disabled)',
     'أضف الحالات أو عدّلها، واختر لون الصف وترتيب الحالة. تعطيل الحالة يخفيها من خيارات التغيير مع إبقاء الحاويات المرتبطة بها.': 'Add or edit statuses, then choose the row color and display order. Disabling a status removes it from change options while keeping containers assigned to it.',

@@ -20,7 +20,7 @@ class ContainerController extends Controller
         $statusId = isset($filters['status_id']) ? (int) $filters['status_id'] : null;
 
         return Inertia::render('Containers/Index', [
-            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')->withCount('vehicles')->withSum('expenses', 'amount')
+            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')->with('attachments:id,container_id,original_name,mime_type,size,created_at')->withCount('vehicles')->withSum('expenses', 'amount')
                 ->when($statusId, fn ($query) => $query->where('container_status_id', $statusId))
                 ->orderByDesc('sequence_no')->orderByDesc('id')->paginate(50)),
             'containerStatuses' => ContainerStatus::orderBy('sort_order')->orderBy('id')->get(),

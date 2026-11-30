@@ -10,7 +10,7 @@ export default function ContainerAttachmentPreview({ containerId, attachments }:
 
     return <>
         <button type="button" disabled={!attachments.length} onClick={() => setSelected(attachments[0] ?? null)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-indigo-600 disabled:cursor-default disabled:text-slate-400 dark:text-indigo-300">
-            <Paperclip size={15}/>{attachments.length ? `عرض (${attachments.length})` : '—'}
+            <Paperclip size={15}/>{attachments.length ? <><span>عرض</span><span>({attachments.length})</span></> : '—'}
         </button>
         <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.original_name ?? 'معاينة المرفق'} wide>
             {selected && <div className="space-y-3 p-4">
