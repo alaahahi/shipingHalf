@@ -11,8 +11,8 @@ import { Pagination, Trader, Vehicle } from '../../types';
 type VinState = { status: 'idle' | 'checking' | 'available' | 'duplicate' | 'invalid' | 'error'; message?: string; existing?: { stock_no?: string; make?: string; model?: string; year?: number } };
 const vehicleColumns = [
     ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الزبون / الشركة'],
-    ['container', 'الحاوية / BL'], ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'],
-    ['consignee', 'الشركة المستلمة'], ['dates', 'التنزيل / الوصول'], ['approval', 'موافقة التسليم'], ['transport', 'النقل الداخلي'],
+    ['consignee', 'الشركة المستلمة'], ['approval', 'موافقة التسليم'], ['container', 'الحاوية / BL'],
+    ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
     ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'], ['purchase_price', 'سعر الشراء'],
     ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
@@ -26,7 +26,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
         try {
-            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v2') ?? 'null');
+            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v3') ?? 'null');
             return Array.isArray(saved) ? vehicleColumns.map(([column]) => column).filter(column => saved.includes(column)) : [...defaultColumns];
         } catch { return [...defaultColumns]; }
     });
@@ -74,7 +74,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     const updateVin = (value: string) => form.setData('vin', value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
     const toggleColumn = (column: VehicleColumn) => setVisibleColumns(current => {
         const next = current.includes(column) ? current.filter(item => item !== column) : vehicleColumns.map(([item]) => item).filter(item => current.includes(item) || item === column);
-        localStorage.setItem('vehicles-visible-columns-v2', JSON.stringify(next));
+        localStorage.setItem('vehicles-visible-columns-v3', JSON.stringify(next));
         return next;
     });
     const editApproval = (vehicle: Vehicle) => {
@@ -115,7 +115,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
                     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold dark:border-slate-700">الأعمدة الظاهرة <ChevronDown size={16}/></summary>
                     <div className="absolute left-0 z-20 mt-2 max-h-80 w-64 overflow-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                         {vehicleColumns.map(([key, label]) => <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><input type="checkbox" checked={visibleColumns.includes(key)} onChange={() => toggleColumn(key)} className="size-4 accent-indigo-600"/>{label}</label>)}
-                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns-v2', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
+                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns-v3', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
                     </div>
                 </details>
             </div>
