@@ -7,6 +7,7 @@ import { Button, Card, Field, formatDate, Input, Modal, money, Select } from '..
 import { Pagination, Trader, Vehicle } from '../../types';
 import { VehicleLocation } from '../../types';
 import { useLocale } from '../../components/Locale';
+import DocumentVehicleMatcher from '../../components/DocumentVehicleMatcher';
 
 type Templates = Record<'registration' | 'erbil_arrival', Record<'ar' | 'en' | 'ckb', string>>;
 type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string; deleted?: boolean }; deletedCount: number; messageTemplates: Templates; vehicleLocations: VehicleLocation[] };
@@ -102,6 +103,7 @@ export default function Purchases({ purchases, traders, filters, deletedCount, m
         : fillMessage(messageTemplates[sendType][sendLocale], sendVehicle);
 
     return <AppLayout fullWidth title="المشتريات" description={`${purchases.total} سيارة مشتراة`} action={<div className="flex flex-wrap gap-2">
+        <DocumentVehicleMatcher/>
         <Button className="bg-slate-700 hover:bg-slate-800" onClick={() => router.get('/purchases', filters.deleted ? {} : { deleted: 1 })}>{filters.deleted ? 'عرض السيارات' : `المحذوفات (${deletedCount})`}</Button>
         <SpreadsheetImport endpoint="/vehicles/import" title="استيراد المشتريات من Excel" columns="رقم المخزون، VIN، رقم اللوت، الماركة، الموديل، السنة، اللون، تاريخ الشراء، تاريخ الإدخال، تاريخ فتح الحاوية، تاريخ الوصول للمعبر، تاريخ الوصول، التاجر، هاتف التاجر، سعر الشراء"/>
         <Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة عملية شراء</span></Button>

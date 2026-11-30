@@ -13,6 +13,7 @@ use App\Http\Controllers\VehicleMessageLogController;
 use App\Http\Controllers\VehicleMessageController;
 use App\Http\Controllers\VehicleLocationController;
 use App\Http\Controllers\VehicleVinController;
+use App\Http\Controllers\DocumentScanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', DashboardController::class)->name('dashboard');
@@ -28,6 +29,7 @@ Route::delete('/vehicles/{vehicle}/attachments/{attachment}', [VehicleAttachment
 Route::put('/vehicles/{vehicle}/trader', [VehicleController::class, 'updateTrader'])->name('vehicles.trader.update');
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
+Route::post('/api/documents/scan', DocumentScanController::class)->name('api.documents.scan');
 Route::post('/vehicles/{vehicle}/message-logs', [VehicleMessageLogController::class, 'store'])->name('vehicles.message-logs.store');
 Route::post('/vehicles/{vehicle}/send-message', VehicleMessageController::class)->name('vehicles.send-message');
 Route::put('/vehicles/{vehicle}/location', [VehicleLocationController::class, 'change'])->name('vehicles.location');
