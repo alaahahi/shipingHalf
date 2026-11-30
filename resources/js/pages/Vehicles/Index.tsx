@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, LoaderCircle, Plus, Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, LoaderCircle, Plus, Search } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import SpreadsheetImport from '../../components/SpreadsheetImport';
@@ -9,14 +9,31 @@ import { Button, Card, Field, Input, Modal, Select, money } from '../../componen
 import { Pagination, Trader, Vehicle } from '../../types';
 
 type VinState = { status: 'idle' | 'checking' | 'available' | 'duplicate' | 'invalid' | 'error'; message?: string; existing?: { stock_no?: string; make?: string; model?: string; year?: number } };
+const vehicleColumns = [
+    ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الشركة المصدرة'],
+    ['container', 'الحاوية / BL'], ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'],
+    ['consignee', 'الشركة المستلمة / السائق'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
+    ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'], ['purchase_price', 'سعر الشراء'],
+    ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
+] as const;
+type VehicleColumn = typeof vehicleColumns[number][0];
+const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'transport', 'road_cost', 'total_cost'];
 
 export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string } }) {
     const { locale } = useLocale();
     const [open, setOpen] = useState(false);
+    const [columnsOpen, setColumnsOpen] = useState(false);
+    const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns') ?? 'null');
+            return Array.isArray(saved) ? defaultColumns.filter(column => saved.includes(column)).concat(vehicleColumns.map(([column]) => column).filter(column => saved.includes(column) && !defaultColumns.includes(column as VehicleColumn))) : [...defaultColumns];
+        } catch { return [...defaultColumns]; }
+    });
     const [vinState, setVinState] = useState<VinState>({ status: 'idle' });
     const form = useForm({ stock_no: '', vin: '', trader_id: '', make: '', model: '', year: '', color: '', purchase_price: '0' });
 
     useEffect(() => {
+        if (!open) return;
         const vin = form.data.vin;
         if (vin.length < 11) { setVinState({ status: 'idle' }); return; }
         const controller = new AbortController();
@@ -44,7 +61,7 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
             }
         }, 500);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [form.data.vin]);
+    }, [open, form.data.vin]);
 
     const close = () => { setOpen(false); form.reset(); form.clearErrors(); setVinState({ status: 'idle' }); };
     const submit = (event: FormEvent) => {
@@ -53,9 +70,49 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
         form.post('/vehicles', { onSuccess: close });
     };
     const updateVin = (value: string) => form.setData('vin', value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
+    const toggleColumn = (column: VehicleColumn) => setVisibleColumns(current => {
+        const next = current.includes(column) ? current.filter(item => item !== column) : vehicleColumns.map(([item]) => item).filter(item => current.includes(item) || item === column);
+        localStorage.setItem('vehicles-visible-columns', JSON.stringify(next));
+        return next;
+    });
+
+    const cell = (column: VehicleColumn, vehicle: Vehicle) => {
+        switch (column) {
+            case 'stock_no': return <span className="font-black text-indigo-600 dark:text-indigo-400">{vehicle.stock_no || '—'}</span>;
+            case 'vin': return <span className="font-mono text-xs">{vehicle.vin || '—'}</span>;
+            case 'vehicle': return <><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year || '—'} · {vehicle.color || '—'}</div></>;
+            case 'trader': return <VehicleOwnerButton vehicle={vehicle} traders={traders}/>;
+            case 'container': return <><span>{vehicle.container?.container_no || '—'}</span><div className="text-xs text-slate-400">BL {vehicle.bill_of_lading || vehicle.container?.bill_of_lading || '—'}</div></>;
+            case 'crossing': return <>{vehicle.crossing_point || '—'}<div className="text-xs text-slate-400">{vehicle.release_status === 'released' ? 'مفرج عنها' : vehicle.release_status === 'not_released' ? 'غير مفرج عنها' : '—'}</div></>;
+            case 'destination': return vehicle.destination || '—';
+            case 'consignee': return <><select aria-label="الشركة المستلمة" value={vehicle.consignee_trader_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/consignee-trader`, { consignee_trader_id: event.target.value || null }, { preserveScroll: true })} className="max-w-56 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"><option value="">{vehicle.consignee_name || 'اختر الشركة المستلمة'}</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}{trader.phone ? ` · ${trader.phone}` : ''}</option>)}</select><div className="text-xs text-slate-400">{vehicle.internal_driver_name || '—'}</div></>;
+            case 'dates': return <>{vehicle.unloaded_at || '—'}<div className="text-xs text-slate-400">{vehicle.arrival_date || '—'}</div></>;
+            case 'transport': return vehicle.road_shipment ? <Link href={`/road-shipments/${vehicle.road_shipment.id}`} className="font-bold text-teal-700 dark:text-teal-300">{vehicle.road_shipment.carrier_name || vehicle.road_shipment.reference}<div className="text-xs font-normal">{vehicle.road_shipment.driver_name}</div></Link> : vehicle.location ? (locale === 'en' ? vehicle.location.name_en : vehicle.location.name_ar) : '—';
+            case 'road_cost': return <span className="font-bold">{money(vehicle.road_cost ?? 0)}</span>;
+            case 'total_cost': return <span className="font-black">{money(vehicle.total_cost)}</span>;
+            case 'purchase_price': return money(vehicle.purchase_price);
+            case 'lot_no': return vehicle.lot_no || '—';
+            case 'status': return vehicle.status || '—';
+            case 'created_at': return vehicle.created_at || '—';
+        }
+    };
 
     return <AppLayout title="السيارات" description={`${vehicles.total} سيارة مسجلة`} action={<div className="flex flex-wrap gap-2"><SpreadsheetImport endpoint="/vehicles/import" title="استيراد السيارات من Excel" columns="يدعم ملف التفريغ: COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil"/><Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة سيارة</span></Button></div>}>
-        <Card className="overflow-hidden"><div className="border-b p-4"><form onSubmit={event => { event.preventDefault(); const value = new FormData(event.currentTarget).get('search'); router.get('/vehicles', { search: value }, { preserveState: true }); }} className="relative max-w-md"><Input name="search" defaultValue={filters.search} placeholder="بحث برقم VIN أو المخزون أو الماركة..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/></form></div><div className="overflow-x-auto"><table className="w-full min-w-[1350px] text-sm"><thead className="bg-slate-50 text-slate-500"><tr>{['المخزون','VIN','السيارة','الشركة المصدرة','الحاوية / BL','المعبر والإفراج','الوجهة','الشركة / السائق','التنزيل / الوصول','النقل الداخلي','تكلفة النقل','التكلفة النهائية'].map(header => <th key={header} className="p-3 text-right">{header}</th>)}</tr></thead><tbody>{vehicles.data.map(vehicle => <tr key={vehicle.id} className="border-t hover:bg-slate-50"><td className="p-3 font-black text-indigo-600 dark:text-indigo-400">{vehicle.stock_no}</td><td className="p-3 font-mono text-xs">{vehicle.vin}</td><td className="p-3"><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year} · {vehicle.color}</div></td><td className="p-3"><VehicleOwnerButton vehicle={vehicle} traders={traders}/></td><td className="p-3"><span>{vehicle.container?.container_no || '—'}</span><div className="text-xs text-slate-400">BL {vehicle.bill_of_lading || vehicle.container?.bill_of_lading || '—'}</div></td><td className="p-3">{vehicle.crossing_point || '—'}<div className="text-xs text-slate-400">{vehicle.release_status === 'released' ? 'مفرج عنها' : vehicle.release_status === 'not_released' ? 'غير مفرج عنها' : '—'}</div></td><td className="p-3">{vehicle.destination || '—'}</td><td className="p-3">{vehicle.consignee_name || '—'}<div className="text-xs text-slate-400">{vehicle.internal_driver_name || '—'}</div></td><td className="p-3">{vehicle.unloaded_at || '—'}<div className="text-xs text-slate-400">{vehicle.arrival_date || '—'}</div></td><td className="p-3">{vehicle.road_shipment ? <Link href={`/road-shipments/${vehicle.road_shipment.id}`} className="font-bold text-teal-700 dark:text-teal-300">{vehicle.road_shipment.carrier_name || vehicle.road_shipment.reference}<div className="text-xs font-normal">{vehicle.road_shipment.driver_name}</div></Link> : <span>{vehicle.location ? (locale === 'en' ? vehicle.location.name_en : vehicle.location.name_ar) : '—'}</span>}</td><td className="p-3 font-bold">{money(vehicle.road_cost ?? 0)}</td><td className="p-3 font-black">{money(vehicle.total_cost)}</td></tr>)}{!vehicles.data.length && <tr><td colSpan={12} className="p-12 text-center text-slate-400">لا توجد نتائج</td></tr>}</tbody></table></div></Card>
+        <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+                <form onSubmit={event => { event.preventDefault(); const value = new FormData(event.currentTarget).get('search'); router.get('/vehicles', { search: value }, { preserveState: true }); }} className="relative max-w-md flex-1">
+                    <Input name="search" defaultValue={filters.search} placeholder="بحث برقم VIN أو المخزون أو الماركة..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/>
+                </form>
+                <details open={columnsOpen} onToggle={event => setColumnsOpen(event.currentTarget.open)} className="relative">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold dark:border-slate-700">الأعمدة الظاهرة <ChevronDown size={16}/></summary>
+                    <div className="absolute left-0 z-20 mt-2 max-h-80 w-64 overflow-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                        {vehicleColumns.map(([key, label]) => <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><input type="checkbox" checked={visibleColumns.includes(key)} onChange={() => toggleColumn(key)} className="size-4 accent-indigo-600"/>{label}</label>)}
+                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
+                    </div>
+                </details>
+            </div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-sm"><thead className="bg-slate-50 text-slate-500"><tr>{vehicleColumns.filter(([key]) => visibleColumns.includes(key)).map(([key, label]) => <th key={key} className="whitespace-nowrap p-3 text-right">{label}</th>)}</tr></thead><tbody>{vehicles.data.map(vehicle => <tr key={vehicle.id} className="border-t hover:bg-slate-50">{vehicleColumns.filter(([key]) => visibleColumns.includes(key)).map(([key]) => <td key={key} className="whitespace-nowrap p-3">{cell(key, vehicle)}</td>)}</tr>)}{!vehicles.data.length && <tr><td colSpan={visibleColumns.length} className="p-12 text-center text-slate-400">لا توجد نتائج</td></tr>}</tbody></table></div>
+        </Card>
         <Modal open={open} onClose={close} title="إضافة سيارة جديدة"><form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-2">
             <Field label="رقم المخزون"><Input value={form.data.stock_no} onChange={event => form.setData('stock_no', event.target.value)} required/>{form.errors.stock_no && <p className="mt-1 text-xs text-red-600">{form.errors.stock_no}</p>}</Field>
             <Field label="VIN"><div className="relative"><Input value={form.data.vin} onChange={event => updateVin(event.target.value)} className="pl-10 font-mono uppercase" dir="ltr" required/>{vinState.status === 'checking' && <LoaderCircle className="absolute left-3 top-3 animate-spin text-indigo-500" size={18}/>} {vinState.status === 'available' && <CheckCircle2 className="absolute left-3 top-3 text-emerald-600" size={18}/>} {(vinState.status === 'duplicate' || vinState.status === 'invalid' || vinState.status === 'error') && <AlertTriangle className="absolute left-3 top-3 text-red-600" size={18}/>}</div><div className="mt-1 flex justify-between text-[11px] text-slate-400"><span>{form.data.vin.length} / 17</span><span>لا تستخدم I أو O أو Q</span></div></Field>

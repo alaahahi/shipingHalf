@@ -329,6 +329,20 @@ class SpreadsheetImportController extends Controller
                 'unloaded_at' => $this->date($this->value($data, ['unloadingdate', 'unloadedat', 'تاريخالتنزيل'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
             ];
+            $consignee = $vehicleData['consignee_name'];
+            if ($consignee) {
+                $phone = null;
+                if (preg_match('/(?:\\+?\\d[\\d\\s().-]{6,}\\d)/u', $consignee, $match)) {
+                    $phone = preg_replace('/[^0-9+]/', '', $match[0]);
+                    $consignee = trim(preg_replace('/'.preg_quote($match[0], '/').'/u', '', $consignee), " \\t\\n\\r\\0\\x0B-–—|,;()");
+                }
+                if ($consignee !== '') {
+                    $consigneeTrader = Trader::firstOrCreate(['name' => $consignee], ['opening_balance' => 0, 'phone' => $phone]);
+                    if ($phone && ! $consigneeTrader->phone) $consigneeTrader->update(['phone' => $phone]);
+                    $vehicleData['consignee_trader_id'] = $consigneeTrader->id;
+                    $vehicleData['consignee_name'] = $consignee;
+                }
+            }
             if ($existingVehicle) {
                 $existingVehicle->update(collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all());
                 $updated++;

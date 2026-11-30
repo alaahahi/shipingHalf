@@ -37,6 +37,11 @@ class Vehicle extends Model
         return $this->belongsTo(Trader::class);
     }
 
+    public function consigneeTrader()
+    {
+        return $this->belongsTo(Trader::class, 'consignee_trader_id');
+    }
+
     public function container()
     {
         return $this->belongsTo(Container::class);

@@ -29,8 +29,10 @@ function PurchaseForm({ vehicle, traders, onSuccess }: { vehicle?: Vehicle; trad
         year: vehicle?.year ? String(vehicle.year) : '', color: vehicle?.color ?? '',
     });
     const [vinState, setVinState] = useState<VinState>({ status: 'idle' });
+    const [vinEdited, setVinEdited] = useState(false);
 
     useEffect(() => {
+        if (!vinEdited) return;
         const vin = form.data.vin;
         if (vin.length < 11) { setVinState({ status: 'idle' }); return; }
         const controller = new AbortController();
@@ -51,9 +53,9 @@ function PurchaseForm({ vehicle, traders, onSuccess }: { vehicle?: Vehicle; trad
             }
         }, 500);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [form.data.vin, vehicle?.id]);
+    }, [form.data.vin, vehicle?.id, vinEdited]);
 
-    const updateVin = (value: string) => form.setData('vin', value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
+    const updateVin = (value: string) => { setVinEdited(true); form.setData('vin', value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17)); };
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (['checking', 'duplicate', 'invalid'].includes(vinState.status)) return;

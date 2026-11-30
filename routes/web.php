@@ -28,6 +28,7 @@ Route::post('/vehicles/{vehicle}/attachments', [VehicleAttachmentController::cla
 Route::get('/vehicles/{vehicle}/attachments/{attachment}', [VehicleAttachmentController::class, 'show'])->withTrashed()->name('vehicles.attachments.show');
 Route::delete('/vehicles/{vehicle}/attachments/{attachment}', [VehicleAttachmentController::class, 'destroy'])->name('vehicles.attachments.destroy');
 Route::put('/vehicles/{vehicle}/trader', [VehicleController::class, 'updateTrader'])->name('vehicles.trader.update');
+Route::put('/vehicles/{vehicle}/consignee-trader', [VehicleController::class, 'updateConsigneeTrader'])->name('vehicles.consignee-trader.update');
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
 Route::post('/vehicles/import/preview', [SpreadsheetImportController::class, 'previewVehicles'])->name('vehicles.import.preview');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
