@@ -28,6 +28,15 @@ const english: Record<string, string> = {
     'التكلفة': 'Cost', 'لا توجد سيارات بعد': 'No vehicles yet', 'إضافة سيارة': 'Add Vehicle',
     'إضافة سيارة جديدة': 'Add New Vehicle', 'بحث برقم VIN أو المخزون أو الماركة...': 'Search by VIN, stock number, or make...',
     'المخزون': 'Stock', 'الحالة': 'Status', 'سعر الشراء': 'Purchase Price', 'التكلفة النهائية': 'Final Cost',
+    'إضافة عملية شراء': 'Add Purchase', 'استيراد المشتريات من Excel': 'Import Purchases from Excel',
+    'تاريخ الشراء': 'Purchase Date', 'رقم اللوت': 'Lot Number',
+    'التكلفة الحالية': 'Current Cost', 'اختر التاجر': 'Select Trader', 'حفظ عملية الشراء': 'Save Purchase',
+    'يرجى مراجعة بيانات عملية الشراء.': 'Please review the purchase information.', 'لا توجد مشتريات': 'No purchases',
+    'بحث بـ VIN أو المخزون أو اللوت أو التاجر...': 'Search by VIN, stock, lot, or trader...',
+    'الرسائل': 'Messages', 'سجل رسائل السيارة': 'Vehicle Message Log', 'رسالة التسجيل قبل الحدود': 'Pre-border Registration Message',
+    'رسالة الوصول إلى أربيل': 'Erbil Arrival Message', 'بدون رقم': 'No Phone', 'تم الإرسال': 'Sent', 'فشل الإرسال': 'Failed',
+    'جواب التاجر': 'Trader Reply', 'اكتب جواب التاجر هنا...': 'Enter the trader reply here...', 'حفظ الجواب': 'Save Reply',
+    'لم تُرسل رسائل لهذه السيارة بعد.': 'No messages have been sent for this vehicle yet.',
     'مشتراة': 'Purchased', 'لا توجد نتائج': 'No results', 'الماركة': 'Make', 'الموديل': 'Model',
     'السنة': 'Year', 'اللون': 'Color', 'بدون تاجر': 'No trader', 'حفظ السيارة': 'Save Vehicle',
     'جارٍ الحفظ...': 'Saving...', 'جارٍ فحص رقم VIN...': 'Checking VIN...', 'رقم VIN غير صالح.': 'Invalid VIN.',
@@ -101,6 +110,7 @@ const english: Record<string, string> = {
 
 const patterns: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
     [/^(\d+) سيارة مسجلة$/, m => `${m[1]} registered vehicles`], [/^(\d+) تاجر$/, m => `${m[1]} traders`],
+    [/^(\d+) سيارة مشتراة$/, m => `${m[1]} purchased vehicles`],
     [/^(\d+) من (\d+) سيارات$/, m => `${m[1]} of ${m[2]} vehicles`], [/^الخطوة (\d+) من (\d+)$/, m => `Step ${m[1]} of ${m[2]}`],
     [/^الحاوية (.+)$/, m => `Container ${m[1]}`], [/^النقلة (.+)$/, m => `Shipment ${m[1]}`], [/^تسلسل #(.*)$/, m => `Sequence #${m[1]}`],
 ];

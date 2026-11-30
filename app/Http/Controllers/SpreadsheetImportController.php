@@ -64,13 +64,19 @@ class SpreadsheetImportController extends Controller
             }
             $traderName = $this->value($data, ['التاجر', 'trader', 'owner', 'المالك']);
             $trader = $traderName ? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]) : $unknown;
+            $traderPhone = $this->value($data, ['هاتفالتاجر', 'رقمالهاتف', 'traderphone', 'phone']);
+            if ($traderPhone && ! $trader->phone) {
+                $trader->update(['phone' => $traderPhone]);
+            }
             Vehicle::create([
                 'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
+                'lot_no' => $this->value($data, ['رقماللوت', 'lotnumber', 'lotno']),
                 'make' => $this->value($data, ['الماركة', 'make', 'brand']) ?: 'غير محدد',
                 'model' => $this->value($data, ['الموديل', 'model']) ?: 'غير محدد',
                 'year' => $this->nullableNumber($this->value($data, ['السنة', 'year'])),
                 'color' => $this->value($data, ['اللون', 'color']),
                 'purchase_price' => $this->number($this->value($data, ['سعرالشراء', 'purchaseprice', 'price'])),
+                'purchased_at' => $this->date($this->value($data, ['تاريخالشراء', 'purchasedate', 'date'])),
             ]);
             $imported++;
         }

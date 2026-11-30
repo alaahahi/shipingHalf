@@ -33,6 +33,11 @@ class Vehicle extends Model
         return $this->belongsTo(RoadShipment::class);
     }
 
+    public function messageLogs()
+    {
+        return $this->hasMany(VehicleMessageLog::class);
+    }
+
     public function getTotalCostAttribute(): string
     {
         return number_format(collect(['purchase_price', 'direct_expenses', 'container_cost', 'road_cost', 'penalties'])->sum(fn ($field) => (float) $this->{$field}), 2, '.', '');

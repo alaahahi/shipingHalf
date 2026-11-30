@@ -26,6 +26,7 @@ class VehicleController extends Controller
             'stock_no' => ['required', 'string', 'max:50', 'unique:vehicles'], 'vin' => ['required', 'string', 'min:11', 'max:17', 'regex:/^[A-HJ-NPR-Z0-9]+$/', 'unique:vehicles'],
             'trader_id' => ['nullable', 'exists:traders,id'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
             'year' => ['nullable', 'integer', 'between:1900,2100'], 'color' => ['nullable', 'string', 'max:50'], 'purchase_price' => ['required', 'numeric', 'min:0'],
+            'lot_no' => ['nullable', 'string', 'max:80'], 'purchased_at' => ['nullable', 'date'],
         ]);
         $data['trader_id'] ??= Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0])->id;
         Vehicle::create($data);

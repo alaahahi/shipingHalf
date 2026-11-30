@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\ContainerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RoadShipmentController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpreadsheetImportController;
 use App\Http\Controllers\TraderController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehicleMessageLogController;
 use App\Http\Controllers\VehicleVinController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,9 +19,12 @@ Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.st
 Route::put('/vehicles/{vehicle}/trader', [VehicleController::class, 'updateTrader'])->name('vehicles.trader.update');
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
+Route::post('/vehicles/{vehicle}/message-logs', [VehicleMessageLogController::class, 'store'])->name('vehicles.message-logs.store');
+Route::put('/vehicle-message-logs/{vehicleMessageLog}/reply', [VehicleMessageLogController::class, 'updateReply'])->name('vehicle-message-logs.reply');
 Route::get('/traders', [TraderController::class, 'index'])->name('traders.index');
 Route::post('/traders', [TraderController::class, 'store'])->name('traders.store');
 Route::put('/traders/{trader}', [TraderController::class, 'update'])->name('traders.update');
+Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
 Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
 Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
@@ -46,6 +51,6 @@ Route::post('/settings/migrations', [SettingsController::class, 'runMigrations']
 Route::put('/settings/vehicle-message-templates', [SettingsController::class, 'updateVehicleMessageTemplates'])->name('settings.vehicle-message-templates');
 Route::put('/settings/erbil-arrival-message-templates', [SettingsController::class, 'updateErbilArrivalTemplates'])->name('settings.erbil-arrival-message-templates');
 
-foreach (['purchases', 'sales', 'expenses', 'accounting', 'ledger', 'reports'] as $page) {
+foreach (['sales', 'expenses', 'accounting', 'ledger', 'reports'] as $page) {
     Route::get('/'.$page, fn () => inertia('Placeholder', ['section' => $page]))->name($page.'.index');
 }
