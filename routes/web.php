@@ -9,6 +9,7 @@ use App\Http\Controllers\SpreadsheetImportController;
 use App\Http\Controllers\TraderController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleMessageLogController;
+use App\Http\Controllers\VehicleMessageController;
 use App\Http\Controllers\VehicleVinController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ Route::put('/vehicles/{vehicle}/trader', [VehicleController::class, 'updateTrade
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
 Route::post('/vehicles/{vehicle}/message-logs', [VehicleMessageLogController::class, 'store'])->name('vehicles.message-logs.store');
+Route::post('/vehicles/{vehicle}/send-message', VehicleMessageController::class)->name('vehicles.send-message');
 Route::put('/vehicle-message-logs/{vehicleMessageLog}/reply', [VehicleMessageLogController::class, 'updateReply'])->name('vehicle-message-logs.reply');
 Route::get('/traders', [TraderController::class, 'index'])->name('traders.index');
 Route::post('/traders', [TraderController::class, 'store'])->name('traders.store');
@@ -48,6 +50,8 @@ Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
+Route::put('/settings/wa-queue', [SettingsController::class, 'updateWaQueue'])->name('settings.wa-queue');
+Route::post('/settings/wa-queue/test', [SettingsController::class, 'testWaQueue'])->name('settings.wa-queue.test');
 Route::put('/settings/vehicle-message-templates', [SettingsController::class, 'updateVehicleMessageTemplates'])->name('settings.vehicle-message-templates');
 Route::put('/settings/erbil-arrival-message-templates', [SettingsController::class, 'updateErbilArrivalTemplates'])->name('settings.erbil-arrival-message-templates');
 

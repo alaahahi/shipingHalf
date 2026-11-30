@@ -1,16 +1,21 @@
 import { Form, InfiniteScroll, router } from '@inertiajs/react';
-import { LoaderCircle, MessageCircle, PackageOpen, Plus, Search } from 'lucide-react';
+import { LoaderCircle, MessageCircle, PackageOpen, Plus, Search, Send } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import SpreadsheetImport from '../../components/SpreadsheetImport';
 import { Button, Card, Field, formatDate, Input, Modal, money, Select } from '../../components/UI';
 import { Pagination, Trader, Vehicle } from '../../types';
 
-type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string } };
+type Templates = Record<'registration' | 'erbil_arrival', Record<'ar' | 'en' | 'ckb', string>>;
+type Props = { purchases: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string }; messageTemplates: Templates };
 
-export default function Purchases({ purchases, traders, filters }: Props) {
+export default function Purchases({ purchases, traders, filters, messageTemplates }: Props) {
     const [open, setOpen] = useState(false);
     const [messageVehicle, setMessageVehicle] = useState<Vehicle | null>(null);
+    const [sendVehicle, setSendVehicle] = useState<Vehicle | null>(null);
+    const [sendType, setSendType] = useState<'registration' | 'erbil_arrival'>('registration');
+    const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb'>('ar');
+    const preview = sendVehicle ? Object.entries({ stock_no: sendVehicle.stock_no, vin: sendVehicle.vin, lot_no: sendVehicle.lot_no ?? '—', year: sendVehicle.year ?? '—', make: sendVehicle.make, model: sendVehicle.model, color: sendVehicle.color ?? '—', trader: sendVehicle.trader?.name ?? '—' }).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), messageTemplates[sendType][sendLocale]) : '';
 
     return <AppLayout title="المشتريات" description={`${purchases.total} سيارة مشتراة`} action={<div className="flex flex-wrap gap-2">
         <SpreadsheetImport endpoint="/vehicles/import" title="استيراد المشتريات من Excel" columns="رقم المخزون، VIN، رقم اللوت، الماركة، الموديل، السنة، اللون، تاريخ الشراء، التاجر، هاتف التاجر، سعر الشراء"/>
@@ -23,7 +28,7 @@ export default function Purchases({ purchases, traders, filters }: Props) {
                 <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900/60"><tr>{['تاريخ الشراء', 'المخزون', 'رقم اللوت', 'VIN', 'السيارة', 'التاجر', 'رقم الهاتف', 'سعر الشراء', 'التكلفة الحالية', 'الرسائل'].map(header => <th key={header} className="p-3 text-right">{header}</th>)}</tr></thead>
                 <tbody>{purchases.data.map(vehicle => <tr key={vehicle.id} className="border-t border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50">
                     <td className="p-3">{formatDate(vehicle.purchased_at)}</td><td className="p-3 font-black text-indigo-600 dark:text-indigo-400">{vehicle.stock_no}</td><td className="p-3">{vehicle.lot_no ?? '—'}</td><td className="p-3 font-mono text-xs" dir="ltr">{vehicle.vin}</td>
-                    <td className="p-3"><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year ?? '—'} · {vehicle.color ?? '—'}</div></td><td className="p-3 font-bold">{vehicle.trader?.name ?? 'غير محدد'}</td><td className="p-3 font-mono" dir="ltr">{vehicle.trader?.phone ?? '—'}</td><td className="p-3">{money(vehicle.purchase_price)}</td><td className="p-3 font-black">{money(vehicle.total_cost)}</td><td className="p-3"><button type="button" onClick={() => setMessageVehicle(vehicle)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"><MessageCircle size={16}/>{vehicle.message_logs?.length ?? 0}</button></td>
+                    <td className="p-3"><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year ?? '—'} · {vehicle.color ?? '—'}</div></td><td className="p-3 font-bold">{vehicle.trader?.name ?? 'غير محدد'}</td><td className="p-3 font-mono" dir="ltr">{vehicle.trader?.phone ?? '—'}</td><td className="p-3">{money(vehicle.purchase_price)}</td><td className="p-3 font-black">{money(vehicle.total_cost)}</td><td className="p-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setSendVehicle(vehicle)} disabled={!vehicle.trader?.phone} title="إرسال واتساب" className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Send size={15}/>إرسال</button><button type="button" onClick={() => setMessageVehicle(vehicle)} title="سجل الرسائل" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"><MessageCircle size={16}/>{vehicle.message_logs?.length ?? 0}</button></div></td>
                 </tr>)}{!purchases.data.length && <tr><td colSpan={10} className="p-12 text-center text-slate-400"><PackageOpen className="mx-auto mb-3" size={40}/>لا توجد مشتريات</td></tr>}</tbody>
             </table></div></Card>
         </InfiniteScroll>
@@ -44,6 +49,9 @@ export default function Purchases({ purchases, traders, filters }: Props) {
                 <pre className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-sans text-sm leading-7 dark:bg-slate-800">{log.message}</pre>
                 {log.reply ? <div className="mt-3 rounded-xl border-s-4 border-indigo-500 bg-indigo-50 p-3 text-sm dark:bg-indigo-950/40"><b className="block text-xs text-indigo-700 dark:text-indigo-300">جواب التاجر</b>{log.reply}<div className="mt-1 text-[11px] text-slate-500">{log.replied_at ? new Date(log.replied_at).toLocaleString() : ''}</div></div> : <Form action={`/vehicle-message-logs/${log.id}/reply`} method="put" onSuccess={() => setMessageVehicle(null)} className="mt-3">{({ processing, errors }) => <><textarea name="reply" rows={3} required placeholder="اكتب جواب التاجر هنا..." className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-600 dark:bg-slate-800"/>{errors.reply && <p className="text-xs text-red-600">{errors.reply}</p>}<div className="mt-2 flex justify-end"><Button disabled={processing}>حفظ الجواب</Button></div></>}</Form>}
             </div>)}{!messageVehicle?.message_logs?.length && <div className="py-10 text-center text-slate-400"><MessageCircle className="mx-auto mb-3" size={40}/>لم تُرسل رسائل لهذه السيارة بعد.</div>}</div>
+        </Modal>
+        <Modal open={Boolean(sendVehicle)} onClose={() => setSendVehicle(null)} title="إرسال رسالة واتساب">
+            {sendVehicle && <Form action={`/vehicles/${sendVehicle.id}/send-message`} method="post" onSuccess={() => setSendVehicle(null)} className="space-y-4 p-5">{({ processing, errors }) => <><div className="grid gap-4 sm:grid-cols-2"><Field label="نوع الرسالة"><Select name="template_type" value={sendType} onChange={event => setSendType(event.target.value as typeof sendType)}><option value="registration">التسجيل قبل الحدود</option><option value="erbil_arrival">الوصول إلى أربيل</option></Select></Field><Field label="لغة الرسالة"><Select name="locale" value={sendLocale} onChange={event => setSendLocale(event.target.value as typeof sendLocale)}><option value="ar">العربية</option><option value="en">English</option><option value="ckb">کوردی</option></Select></Field></div><div className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><b>{sendVehicle.trader?.name}</b><div dir="ltr" className="font-mono text-xs text-slate-500">{sendVehicle.trader?.phone}</div></div><pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 p-4 font-sans text-sm leading-7 dark:border-slate-700">{preview}</pre>{errors.message && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{errors.message}</p>}<div className="flex justify-end"><Button disabled={processing}>{processing ? 'جارٍ الإرسال...' : 'إرسال عبر واتساب'}</Button></div></>}</Form>}
         </Modal>
     </AppLayout>;
 }

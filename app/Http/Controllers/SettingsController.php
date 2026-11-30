@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\VehicleMessageTemplateService;
+use App\Services\WaQueueService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -11,7 +12,7 @@ use Inertia\Inertia;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request, VehicleMessageTemplateService $messageTemplates)
+    public function index(Request $request, VehicleMessageTemplateService $messageTemplates, WaQueueService $waQueue)
     {
         Artisan::call('migrate:status', ['--no-ansi' => true]);
 
@@ -23,7 +24,27 @@ class SettingsController extends Controller
                 'registration' => $messageTemplates->templates('registration'),
                 'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
             ],
+            'waQueueSettings' => $waQueue->settings(),
         ]);
+    }
+
+    public function updateWaQueue(Request $request, WaQueueService $waQueue)
+    {
+        $data = $request->validate([
+            'enabled' => ['nullable', 'boolean'], 'base_url' => ['required', 'url', 'max:500'], 'sender_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $data['enabled'] = $request->boolean('enabled');
+        $waQueue->save($data);
+
+        return back()->with('success', 'تم حفظ إعدادات WA Queue.');
+    }
+
+    public function testWaQueue(WaQueueService $waQueue)
+    {
+        $result = $waQueue->probeConnection();
+        if (! $result['ok']) return back()->withErrors(['wa_queue' => $result['message']]);
+
+        return back()->with('success', $result['message']);
     }
 
     public function updateVehicleMessageTemplates(Request $request, VehicleMessageTemplateService $messageTemplates)

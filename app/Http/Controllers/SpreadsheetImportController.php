@@ -49,14 +49,14 @@ class SpreadsheetImportController extends Controller
     public function vehicles(Request $request, SpreadsheetReader $reader)
     {
         $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx,csv', 'max:10240']])['file'];
-        [$headers, $rows] = $this->table($reader->rows($file->getRealPath(), $file->getClientOriginalExtension()));
+        [$headers, $rows] = $this->vehicleTable($reader->rows($file->getRealPath(), $file->getClientOriginalExtension()));
         $unknown = Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0]);
         $imported = 0;
         $skipped = 0;
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
             $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
-            $stock = $this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']);
+            $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']));
             if (! $stock || strlen($vin) < 11 || Vehicle::withTrashed()->where(fn ($query) => $query->where('vin', $vin)->orWhere('stock_no', $stock))->exists()) {
                 $skipped++;
 
@@ -68,11 +68,16 @@ class SpreadsheetImportController extends Controller
             if ($traderPhone && ! $trader->phone) {
                 $trader->update(['phone' => $traderPhone]);
             }
+            $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'car']);
+            [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
+            $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container']));
+            $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], ['status' => 'draft']) : null;
             Vehicle::create([
                 'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
+                'container_id' => $container && $container->vehicles()->count() < 4 ? $container->id : null,
                 'lot_no' => $this->value($data, ['رقماللوت', 'lotnumber', 'lotno']),
-                'make' => $this->value($data, ['الماركة', 'make', 'brand']) ?: 'غير محدد',
-                'model' => $this->value($data, ['الموديل', 'model']) ?: 'غير محدد',
+                'make' => $this->value($data, ['الماركة', 'make', 'brand']) ?: $descriptionMake ?: 'غير محدد',
+                'model' => $this->value($data, ['الموديل', 'model']) ?: $descriptionModel ?: 'غير محدد',
                 'year' => $this->nullableNumber($this->value($data, ['السنة', 'year'])),
                 'color' => $this->value($data, ['اللون', 'color']),
                 'purchase_price' => $this->number($this->value($data, ['سعرالشراء', 'purchaseprice', 'price'])),
@@ -82,6 +87,21 @@ class SpreadsheetImportController extends Controller
         }
 
         return back()->with('success', "تم استيراد {$imported} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.");
+    }
+
+    private function vehicleTable(array $rows): array
+    {
+        while ($rows !== [] && collect($rows[0])->every(fn ($value) => trim((string) $value) === '')) {
+            array_shift($rows);
+        }
+
+        $first = $rows[0] ?? [];
+        $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
+        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true))) {
+            return $this->table($rows);
+        }
+
+        return [['vehicledescription', 'vin', 'year', 'stocknumber', 'containernumber', 'trader'], $rows];
     }
 
     private function table(array $rows): array
@@ -132,6 +152,25 @@ class SpreadsheetImportController extends Controller
     private function nullableNumber(?string $value): ?int
     {
         return $value !== null && $value !== '' ? (int) $this->number($value) : null;
+    }
+
+    private function identifier(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+        $value = trim($value);
+
+        return preg_match('/^[0-9]+(?:\.[0-9]+)?E\+?[0-9]+$/i', $value)
+            ? sprintf('%.0f', (float) $value)
+            : preg_replace('/\.0$/', '', $value);
+    }
+
+    private function vehicleName(?string $description): array
+    {
+        $parts = preg_split('/\s+/', trim((string) $description), 2) ?: [];
+
+        return [$parts[0] ?? null, $parts[1] ?? null];
     }
 
     private function date(?string $value): ?string

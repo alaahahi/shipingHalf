@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Trader;
 use App\Models\Vehicle;
+use App\Services\VehicleMessageTemplateService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class PurchaseController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, VehicleMessageTemplateService $messageTemplates)
     {
         $search = trim((string) $request->search);
 
@@ -30,6 +31,10 @@ class PurchaseController extends Controller
                 ->withQueryString()),
             'traders' => Trader::query()->orderBy('name')->get(['id', 'name', 'phone']),
             'filters' => ['search' => $search],
+            'messageTemplates' => [
+                'registration' => $messageTemplates->templates('registration'),
+                'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
+            ],
         ]);
     }
 }
