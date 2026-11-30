@@ -42,7 +42,7 @@ class SpreadsheetImportController extends Controller
 
         $previewRows = [];
         foreach (array_slice($dataRows, 0, 8) as $row) {
-            $previewRows[] = array_map(fn ($value) => (string) $value, array_slice($row, 0, 12));
+            $previewRows[] = array_map(fn ($value) => (string) $value, array_slice($row, 0, 20));
         }
         $duplicateVins = 0;
         $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
@@ -80,7 +80,7 @@ class SpreadsheetImportController extends Controller
                         continue;
                     }
                     $changes = [];
-                    foreach ($headers as $header) {
+                    foreach (array_unique(array_merge($oldHeaders, $headers)) as $header) {
                         $oldValue = trim((string) ($oldIndex[$key][$header] ?? ''));
                         $newValue = trim((string) ($newRecord[$header] ?? ''));
                         if ($oldValue !== $newValue) $changes[] = ['field' => $header, 'old' => $oldValue, 'new' => $newValue];
@@ -129,7 +129,7 @@ class SpreadsheetImportController extends Controller
             'token' => $token,
             'type' => $type,
             'name' => $validated['file']->getClientOriginalName(),
-            'headers' => array_slice($headers, 0, 12),
+            'headers' => array_slice($headers, 0, 20),
             'rows' => $previewRows,
             'total' => count($dataRows),
             'documents' => count($documents),
@@ -251,8 +251,8 @@ class SpreadsheetImportController extends Controller
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
             $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
-            $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot'])) ?: (in_array('vehicls', $headers, true) ? 'VIN-'.$vin : null);
-            if (! $stock || strlen($vin) < 11) {
+            $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']));
+            if (strlen($vin) < 11) {
                 $skipped++;
 
                 continue;
@@ -260,6 +260,8 @@ class SpreadsheetImportController extends Controller
             if (isset($seenVins[$vin])) { $skipped++; continue; }
             $seenVins[$vin] = true;
             $existingVehicle = Vehicle::withTrashed()->where('vin', $vin)->first();
+            $stock ??= $existingVehicle?->stock_no ?? (in_array('vehicls', $headers, true) ? 'VIN-'.$vin : null);
+            if (! $stock) { $skipped++; continue; }
             $stockConflict = Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists();
             if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; continue; }
             $traderName = $this->value($data, ['التاجر', 'trader', 'owner', 'المالك', 'companyname']);
@@ -270,11 +272,13 @@ class SpreadsheetImportController extends Controller
             }
             $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
             [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
-            $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container']));
+            $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteynerno']));
             $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], [
                 'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
                 'status' => 'draft',
             ]) : null;
+            $billOfLading = $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber']));
+            if ($container && $billOfLading && ! $container->bill_of_lading) $container->update(['bill_of_lading' => $billOfLading]);
             $releaseValue = $this->normalize((string) $this->value($data, ['release', 'realese', 'releasestatus']));
             $releaseStatus = in_array($releaseValue, ['yes', 'نعم', 'released', 'release'], true) ? 'released' : (in_array($releaseValue, ['no', 'لا', 'notreleased'], true) ? 'not_released' : null);
             $vehicleData = [
@@ -290,10 +294,11 @@ class SpreadsheetImportController extends Controller
                 'entry_date' => $this->date($this->value($data, ['تاريخالادخال', 'entrydate', 'enteredat'])),
                 'container_opened_date' => $this->date($this->value($data, ['تاريخفتحالكونتير', 'تاريخفتحالحاوية', 'containeropeneddate', 'containeropendate'])),
                 'border_arrival_date' => $this->date($this->value($data, ['تاريخالوصولللمعبر', 'borderarrivaldate', 'borderdate'])),
-                'arrival_date' => $this->date($this->value($data, ['تاريخالوصول', 'arrivaldate', 'arrivedat'])),
+                'arrival_date' => $this->date($this->value($data, ['تاريخالوصول', 'arrivaldate', 'arrivedat', 'dateofarrivalinerbil'])),
                 'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
                 'release_status' => $releaseStatus,
                 'crossing_point' => $this->value($data, ['crosser', 'crossingpoint', 'المعبر']),
+                'destination' => $this->value($data, ['destination', 'الوجهة']),
                 'consignee_name' => $this->value($data, ['companyname2', 'consignee', 'المستلم', 'companyname']),
                 'unloaded_at' => $this->date($this->value($data, ['unloadingdate', 'unloadedat', 'تاريخالتنزيل'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
@@ -384,11 +389,16 @@ class SpreadsheetImportController extends Controller
     {
         $headers = [];
         $seen = [];
-        foreach (array_shift($rows) ?? [] as $header) {
+        $headerRow = array_shift($rows) ?? [];
+        while ($headerRow !== [] && trim((string) end($headerRow)) === '') array_pop($headerRow);
+        foreach ($headerRow as $header) {
             $normalized = $this->normalize((string) $header);
             $seen[$normalized] = ($seen[$normalized] ?? 0) + 1;
             $headers[] = $normalized.($seen[$normalized] > 1 ? $seen[$normalized] : '');
         }
+        while ($headers !== [] && end($headers) === '') array_pop($headers);
+        $width = count($headers);
+        $rows = array_map(fn ($row) => array_slice($row, 0, $width), $rows);
 
         return [$headers, $rows];
     }
