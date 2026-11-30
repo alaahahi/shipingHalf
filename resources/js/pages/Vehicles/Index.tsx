@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, ChevronDown, LoaderCircle, Plus, Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardCheck, LoaderCircle, Plus, Search } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import SpreadsheetImport from '../../components/SpreadsheetImport';
@@ -10,19 +10,20 @@ import { Pagination, Trader, Vehicle } from '../../types';
 
 type VinState = { status: 'idle' | 'checking' | 'available' | 'duplicate' | 'invalid' | 'error'; message?: string; existing?: { stock_no?: string; make?: string; model?: string; year?: number } };
 const vehicleColumns = [
-    ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الشركة المصدرة'],
+    ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الزبون / الشركة'],
     ['container', 'الحاوية / BL'], ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'],
-    ['consignee', 'الشركة المستلمة'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
+    ['consignee', 'الشركة المستلمة'], ['dates', 'التنزيل / الوصول'], ['approval', 'موافقة التسليم'], ['transport', 'النقل الداخلي'],
     ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'], ['purchase_price', 'سعر الشراء'],
     ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
 type VehicleColumn = typeof vehicleColumns[number][0];
-const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'transport', 'road_cost', 'total_cost'];
+const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'transport', 'road_cost', 'total_cost'];
 
-export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; filters: { search?: string } }) {
+export default function Vehicles({ vehicles, traders, companies, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; filters: { search?: string } }) {
     const { locale } = useLocale();
     const [open, setOpen] = useState(false);
     const [columnsOpen, setColumnsOpen] = useState(false);
+    const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
         try {
             const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v2') ?? 'null');
@@ -31,6 +32,7 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
     });
     const [vinState, setVinState] = useState<VinState>({ status: 'idle' });
     const form = useForm({ stock_no: '', vin: '', trader_id: '', make: '', model: '', year: '', color: '', purchase_price: '0' });
+    const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
 
     useEffect(() => {
         if (!open) return;
@@ -75,6 +77,11 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
         localStorage.setItem('vehicles-visible-columns-v2', JSON.stringify(next));
         return next;
     });
+    const editApproval = (vehicle: Vehicle) => {
+        setApprovalVehicle(vehicle);
+        approvalForm.setData({ delivery_approved_at: vehicle.delivery_approved_at?.slice(0, 10) ?? '', delivery_approval_note: vehicle.delivery_approval_note ?? '' });
+        approvalForm.clearErrors();
+    };
 
     const cell = (column: VehicleColumn, vehicle: Vehicle) => {
         switch (column) {
@@ -85,8 +92,9 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
             case 'container': return <><span>{vehicle.container?.container_no || '—'}</span><div className="text-xs text-slate-400">BL {vehicle.bill_of_lading || vehicle.container?.bill_of_lading || '—'}</div></>;
             case 'crossing': return <>{vehicle.crossing_point || '—'}<div className="text-xs text-slate-400">{vehicle.release_status === 'released' ? 'مفرج عنها' : vehicle.release_status === 'not_released' ? 'غير مفرج عنها' : '—'}</div></>;
             case 'destination': return vehicle.destination || '—';
-            case 'consignee': return <><select aria-label="الشركة المستلمة" value={vehicle.consignee_trader_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/consignee-trader`, { consignee_trader_id: event.target.value || null }, { preserveScroll: true })} className="max-w-56 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"><option value="">{vehicle.consignee_name || 'اختر الشركة المستلمة'}</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}{trader.phone ? ` · ${trader.phone}` : ''}</option>)}</select>{vehicle.consignee_trader?.phone && <div className="text-xs text-slate-400" dir="ltr">{vehicle.consignee_trader.phone}</div>}<div className="text-xs text-slate-400">السائق: {vehicle.internal_driver_name || '—'}</div></>;
+            case 'consignee': return <><select aria-label="الشركة المستلمة" value={vehicle.consignee_trader_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/consignee-trader`, { consignee_trader_id: event.target.value || null }, { preserveScroll: true })} className="max-w-56 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"><option value="">{vehicle.consignee_trader?.name || 'اختر الشركة المستلمة'}</option>{companies.map(company => <option key={company.id} value={company.id}>{company.name}{company.phone ? ` · ${company.phone}` : ''}</option>)}</select>{vehicle.consignee_trader?.phone && <div className="text-xs text-slate-400" dir="ltr">{vehicle.consignee_trader.phone}</div>}<div className="text-xs text-slate-400">السائق: {vehicle.internal_driver_name || '—'}</div></>;
             case 'dates': return <>{vehicle.unloaded_at || '—'}<div className="text-xs text-slate-400">{vehicle.arrival_date || '—'}</div></>;
+            case 'approval': return <><button type="button" onClick={() => editApproval(vehicle)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950"><ClipboardCheck size={14}/>{vehicle.delivery_approved_at ? `موافق · ${vehicle.delivery_approved_at.slice(0, 10)}` : 'إدخال الموافقة'}</button>{vehicle.delivery_approval_note && <div className="max-w-52 whitespace-normal text-xs text-slate-500">{vehicle.delivery_approval_note}</div>}</>;
             case 'transport': return vehicle.road_shipment ? <Link href={`/road-shipments/${vehicle.road_shipment.id}`} className="font-bold text-teal-700 dark:text-teal-300">{vehicle.road_shipment.carrier_name || vehicle.road_shipment.reference}<div className="text-xs font-normal">{vehicle.road_shipment.driver_name}</div></Link> : vehicle.location ? (locale === 'en' ? vehicle.location.name_en : vehicle.location.name_ar) : '—';
             case 'road_cost': return <span className="font-bold">{money(vehicle.road_cost ?? 0)}</span>;
             case 'total_cost': return <span className="font-black">{money(vehicle.total_cost)}</span>;
@@ -123,5 +131,12 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
             {Object.keys(form.errors).length > 0 && <div className="col-span-full rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">يرجى مراجعة الحقول المطلوبة والقيم المكررة.</div>}
             <div className="col-span-full flex justify-end border-t pt-4"><Button type="submit" disabled={form.processing || vinState.status === 'checking' || vinState.status === 'duplicate' || vinState.status === 'invalid'}>{form.processing ? 'جارٍ الحفظ...' : 'حفظ السيارة'}</Button></div>
         </form></Modal>
+        <Modal open={Boolean(approvalVehicle)} onClose={() => setApprovalVehicle(null)} title={`موافقة التسليم ${approvalVehicle ? `· ${approvalVehicle.stock_no}` : ''}`}>
+            <form onSubmit={event => { event.preventDefault(); if (!approvalVehicle) return; approvalForm.put(`/vehicles/${approvalVehicle.id}/delivery-approval`, { preserveScroll: true, onSuccess: () => setApprovalVehicle(null) }); }} className="grid gap-4 p-5">
+                <Field label="تاريخ الموافقة"><Input type="date" value={approvalForm.data.delivery_approved_at} onChange={event => approvalForm.setData('delivery_approved_at', event.target.value)} required/>{approvalForm.errors.delivery_approved_at && <p className="mt-1 text-xs text-red-600">{approvalForm.errors.delivery_approved_at}</p>}</Field>
+                <Field label="ملاحظة الموافقة"><textarea value={approvalForm.data.delivery_approval_note} onChange={event => approvalForm.setData('delivery_approval_note', event.target.value)} rows={4} maxLength={2000} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900" placeholder="أدخل ملاحظة الموافقة إن وجدت"/>{approvalForm.errors.delivery_approval_note && <p className="mt-1 text-xs text-red-600">{approvalForm.errors.delivery_approval_note}</p>}</Field>
+                <div className="flex justify-end border-t pt-4"><Button disabled={approvalForm.processing}>{approvalForm.processing ? 'جارٍ الحفظ...' : 'حفظ الموافقة'}</Button></div>
+            </form>
+        </Modal>
     </AppLayout>;
 }

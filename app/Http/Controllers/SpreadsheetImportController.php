@@ -338,8 +338,11 @@ class SpreadsheetImportController extends Controller
                 }
                 $phone = $phone ? preg_replace('/[^0-9+]/', '', $phone) : null;
                 if ($consignee !== '') {
-                    $consigneeTrader = Trader::firstOrCreate(['name' => $consignee], ['opening_balance' => 0, 'phone' => $phone]);
-                    if ($phone && $consigneeTrader->phone !== $phone) $consigneeTrader->update(['phone' => $phone]);
+                    $consigneeTrader = Trader::firstOrCreate(['name' => $consignee], ['opening_balance' => 0, 'phone' => $phone, 'type' => 'company']);
+                    $traderUpdates = [];
+                    if ($consigneeTrader->type !== 'company') $traderUpdates['type'] = 'company';
+                    if ($phone && $consigneeTrader->phone !== $phone) $traderUpdates['phone'] = $phone;
+                    if ($traderUpdates) $consigneeTrader->update($traderUpdates);
                     $vehicleData['consignee_trader_id'] = $consigneeTrader->id;
                     $vehicleData['consignee_name'] = $consignee;
                 }

@@ -22,6 +22,11 @@ class Trader extends Model
         return $this->hasMany(Vehicle::class);
     }
 
+    public function consigneeVehicles()
+    {
+        return $this->hasMany(Vehicle::class, 'consignee_trader_id');
+    }
+
     protected function phone(): Attribute
     {
         return Attribute::make(

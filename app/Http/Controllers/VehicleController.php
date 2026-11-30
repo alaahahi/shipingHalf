@@ -14,7 +14,7 @@ class VehicleController extends Controller
     {
         $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'roadShipment:id,reference,carrier_name,truck_plate,driver_name,driver_phone'])->when($request->search, fn ($q, $search) => $q->where(fn ($q) => $q->where('vin', 'like', "%{$search}%")->orWhere('stock_no', 'like', "%{$search}%")->orWhere('make', 'like', "%{$search}%")))->latest()->paginate(15)->withQueryString();
 
-        return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'filters' => $request->only('search')]);
+        return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'companies' => Trader::where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']), 'filters' => $request->only('search')]);
     }
 
     public function store(Request $request)
@@ -46,9 +46,19 @@ class VehicleController extends Controller
 
     public function updateConsigneeTrader(Request $request, Vehicle $vehicle)
     {
-        $vehicle->update($request->validate(['consignee_trader_id' => ['nullable', 'exists:traders,id']]));
+        $vehicle->update($request->validate(['consignee_trader_id' => ['nullable', Rule::exists('traders', 'id')->where('type', 'company')]]));
 
         return back()->with('success', 'تم تعديل الشركة المستلمة.');
+    }
+
+    public function updateDeliveryApproval(Request $request, Vehicle $vehicle)
+    {
+        $vehicle->update($request->validate([
+            'delivery_approved_at' => ['required', 'date'],
+            'delivery_approval_note' => ['nullable', 'string', 'max:2000'],
+        ]));
+
+        return back()->with('success', 'تم حفظ موافقة التسليم.');
     }
 
     public function update(Request $request, Vehicle $vehicle)
