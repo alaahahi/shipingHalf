@@ -106,7 +106,7 @@ export default function Purchases({ purchases, traders, filters, deletedCount, m
     return <AppLayout fullWidth title="المشتريات" description={`${purchases.total} سيارة مشتراة`} action={<div className="flex flex-wrap gap-2">
         <DocumentVehicleMatcher/>
         <Button className="bg-slate-700 hover:bg-slate-800" onClick={() => router.get('/purchases', filters.deleted ? {} : { deleted: 1 })}>{filters.deleted ? 'عرض السيارات' : `المحذوفات (${deletedCount})`}</Button>
-        <SpreadsheetImport endpoint="/vehicles/import" title="استيراد المشتريات من Excel" columns="رقم المخزون، VIN، رقم اللوت، الماركة، الموديل، السنة، اللون، تاريخ الشراء، تاريخ الإدخال، تاريخ فتح الحاوية، تاريخ الوصول للمعبر، تاريخ الوصول، التاجر، هاتف التاجر، سعر الشراء"/>
+        <SpreadsheetImport endpoint="/vehicles/import" title="استيراد ملف تفريغ السيارات من Excel" buttonLabel="استيراد ملف التفريغ" columns="COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil"/>
         <Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة عملية شراء</span></Button>
     </div>}>
         <Card className="mb-5 p-4"><form onSubmit={event => { event.preventDefault(); const search = new FormData(event.currentTarget).get('search'); router.get('/purchases', { search, deleted: filters.deleted ? 1 : undefined }, { preserveState: true }); }} className="relative max-w-lg"><Input name="search" defaultValue={filters.search} placeholder="بحث بـ VIN أو المخزون أو اللوت أو التاجر..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/></form></Card>

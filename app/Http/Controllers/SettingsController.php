@@ -103,6 +103,16 @@ class SettingsController extends Controller
         return back()->with('success', 'تم إنشاء Backup وتشغيل migrations بنجاح.');
     }
 
+    public function clearErrorLog()
+    {
+        $path = storage_path('logs/laravel.log');
+        if (File::exists($path)) {
+            abort_if(File::put($path, '') === false, 500, 'تعذر تفريغ سجل الأخطاء.');
+        }
+
+        return back()->with('success', 'تم تفريغ سجل أخطاء Laravel.');
+    }
+
     public function logo()
     {
         $path = $this->logoPath();
@@ -126,7 +136,8 @@ class SettingsController extends Controller
         if (! File::exists($path)) {
             return 'لا يوجد سجل أخطاء حتى الآن.';
         }
-        $content = File::get($path);
+        $content = trim(File::get($path));
+        if ($content === '') return 'لا يوجد سجل أخطاء حتى الآن.';
         $rows = preg_split('/\R/', $content) ?: [];
 
         return implode(PHP_EOL, array_slice($rows, -$lines));

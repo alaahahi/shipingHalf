@@ -67,6 +67,7 @@ Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
+Route::post('/settings/error-log/clear', [SettingsController::class, 'clearErrorLog'])->name('settings.error-log.clear');
 Route::post('/settings/vehicle-locations', [VehicleLocationController::class, 'store'])->name('settings.vehicle-locations.store');
 Route::put('/settings/vehicle-locations/{vehicleLocation}', [VehicleLocationController::class, 'update'])->name('settings.vehicle-locations.update');
 Route::post('/settings/container-statuses', [ContainerStatusController::class, 'store'])->name('settings.container-statuses.store');
