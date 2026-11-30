@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class SpreadsheetImportController extends Controller
 {
@@ -150,7 +151,7 @@ class SpreadsheetImportController extends Controller
             'documents' => $documents,
         ]);
 
-        return back()->with('import_preview', [
+        Inertia::flash('import_preview', [
             'token' => $token,
             'type' => $type,
             'name' => $validated['file']->getClientOriginalName(),
@@ -161,6 +162,8 @@ class SpreadsheetImportController extends Controller
             'duplicates' => $duplicateVins,
             'comparison' => $changeSummary,
         ]);
+
+        return back();
     }
 
     public function containers(Request $request, SpreadsheetReader $reader)

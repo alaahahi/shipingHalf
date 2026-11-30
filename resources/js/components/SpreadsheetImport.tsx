@@ -4,11 +4,12 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './UI';
 
 type Preview = { token: string; type: string; name: string; headers: string[]; rows: string[][]; total: number; documents: number; duplicates?: number; comparison?: {new:number;changed:number;removed:number;unchanged:number;details:{kind:string;key:string;changes:{field:string;old:string;new:string}[]}[]} };
-type PageProps = { flash?: { import_preview?: Preview | null } };
+type PageProps = Record<string, unknown>;
 
 export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachment = false, buttonLabel = 'استيراد Excel' }: { endpoint: string; title: string; columns: string; pdfAttachment?: boolean; buttonLabel?: string }) {
     const page = usePage<PageProps>();
-    const preview = page.props.flash?.import_preview;
+    const flashedPreview = page.flash?.import_preview as Preview | undefined;
+    const [preview, setPreview] = useState<Preview | null>(null);
     const [open, setOpen] = useState(false);
     const [pdfs, setPdfs] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
@@ -20,7 +21,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         setPreviews(urls);
         return () => urls.forEach(url => URL.revokeObjectURL(url));
     }, [pdfs]);
-    useEffect(() => { if (preview) setOpen(true); }, [preview]);
+    useEffect(() => { if (flashedPreview) { setPreview(flashedPreview); setOpen(true); } }, [flashedPreview]);
     const updatePdfs = (event: ChangeEvent<HTMLInputElement>) => {
         const selected = Array.from(event.target.files ?? []).slice(0, 20);
         const transfer = new DataTransfer();
@@ -35,7 +36,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         if (pdfInput.current) pdfInput.current.files = transfer.files;
         setPdfs(remaining);
     };
-    const reset = () => { setOpen(false); setPdfs([]); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
+    const reset = () => { setOpen(false); setPreview(null); setPdfs([]); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
     return <>
         <Button type="button" onClick={() => setOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>{buttonLabel}</span></Button>
         <Modal open={open} onClose={reset} title={preview ? `معاينة استيراد ${preview.name}` : title} wide>
