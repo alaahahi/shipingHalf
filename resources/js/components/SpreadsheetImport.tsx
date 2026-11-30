@@ -1,26 +1,40 @@
 import { Form } from '@inertiajs/react';
 import { FileSpreadsheet, FileText, Upload, X } from 'lucide-react';
-import { ChangeEvent, useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './UI';
 
 export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachment = false }: { endpoint: string; title: string; columns: string; pdfAttachment?: boolean }) {
     const [open, setOpen] = useState(false);
     const [pdfs, setPdfs] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
+    const pdfInput = useRef<HTMLInputElement>(null);
     useEffect(() => {
         const urls = pdfs.map(file => URL.createObjectURL(file));
         setPreviews(urls);
         return () => urls.forEach(url => URL.revokeObjectURL(url));
     }, [pdfs]);
-    const updatePdfs = (event: ChangeEvent<HTMLInputElement>) => setPdfs(Array.from(event.target.files ?? []).slice(0, 20));
+    const updatePdfs = (event: ChangeEvent<HTMLInputElement>) => {
+        const selected = Array.from(event.target.files ?? []).slice(0, 20);
+        const transfer = new DataTransfer();
+        selected.forEach(file => transfer.items.add(file));
+        event.target.files = transfer.files;
+        setPdfs(selected);
+    };
+    const removePdf = (index: number) => {
+        const remaining = pdfs.filter((_, itemIndex) => itemIndex !== index);
+        const transfer = new DataTransfer();
+        remaining.forEach(file => transfer.items.add(file));
+        if (pdfInput.current) pdfInput.current.files = transfer.files;
+        setPdfs(remaining);
+    };
     return <>
         <Button type="button" onClick={() => setOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>استيراد Excel</span></Button>
         <Modal open={open} onClose={() => setOpen(false)} title={title}>
-            <Form action={endpoint} method="post" encType="multipart/form-data" onSuccess={() => { setOpen(false); setPdfs([]); }} className="space-y-4 p-5">{({ processing, errors }) => <>
+            <Form action={endpoint} method="post" encType="multipart/form-data" onSuccess={() => { setOpen(false); setPdfs([]); if (pdfInput.current) pdfInput.current.value = ''; }} className="space-y-4 p-5">{({ processing, errors }) => <>
                 <div className="rounded-xl bg-slate-50 p-4 text-sm leading-7 dark:bg-slate-800"><b className="block">أعمدة الصف الأول:</b>{columns}<div className="mt-1 text-xs text-slate-500">يدعم XLSX وCSV حتى 10 MB. الصفوف المكررة أو غير الصالحة يتم تجاوزها.</div></div>
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center transition hover:border-indigo-500 dark:border-slate-700"><Upload className="mb-3 text-indigo-600"/><b>اختر ملف Excel</b><span className="mt-1 text-xs text-slate-500">XLSX أو CSV</span><input name="file" type="file" accept=".xlsx,.csv" required className="sr-only"/></label>
                 {errors.file && <div className="text-sm font-bold text-red-600">{errors.file}</div>}
-                {pdfAttachment && <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><div><b className="flex items-center gap-2"><FileText size={17} className="text-red-600"/>مرفقات PDF للحاويات</b><p className="mt-1 text-xs text-slate-500">اختر PDF واحداً أو عدة ملفات. إذا كان اسم الملف يحتوي رقم الحاوية أو رقم الحجز فسيرتبط بها تلقائياً، وإذا تعذر تحديدها فستظهر خانة لاختيار الحاوية يدوياً بعد المعاينة.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold dark:border-slate-600 dark:bg-slate-900"><Upload size={16}/>اختيار ملفات PDF<input type="file" name="documents[]" accept="application/pdf,.pdf" multiple onChange={updatePdfs} className="sr-only"/></label>{errors.documents && <div className="text-sm font-bold text-red-600">{errors.documents}</div>}{errors['documents.0'] && <div className="text-sm font-bold text-red-600">{errors['documents.0']}</div>}{!!pdfs.length && <div className="grid gap-3 md:grid-cols-2">{pdfs.map((pdf, index) => <div key={`${pdf.name}:${index}`} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div className="flex items-center justify-between gap-2 p-2"><span className="truncate text-xs font-bold">{pdf.name}</span><button type="button" onClick={() => setPdfs(current => current.filter((_, itemIndex) => itemIndex !== index))} className="rounded-lg p-1 text-red-600" aria-label="إزالة الملف"><X size={15}/></button></div><iframe title={pdf.name} src={previews[index]} className="h-72 w-full bg-slate-100 dark:bg-slate-800"/><div className="px-3 py-2 text-[11px] text-slate-500">{(pdf.size / 1024 / 1024).toFixed(2)} MB · معاينة قبل الرفع</div></div>)}</div>}</div>}
+                {pdfAttachment && <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><div><b className="flex items-center gap-2"><FileText size={17} className="text-red-600"/>مرفقات PDF للحاويات</b><p className="mt-1 text-xs text-slate-500">اختر PDF واحداً أو عدة ملفات لمعاينتها قبل الرفع. يُربط كل ملف تلقائياً بالحاوية إذا احتوى اسم الملف على رقم الحاوية أو رقم الحجز؛ أعد تسمية الملف بهذه الطريقة لتجنب ربطه بحاوية غير صحيحة. الملفات التي لا تطابق أي رقم لن تُرفق.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold dark:border-slate-600 dark:bg-slate-900"><Upload size={16}/>اختيار ملفات PDF<input ref={pdfInput} type="file" name="documents[]" accept="application/pdf,.pdf" multiple onChange={updatePdfs} className="sr-only"/></label>{errors.documents && <div className="text-sm font-bold text-red-600">{errors.documents}</div>}{errors['documents.0'] && <div className="text-sm font-bold text-red-600">{errors['documents.0']}</div>}{!!pdfs.length && <div className="grid gap-3 md:grid-cols-2">{pdfs.map((pdf, index) => <div key={`${pdf.name}:${index}`} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div className="flex items-center justify-between gap-2 p-2"><span className="truncate text-xs font-bold">{pdf.name}</span><button type="button" onClick={() => removePdf(index)} className="rounded-lg p-1 text-red-600" aria-label="إزالة الملف"><X size={15}/></button></div><iframe title={pdf.name} src={previews[index]} className="h-72 w-full bg-slate-100 dark:bg-slate-800"/><div className="px-3 py-2 text-[11px] text-slate-500">{(pdf.size / 1024 / 1024).toFixed(2)} MB · معاينة قبل الرفع</div></div>)}</div>}</div>}
                 <div className="flex justify-end border-t pt-4"><Button disabled={processing}>{processing ? 'جارٍ الاستيراد...' : 'بدء الاستيراد'}</Button></div>
             </>}</Form>
         </Modal>

@@ -34,10 +34,9 @@ class SpreadsheetImportController extends Controller
         $missingContainerNo = 0;
         $locked = 0;
         $seenContainers = [];
-        $unmatchedDocuments = 0;
+        $usedDocuments = [];
         $attachedDocuments = 0;
-        $documentUsage = [];
-        DB::transaction(function () use ($headers, $rows, $documents, &$imported, &$updated, &$skipped, &$missingContainerNo, &$locked, &$seenContainers, &$unmatchedDocuments, &$attachedDocuments, &$documentUsage) {
+        DB::transaction(function () use ($headers, $rows, $documents, &$imported, &$updated, &$skipped, &$missingContainerNo, &$locked, &$seenContainers, &$usedDocuments, &$attachedDocuments) {
             foreach ($rows as $row) {
                 $data = $this->map($headers, $row);
                 $number = $this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteyner']);
@@ -93,19 +92,12 @@ class SpreadsheetImportController extends Controller
                         $matchedFiles[] = $documentIndex;
                     }
                 }
-                if (count($documents) === 1 && $matchedFiles === []) {
-                    $matchedFiles[] = array_key_first($documents);
-                }
-                if (count($documents) > 1 && $matchedFiles === []) {
-                    $unmatchedDocuments++;
-                }
                 foreach ($matchedFiles as $documentIndex) {
-                    $document = $documents[$documentIndex];
-                    $signature = sha1($document->getClientOriginalName().'|'.$document->getSize());
-                    if (isset($documentUsage[$signature])) {
+                    if (isset($usedDocuments[$documentIndex])) {
                         continue;
                     }
-                    $documentUsage[$signature] = true;
+                    $document = $documents[$documentIndex];
+                    $usedDocuments[$documentIndex] = true;
                     $alreadyAttached = $container->attachments()->where('original_name', $document->getClientOriginalName())->where('size', $document->getSize())->exists();
                     if ($alreadyAttached) {
                         continue;
@@ -121,7 +113,8 @@ class SpreadsheetImportController extends Controller
             }
         });
 
-        $message = "اكتمل الاستيراد: {$imported} حاوية جديدة، {$updated} تحديث، {$skipped} مكرر، {$missingContainerNo} بلا رقم حاوية، {$locked} مقفلة تم تجاوزها، {$attachedDocuments} PDF مرفق، {$unmatchedDocuments} PDF بحاجة لربط يدوي.";
+        $unmatchedDocuments = count($documents) - count($usedDocuments);
+        $message = "اكتمل الاستيراد: {$imported} حاوية جديدة، {$updated} تحديث، {$skipped} مكرر، {$missingContainerNo} بلا رقم حاوية، {$locked} مقفلة تم تجاوزها، {$attachedDocuments} PDF مرفق، {$unmatchedDocuments} PDF لم يطابق رقم حاوية أو حجز.";
 
         return back()->with('success', $message);
     }
