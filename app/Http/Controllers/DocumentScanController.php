@@ -163,6 +163,7 @@ class DocumentScanController extends Controller
 
         return $candidates
             ->map(fn (string $vin) => strtoupper($vin))
+            ->map(fn (string $vin) => strtr($vin, ['I' => '1', 'O' => '0', 'Q' => '0']))
             ->filter(fn (string $vin) => preg_match_all('/[A-Z]/', $vin) >= 4 && preg_match_all('/\d/', $vin) >= 4)
             ->unique()->values()->all();
     }
