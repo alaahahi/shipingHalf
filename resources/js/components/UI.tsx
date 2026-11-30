@@ -1,7 +1,7 @@
 import { PropsWithChildren } from 'react';
 import { X } from 'lucide-react';
 export const Button = ({ children, ...props }: PropsWithChildren<React.ButtonHTMLAttributes<HTMLButtonElement>>) => <button {...props} className={`rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400 ${props.className ?? ''}`}>{children}</button>;
-export const Card = ({ children, className = '' }: PropsWithChildren<{ className?: string }>) => <div className={`rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/80 dark:bg-slate-900/80 ${className}`}>{children}</div>;
+export const Card = ({ children, className = '', style }: PropsWithChildren<{ className?: string; style?: React.CSSProperties }>) => <div style={style} className={`rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/80 dark:bg-slate-900/80 ${className}`}>{children}</div>;
 function todayInBaghdad(): string {
     const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit',

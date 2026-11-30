@@ -17,7 +17,7 @@ class ContainerController extends Controller
     public function index(Request $request)
     {
         $filters = $request->validate(['status_id' => ['nullable', 'integer', 'exists:container_statuses,id']]);
-        $statusId = $filters['status_id'] ?? null;
+        $statusId = isset($filters['status_id']) ? (int) $filters['status_id'] : null;
 
         return Inertia::render('Containers/Index', [
             'containers' => Inertia::scroll(fn () => Container::with('containerStatus')->withCount('vehicles')->withSum('expenses', 'amount')
@@ -66,7 +66,6 @@ class ContainerController extends Controller
 
     public function updateOperationalStatus(Request $request, Container $container)
     {
-        abort_if($container->allocation_locked_at, 422, 'لا يمكن تعديل حالة الحاوية بعد اعتماد التوزيع.');
         $data = $request->validate(['container_status_id' => ['required', 'integer', 'exists:container_statuses,id']]);
         $status = ContainerStatus::findOrFail($data['container_status_id']);
         abort_unless($status->enabled || (int) $container->container_status_id === (int) $status->id, 422, 'هذه الحالة غير مفعّلة.');
@@ -81,7 +80,7 @@ class ContainerController extends Controller
 
         return Inertia::render('Containers/Show', [
             'container' => $container,
-            'availableVehicles' => Vehicle::with('trader')->where(fn ($query) => $query->whereNull('container_id')->orWhere('container_id', $container->id))->orderBy('stock_no')->get(),
+            'availableVehicles' => Vehicle::with('trader')->whereNull('container_id')->orderBy('stock_no')->get(),
         ]);
     }
 
@@ -93,8 +92,8 @@ class ContainerController extends Controller
         }
         $data = $request->validate(['vehicle_id' => ['required', 'exists:vehicles,id']]);
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
-        if ($vehicle->container_id && $vehicle->container_id !== $container->id) {
-            return back()->withErrors(['vehicle_id' => 'السيارة مرتبطة بحاوية أخرى.']);
+        if ($vehicle->container_id) {
+            return back()->withErrors(['vehicle_id' => 'السيارة مرتبطة بحاوية بالفعل.']);
         }
         $vehicle->update(['container_id' => $container->id, 'status' => 'in_container']);
 
@@ -142,7 +141,12 @@ class ContainerController extends Controller
         abort_unless($attachment->container_id === $container->id, 404);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
-        return Storage::disk('local')->download($attachment->path, $attachment->original_name);
+        return Storage::disk('local')->response(
+            $attachment->path,
+            $attachment->original_name,
+            ['Content-Type' => $attachment->mime_type, 'X-Content-Type-Options' => 'nosniff'],
+            'inline',
+        );
     }
 
     public function allocate(Container $container, CostAllocationService $service)
