@@ -12,7 +12,7 @@ type VinState = { status: 'idle' | 'checking' | 'available' | 'duplicate' | 'inv
 const vehicleColumns = [
     ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الشركة المصدرة'],
     ['container', 'الحاوية / BL'], ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'],
-    ['consignee', 'الشركة المستلمة / السائق'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
+    ['consignee', 'الشركة المستلمة'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
     ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'], ['purchase_price', 'سعر الشراء'],
     ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
@@ -25,8 +25,8 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
     const [columnsOpen, setColumnsOpen] = useState(false);
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
         try {
-            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns') ?? 'null');
-            return Array.isArray(saved) ? defaultColumns.filter(column => saved.includes(column)).concat(vehicleColumns.map(([column]) => column).filter(column => saved.includes(column) && !defaultColumns.includes(column as VehicleColumn))) : [...defaultColumns];
+            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v2') ?? 'null');
+            return Array.isArray(saved) ? vehicleColumns.map(([column]) => column).filter(column => saved.includes(column)) : [...defaultColumns];
         } catch { return [...defaultColumns]; }
     });
     const [vinState, setVinState] = useState<VinState>({ status: 'idle' });
@@ -72,7 +72,7 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
     const updateVin = (value: string) => form.setData('vin', value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
     const toggleColumn = (column: VehicleColumn) => setVisibleColumns(current => {
         const next = current.includes(column) ? current.filter(item => item !== column) : vehicleColumns.map(([item]) => item).filter(item => current.includes(item) || item === column);
-        localStorage.setItem('vehicles-visible-columns', JSON.stringify(next));
+        localStorage.setItem('vehicles-visible-columns-v2', JSON.stringify(next));
         return next;
     });
 
@@ -85,7 +85,7 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
             case 'container': return <><span>{vehicle.container?.container_no || '—'}</span><div className="text-xs text-slate-400">BL {vehicle.bill_of_lading || vehicle.container?.bill_of_lading || '—'}</div></>;
             case 'crossing': return <>{vehicle.crossing_point || '—'}<div className="text-xs text-slate-400">{vehicle.release_status === 'released' ? 'مفرج عنها' : vehicle.release_status === 'not_released' ? 'غير مفرج عنها' : '—'}</div></>;
             case 'destination': return vehicle.destination || '—';
-            case 'consignee': return <><select aria-label="الشركة المستلمة" value={vehicle.consignee_trader_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/consignee-trader`, { consignee_trader_id: event.target.value || null }, { preserveScroll: true })} className="max-w-56 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"><option value="">{vehicle.consignee_name || 'اختر الشركة المستلمة'}</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}{trader.phone ? ` · ${trader.phone}` : ''}</option>)}</select><div className="text-xs text-slate-400">{vehicle.internal_driver_name || '—'}</div></>;
+            case 'consignee': return <><select aria-label="الشركة المستلمة" value={vehicle.consignee_trader_id ?? ''} onChange={event => router.put(`/vehicles/${vehicle.id}/consignee-trader`, { consignee_trader_id: event.target.value || null }, { preserveScroll: true })} className="max-w-56 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"><option value="">{vehicle.consignee_name || 'اختر الشركة المستلمة'}</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}{trader.phone ? ` · ${trader.phone}` : ''}</option>)}</select>{vehicle.consignee_trader?.phone && <div className="text-xs text-slate-400" dir="ltr">{vehicle.consignee_trader.phone}</div>}<div className="text-xs text-slate-400">السائق: {vehicle.internal_driver_name || '—'}</div></>;
             case 'dates': return <>{vehicle.unloaded_at || '—'}<div className="text-xs text-slate-400">{vehicle.arrival_date || '—'}</div></>;
             case 'transport': return vehicle.road_shipment ? <Link href={`/road-shipments/${vehicle.road_shipment.id}`} className="font-bold text-teal-700 dark:text-teal-300">{vehicle.road_shipment.carrier_name || vehicle.road_shipment.reference}<div className="text-xs font-normal">{vehicle.road_shipment.driver_name}</div></Link> : vehicle.location ? (locale === 'en' ? vehicle.location.name_en : vehicle.location.name_ar) : '—';
             case 'road_cost': return <span className="font-bold">{money(vehicle.road_cost ?? 0)}</span>;
@@ -107,7 +107,7 @@ export default function Vehicles({ vehicles, traders, filters }: { vehicles: Pag
                     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold dark:border-slate-700">الأعمدة الظاهرة <ChevronDown size={16}/></summary>
                     <div className="absolute left-0 z-20 mt-2 max-h-80 w-64 overflow-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                         {vehicleColumns.map(([key, label]) => <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><input type="checkbox" checked={visibleColumns.includes(key)} onChange={() => toggleColumn(key)} className="size-4 accent-indigo-600"/>{label}</label>)}
-                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
+                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns-v2', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
                     </div>
                 </details>
             </div>

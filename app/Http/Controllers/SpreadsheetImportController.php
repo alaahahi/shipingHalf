@@ -331,14 +331,15 @@ class SpreadsheetImportController extends Controller
             ];
             $consignee = $vehicleData['consignee_name'];
             if ($consignee) {
-                $phone = null;
+                $phone = $this->value($data, ['رقمهاتفالمستلم', 'هاتفالمستلم', 'consigneephone', 'recipientphone', 'companyphone2', 'companyphone']);
                 if (preg_match('/(?:\\+?\\d[\\d\\s().-]{6,}\\d)/u', $consignee, $match)) {
-                    $phone = preg_replace('/[^0-9+]/', '', $match[0]);
+                    $phone ??= preg_replace('/[^0-9+]/', '', $match[0]);
                     $consignee = trim(preg_replace('/'.preg_quote($match[0], '/').'/u', '', $consignee), " \\t\\n\\r\\0\\x0B-–—|,;()");
                 }
+                $phone = $phone ? preg_replace('/[^0-9+]/', '', $phone) : null;
                 if ($consignee !== '') {
                     $consigneeTrader = Trader::firstOrCreate(['name' => $consignee], ['opening_balance' => 0, 'phone' => $phone]);
-                    if ($phone && ! $consigneeTrader->phone) $consigneeTrader->update(['phone' => $phone]);
+                    if ($phone && $consigneeTrader->phone !== $phone) $consigneeTrader->update(['phone' => $phone]);
                     $vehicleData['consignee_trader_id'] = $consigneeTrader->id;
                     $vehicleData['consignee_name'] = $consignee;
                 }
