@@ -49,7 +49,26 @@ class SpreadsheetReader
             }
         }
         $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $workbookXml = $zip->getFromName('xl/workbook.xml');
+        $workbookRelations = $zip->getFromName('xl/_rels/workbook.xml.rels');
         $zip->close();
+        if ($workbookXml !== false && $workbookRelations !== false) {
+            $workbook = new SimpleXMLElement($workbookXml);
+            $relations = new SimpleXMLElement($workbookRelations);
+            $firstSheet = $workbook->xpath('//*[local-name()="sheets"]/*[local-name()="sheet"][1]')[0] ?? null;
+            $relationId = $firstSheet ? (string) $firstSheet->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'] : '';
+            foreach ($relations->Relationship as $relation) {
+                if ((string) $relation['Id'] === $relationId) {
+                    $target = ltrim((string) $relation['Target'], '/');
+                    $sheetPath = str_starts_with($target, 'xl/') ? $target : 'xl/'.$target;
+                    $sheetArchive = new ZipArchive;
+                    $resolvedSheet = $sheetArchive->open($path) === true ? $sheetArchive->getFromName($sheetPath) : false;
+                    $sheetArchive->close();
+                    if ($resolvedSheet !== false) $sheetXml = $resolvedSheet;
+                    break;
+                }
+            }
+        }
         if ($sheetXml === false) {
             throw new RuntimeException('لم يتم العثور على ورقة البيانات الأولى.');
         }
@@ -62,7 +81,9 @@ class SpreadsheetReader
                 preg_match('/^[A-Z]+/', $reference, $match);
                 $column = $this->columnIndex($match[0] ?? 'A');
                 $type = (string) $cell['t'];
-                $value = $type === 'inlineStr' ? (string) $cell->is->t : (string) $cell->v;
+                $inlineParts = [];
+                foreach ($cell->xpath('.//*[local-name()="t"]') ?: [] as $text) $inlineParts[] = (string) $text;
+                $value = $type === 'inlineStr' ? implode('', $inlineParts) : (string) $cell->v;
                 if ($type === 's') {
                     $value = $shared[(int) $value] ?? '';
                 }
@@ -70,7 +91,11 @@ class SpreadsheetReader
             }
             if ($values) {
                 $max = max(array_keys($values));
-                $rows[] = array_map(fn ($index) => $values[$index] ?? '', range(0, $max));
+                $rowValues = array_map(fn ($index) => $values[$index] ?? '', range(0, $max));
+                if (count($rowValues) > 2 && strtoupper(trim((string) ($rowValues[2] ?? ''))) === 'VEHICLS') {
+                    continue;
+                }
+                $rows[] = $rowValues;
             }
         }
 

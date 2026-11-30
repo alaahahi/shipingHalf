@@ -39,6 +39,7 @@ return new class extends Migration
         $locations = [
             ['name_ar' => 'تم الشراء', 'name_en' => 'Purchased', 'name_ckb' => 'کڕدراوە', 'color' => '#2563eb'],
             ['name_ar' => 'في الميناء', 'name_en' => 'At Port', 'name_ckb' => 'لە بەندەر', 'color' => '#eab308'],
+            ['name_ar' => 'في النقل الداخلي', 'name_en' => 'In Internal Transit', 'name_ckb' => 'لە گواستنەوەی ناوخۆیی', 'color' => '#0f766e'],
             ['name_ar' => 'داخل الحاوية', 'name_en' => 'In Container', 'name_ckb' => 'لە ناو کۆنتێنەر', 'color' => '#7c3aed'],
             ['name_ar' => 'وصلت المعبر', 'name_en' => 'At Border', 'name_ckb' => 'گەیشتە سنوور', 'color' => '#f97316'],
             ['name_ar' => 'وصلت أربيل', 'name_en' => 'Arrived Erbil', 'name_ckb' => 'گەیشتە هەولێر', 'color' => '#16a34a'],

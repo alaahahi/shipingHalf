@@ -20,6 +20,7 @@ class HandleInertiaRequests extends Middleware
             },
         ], 'flash' => [
             'success' => fn () => $request->session()->get('success'),
+            'import_preview' => fn () => $request->session()->get('import_preview'),
         ]];
     }
 }

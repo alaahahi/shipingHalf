@@ -28,6 +28,7 @@ class Vehicle extends Model
         return [
             'purchased_at' => 'date', 'entry_date' => 'date', 'container_opened_date' => 'date',
             'border_arrival_date' => 'date', 'arrival_date' => 'date', 'purchase_price' => 'decimal:2',
+            'unloaded_at' => 'date',
         ];
     }
 

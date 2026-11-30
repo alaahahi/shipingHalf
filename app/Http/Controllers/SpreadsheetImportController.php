@@ -10,25 +10,90 @@ use App\Services\SpreadsheetReader;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class SpreadsheetImportController extends Controller
 {
-    public function containers(Request $request, SpreadsheetReader $reader)
+    public function previewContainers(Request $request, SpreadsheetReader $reader)
+    {
+        return $this->preview($request, $reader, 'containers');
+    }
+
+    public function previewVehicles(Request $request, SpreadsheetReader $reader)
+    {
+        return $this->preview($request, $reader, 'vehicles');
+    }
+
+    private function preview(Request $request, SpreadsheetReader $reader, string $type)
     {
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,csv', 'max:10240'],
             'documents' => ['nullable', 'array', 'max:20'],
             'documents.*' => ['file', 'mimes:pdf', 'max:20480'],
         ]);
-        $file = $validated['file'];
-        $documents = $validated['documents'] ?? [];
         try {
-            $rows = $reader->rows($file->getRealPath(), $file->getClientOriginalExtension());
-            [$headers, $rows] = $this->containerTable($rows);
+            $rows = $reader->rows($validated['file']->getRealPath(), $validated['file']->getClientOriginalExtension());
+            [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
         } catch (\RuntimeException $exception) {
             return back()->withErrors(['file' => $exception->getMessage()]);
         }
+
+        $previewRows = [];
+        foreach (array_slice($dataRows, 0, 8) as $row) {
+            $previewRows[] = array_map(fn ($value) => (string) $value, array_slice($row, 0, 12));
+        }
+        $duplicateVins = 0;
+        if ($type === 'vehicles') {
+            $seenVins = [];
+            foreach ($dataRows as $row) {
+                $data = $this->map($headers, $row);
+                $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
+                if ($vin && isset($seenVins[$vin])) $duplicateVins++;
+                if ($vin) $seenVins[$vin] = true;
+            }
+        }
+        $token = Str::random(40);
+        $path = $validated['file']->storeAs('import-previews', $token.'.'.$validated['file']->getClientOriginalExtension());
+        $documents = [];
+        foreach ($validated['documents'] ?? [] as $document) {
+            $storedDocument = [
+                'path' => $document->store('import-previews/'.$token),
+                'name' => $document->getClientOriginalName(),
+                'mime' => $document->getMimeType() ?: 'application/pdf',
+                'size' => $document->getSize(),
+            ];
+            if (! $storedDocument['path']) {
+                Storage::disk('local')->delete($path);
+                Storage::disk('local')->deleteDirectory('import-previews/'.$token);
+                return back()->withErrors(['documents' => 'تعذر حفظ ملفات المعاينة المؤقتة. حاول مرة أخرى.']);
+            }
+            $documents[] = $storedDocument;
+        }
+        $request->session()->put('spreadsheet-import.'.$token, [
+            'type' => $type,
+            'path' => $path,
+            'extension' => $validated['file']->getClientOriginalExtension(),
+            'name' => $validated['file']->getClientOriginalName(),
+            'documents' => $documents,
+        ]);
+
+        return back()->with('import_preview', [
+            'token' => $token,
+            'type' => $type,
+            'name' => $validated['file']->getClientOriginalName(),
+            'headers' => array_slice($headers, 0, 12),
+            'rows' => $previewRows,
+            'total' => count($dataRows),
+            'documents' => count($documents),
+            'duplicates' => $duplicateVins,
+        ]);
+    }
+
+    public function containers(Request $request, SpreadsheetReader $reader)
+    {
+        [$file, $documents, $headers, $rows] = $this->confirmedImport($request, $reader, 'containers');
+        if (! $file) return back()->withErrors(['file' => 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.']);
         $imported = 0;
         $updated = 0;
         $skipped = 0;
@@ -105,9 +170,13 @@ class SpreadsheetImportController extends Controller
                     if ($alreadyAttached) {
                         continue;
                     }
+                    $storedPath = $document->store('container-attachments/'.$container->id);
+                    if (! $storedPath) {
+                        continue;
+                    }
                     $container->attachments()->create([
                         'original_name' => $document->getClientOriginalName(),
-                        'path' => $document->store('container-attachments/'.$container->id),
+                        'path' => $storedPath,
                         'mime_type' => $document->getMimeType() ?: 'application/pdf',
                         'size' => $document->getSize(),
                     ]);
@@ -124,8 +193,8 @@ class SpreadsheetImportController extends Controller
 
     public function vehicles(Request $request, SpreadsheetReader $reader)
     {
-        $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx,csv', 'max:10240']])['file'];
-        [$headers, $rows] = $this->vehicleTable($reader->rows($file->getRealPath(), $file->getClientOriginalExtension()));
+        [$file, , $headers, $rows] = $this->confirmedImport($request, $reader, 'vehicles');
+        if (! $file) return back()->withErrors(['file' => 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.']);
         $unknown = Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0]);
         $imported = 0;
         $skipped = 0;
@@ -147,7 +216,12 @@ class SpreadsheetImportController extends Controller
             $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'car']);
             [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
             $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container']));
-            $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], ['status' => 'draft']) : null;
+            $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], [
+                'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
+                'status' => 'draft',
+            ]) : null;
+            $releaseValue = $this->normalize((string) $this->value($data, ['release', 'realese', 'releasestatus']));
+            $releaseStatus = in_array($releaseValue, ['yes', 'نعم', 'released', 'release'], true) ? 'released' : (in_array($releaseValue, ['no', 'لا', 'notreleased'], true) ? 'not_released' : null);
             Vehicle::create([
                 'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
                 'container_id' => $container && $container->vehicles()->count() < 4 ? $container->id : null,
@@ -162,11 +236,44 @@ class SpreadsheetImportController extends Controller
                 'container_opened_date' => $this->date($this->value($data, ['تاريخفتحالكونتير', 'تاريخفتحالحاوية', 'containeropeneddate', 'containeropendate'])),
                 'border_arrival_date' => $this->date($this->value($data, ['تاريخالوصولللمعبر', 'borderarrivaldate', 'borderdate'])),
                 'arrival_date' => $this->date($this->value($data, ['تاريخالوصول', 'arrivaldate', 'arrivedat'])),
+                'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
+                'release_status' => $releaseStatus,
+                'crossing_point' => $this->value($data, ['crosser', 'crossingpoint', 'المعبر']),
+                'consignee_name' => $this->value($data, ['companyname', 'consignee', 'المستلم']),
+                'unloaded_at' => $this->date($this->value($data, ['unloadingdate', 'unloadedat', 'تاريخالتنزيل'])),
+                'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
             ]);
             $imported++;
         }
 
         return back()->with('success', "تم استيراد {$imported} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.");
+    }
+
+    private function confirmedImport(Request $request, SpreadsheetReader $reader, string $type): array
+    {
+        $token = $request->validate(['preview_token' => ['required', 'string']])['preview_token'];
+        $key = 'spreadsheet-import.'.$token;
+        $preview = $request->session()->pull($key);
+        if (! $preview || $preview['type'] !== $type || ! Storage::disk('local')->exists($preview['path'])) {
+            return [null, [], [], []];
+        }
+        foreach (array_diff_key($request->session()->get('spreadsheet-import', []), [$token => true]) as $oldPreview) {
+            Storage::disk('local')->delete($oldPreview['path'] ?? '');
+            Storage::disk('local')->deleteDirectory('import-previews/'.basename(dirname($oldPreview['path'] ?? '')));
+        }
+        $file = new \Illuminate\Http\UploadedFile(Storage::disk('local')->path($preview['path']), $preview['name'], null, null, true);
+        $rows = $reader->rows($file->getRealPath(), $preview['extension']);
+        [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
+        $documents = [];
+        foreach ($preview['documents'] as $document) {
+            if (Storage::disk('local')->exists($document['path'])) {
+                $documents[] = new \Illuminate\Http\UploadedFile(Storage::disk('local')->path($document['path']), $document['name'], $document['mime'], null, true);
+            }
+        }
+        Storage::disk('local')->delete($preview['path']);
+        Storage::disk('local')->deleteDirectory('import-previews/'.$token);
+
+        return [$file, $documents, $headers, $dataRows];
     }
 
     private function vehicleTable(array $rows): array
@@ -177,7 +284,7 @@ class SpreadsheetImportController extends Controller
 
         $first = $rows[0] ?? [];
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
-        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true))) {
+        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname'))) {
             return $this->table($rows);
         }
 
@@ -282,7 +389,8 @@ class SpreadsheetImportController extends Controller
         }
         try {
             if (preg_match('/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/', $value, $match)) {
-                return Carbon::create((int) $match[3], (int) $match[2], (int) $match[1])->toDateString();
+                $day = (int) $match[1]; $month = (int) $match[2]; $year = (int) $match[3];
+                return checkdate($month, $day, $year) ? Carbon::create($year, $month, $day)->toDateString() : null;
             }
 
             return Carbon::parse($value)->toDateString();

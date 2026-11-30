@@ -29,6 +29,7 @@ Route::get('/vehicles/{vehicle}/attachments/{attachment}', [VehicleAttachmentCon
 Route::delete('/vehicles/{vehicle}/attachments/{attachment}', [VehicleAttachmentController::class, 'destroy'])->name('vehicles.attachments.destroy');
 Route::put('/vehicles/{vehicle}/trader', [VehicleController::class, 'updateTrader'])->name('vehicles.trader.update');
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
+Route::post('/vehicles/import/preview', [SpreadsheetImportController::class, 'previewVehicles'])->name('vehicles.import.preview');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
 Route::post('/api/documents/scan', DocumentScanController::class)->name('api.documents.scan');
 Route::post('/api/documents/import', [DocumentScanController::class, 'store'])->name('api.documents.import');
@@ -43,6 +44,7 @@ Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.
 Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
 Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
+Route::post('/containers/import/preview', [SpreadsheetImportController::class, 'previewContainers'])->name('containers.import.preview');
 Route::put('/containers/{container}', [ContainerController::class, 'update'])->name('containers.update');
 Route::put('/containers/{container}/operational-status', [ContainerController::class, 'updateOperationalStatus'])->name('containers.operational-status');
 Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');
