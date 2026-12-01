@@ -100,9 +100,19 @@ export default function Purchases({ purchases, traders, companies, filters, dele
     const [attachmentVehicle, setAttachmentVehicle] = useState<Vehicle | null>(null);
     const [detailsVehicle, setDetailsVehicle] = useState<Vehicle | null>(null);
     const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
+    const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
     const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
     const [sendType, setSendType] = useState<'registration' | 'erbil_arrival'>('registration');
     const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb' | 'all'>('ar');
+    useEffect(() => { setSearchQuery(filters.search ?? ''); }, [filters.search]);
+    useEffect(() => {
+        const currentSearch = filters.search ?? '';
+        if (searchQuery === currentSearch) return;
+        const timer = window.setTimeout(() => {
+            router.get('/purchases', { search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { preserveState: true, preserveScroll: true, replace: true });
+        }, 350);
+        return () => window.clearTimeout(timer);
+    }, [searchQuery, filters.search, filters.deleted]);
     const editApproval = (vehicle: Vehicle) => {
         setApprovalVehicle(vehicle);
         approvalForm.setData({ delivery_approved_at: vehicle.delivery_approved_at?.slice(0, 10) ?? '', delivery_approval_note: vehicle.delivery_approval_note ?? '' });
@@ -118,7 +128,7 @@ export default function Purchases({ purchases, traders, companies, filters, dele
         <VehicleSpreadsheetImport/>
         <Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة عملية شراء</span></Button>
     </div>}>
-        <Card className="mb-5 p-4"><form onSubmit={event => { event.preventDefault(); const search = new FormData(event.currentTarget).get('search'); router.get('/purchases', { search, deleted: filters.deleted ? 1 : undefined }, { preserveState: true }); }} className="relative max-w-lg"><Input name="search" defaultValue={filters.search} placeholder="بحث بـ VIN أو المخزون أو اللوت أو التاجر..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/></form></Card>
+        <Card className="mb-5 p-4"><div className="relative max-w-lg"><Input name="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="بحث بـ VIN أو المخزون أو اللوت أو التاجر..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/></div></Card>
 
         <InfiniteScroll data="purchases" onlyNext preserveUrl={false} buffer={300} loading={<div className="flex items-center justify-center gap-2 py-6 text-sm font-bold text-indigo-600"><LoaderCircle className="animate-spin" size={20}/>جارٍ تحميل المزيد...</div>}>
             <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[1550px] text-sm">

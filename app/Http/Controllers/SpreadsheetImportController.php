@@ -132,6 +132,14 @@ class SpreadsheetImportController extends Controller
         }
         $token = Str::random(40);
         $path = $validated['file']->storeAs('import-previews', $token.'.'.$validated['file']->getClientOriginalExtension());
+        if (! $path) {
+            $message = 'تعذر حفظ الملف مؤقتًا لمعاينته. حاول مرة أخرى.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message, 'errors' => ['file' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['file' => $message]);
+        }
         $documents = [];
         foreach ($validated['documents'] ?? [] as $document) {
             $storedDocument = [
@@ -392,10 +400,11 @@ class SpreadsheetImportController extends Controller
     {
         $token = $request->validate(['preview_token' => ['required', 'string']])['preview_token'];
         $key = 'spreadsheet-import.'.$token;
-        $preview = $request->session()->pull($key);
-        if (! $preview || $preview['type'] !== $type || ! Storage::disk('local')->exists($preview['path'])) {
+        $preview = $request->session()->get($key);
+        if (! is_array($preview) || ($preview['type'] ?? null) !== $type || empty($preview['path']) || ! Storage::disk('local')->exists($preview['path'])) {
             return [null, [], [], []];
         }
+        $request->session()->forget($key);
         foreach (array_diff_key($request->session()->get('spreadsheet-import', []), [$token => true]) as $oldPreview) {
             Storage::disk('local')->delete($oldPreview['path'] ?? '');
             Storage::disk('local')->deleteDirectory('import-previews/'.basename(dirname($oldPreview['path'] ?? '')));

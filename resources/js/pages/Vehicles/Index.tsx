@@ -24,6 +24,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     const [open, setOpen] = useState(false);
     const [columnsOpen, setColumnsOpen] = useState(false);
     const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
+    const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
         try {
             const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v3') ?? 'null');
@@ -33,6 +34,17 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     const [vinState, setVinState] = useState<VinState>({ status: 'idle' });
     const form = useForm({ stock_no: '', vin: '', trader_id: '', make: '', model: '', year: '', color: '', purchase_price: '0' });
     const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
+
+    useEffect(() => { setSearchQuery(filters.search ?? ''); }, [filters.search]);
+
+    useEffect(() => {
+        const currentSearch = filters.search ?? '';
+        if (searchQuery === currentSearch) return;
+        const timer = window.setTimeout(() => {
+            router.get('/vehicles', { search: searchQuery || undefined }, { preserveState: true, preserveScroll: true, replace: true });
+        }, 350);
+        return () => window.clearTimeout(timer);
+    }, [searchQuery, filters.search]);
 
     useEffect(() => {
         if (!open) return;
@@ -107,9 +119,9 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     return <AppLayout title="السيارات" description={`${vehicles.total} سيارة مسجلة`} action={<div className="flex flex-wrap gap-2"><VehicleSpreadsheetImport/><Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة سيارة</span></Button></div>}>
         <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-                <form onSubmit={event => { event.preventDefault(); const value = new FormData(event.currentTarget).get('search'); router.get('/vehicles', { search: value }, { preserveState: true }); }} className="relative max-w-md flex-1">
-                    <Input name="search" defaultValue={filters.search} placeholder="بحث برقم VIN أو المخزون أو الماركة..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/>
-                </form>
+                <div className="relative max-w-md flex-1">
+                    <Input name="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="بحث برقم VIN أو المخزون أو الماركة..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/>
+                </div>
                 <details open={columnsOpen} onToggle={event => setColumnsOpen(event.currentTarget.open)} className="relative">
                     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold dark:border-slate-700">الأعمدة الظاهرة <ChevronDown size={16}/></summary>
                     <div className="absolute left-0 z-20 mt-2 max-h-80 w-64 overflow-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
