@@ -38,6 +38,10 @@ class SpreadsheetImportController extends Controller
             $rows = $reader->rows($validated['file']->getRealPath(), $validated['file']->getClientOriginalExtension());
             [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
         } catch (\RuntimeException $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage(), 'errors' => ['file' => [$exception->getMessage()]]], 422);
+            }
+
             return back()->withErrors(['file' => $exception->getMessage()]);
         }
 
@@ -139,6 +143,10 @@ class SpreadsheetImportController extends Controller
             if (! $storedDocument['path']) {
                 Storage::disk('local')->delete($path);
                 Storage::disk('local')->deleteDirectory('import-previews/'.$token);
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => 'تعذر حفظ ملفات المعاينة المؤقتة. حاول مرة أخرى.', 'errors' => ['documents' => ['تعذر حفظ ملفات المعاينة المؤقتة. حاول مرة أخرى.']]], 422);
+                }
+
                 return back()->withErrors(['documents' => 'تعذر حفظ ملفات المعاينة المؤقتة. حاول مرة أخرى.']);
             }
             $documents[] = $storedDocument;
@@ -151,7 +159,7 @@ class SpreadsheetImportController extends Controller
             'documents' => $documents,
         ]);
 
-        Inertia::flash('import_preview', [
+        $preview = [
             'token' => $token,
             'type' => $type,
             'name' => $validated['file']->getClientOriginalName(),
@@ -161,7 +169,13 @@ class SpreadsheetImportController extends Controller
             'documents' => count($documents),
             'duplicates' => $duplicateVins,
             'comparison' => $changeSummary,
-        ]);
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json(['preview' => $preview]);
+        }
+
+        Inertia::flash('import_preview', $preview);
 
         return back();
     }
