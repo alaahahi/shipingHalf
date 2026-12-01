@@ -16,6 +16,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
     const [pdfs, setPdfs] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const [sheetFileName, setSheetFileName] = useState('');
+    const [sheetFile, setSheetFile] = useState<File | null>(null);
     const [fileKey, setFileKey] = useState(0);
     const pdfInput = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -28,10 +29,14 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         setPreviewProcessing(true);
         setPreviewError('');
         try {
-            const response = await axios.post<{ preview: Preview }>(`${endpoint}/preview`, new FormData(event.currentTarget), { headers: { Accept: 'application/json' } });
+            const data = new FormData(event.currentTarget);
+            const selectedFile = data.get('file');
+            const selectedPdfs = data.getAll('documents[]').filter((file): file is File => file instanceof File);
+            const response = await axios.post<{ preview: Preview }>(`${endpoint}/preview`, data, { headers: { Accept: 'application/json' } });
             setPreview(response.data.preview);
             setOpen(true);
-            setPdfs([]);
+            setSheetFile(selectedFile instanceof File ? selectedFile : null);
+            setPdfs(selectedPdfs);
         } catch (error) {
             const response = axios.isAxiosError(error) ? error.response : undefined;
             const errors = response?.data?.errors as Record<string, string[] | string> | undefined;
@@ -47,7 +52,11 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         setImportError('');
         setImportSuccess('');
         try {
-            const response = await axios.post<{ message: string }>(endpoint, new FormData(event.currentTarget), { headers: { Accept: 'application/json' } });
+            const data = new FormData();
+            if (sheetFile) data.append('file', sheetFile);
+            pdfs.forEach(file => data.append('documents[]', file));
+            data.append('preview_token', preview?.token ?? '');
+            const response = await axios.post<{ message: string }>(endpoint, data, { headers: { Accept: 'application/json' } });
             setImportSuccess(response.data.message);
             reset();
             router.reload({ preserveScroll: true });
@@ -74,7 +83,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         if (pdfInput.current) pdfInput.current.files = transfer.files;
         setPdfs(remaining);
     };
-    const reset = () => { setOpen(false); setPreview(null); setPreviewError(''); setImportError(''); setPreviewProcessing(false); setPdfs([]); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
+    const reset = () => { setOpen(false); setPreview(null); setPreviewError(''); setImportError(''); setPreviewProcessing(false); setPdfs([]); setSheetFile(null); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
     return <>
         <Button type="button" onClick={() => setOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>{buttonLabel}</span></Button>
         {importSuccess && <div role="status" className="basis-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">{importSuccess}</div>}
@@ -87,7 +96,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
                 <div className="flex justify-between gap-2 border-t pt-4"><Button type="button" onClick={reset} className="bg-slate-500 hover:bg-slate-600">إلغاء</Button><form onSubmit={submitImport}><input type="hidden" name="preview_token" value={preview.token}/><Button type="submit" disabled={importProcessing}>{importProcessing ? 'جارٍ الاستيراد...' : 'تأكيد الاستيراد'}</Button></form></div>
             </div> : <form key={fileKey} onSubmit={submitPreview} encType="multipart/form-data" className="space-y-4 p-5">
                 <div className="rounded-xl bg-slate-50 p-4 text-sm leading-7 dark:bg-slate-800"><b className="block">أعمدة الملف:</b>{columns}<div className="mt-1 text-xs text-slate-500">يدعم XLSX وCSV حتى 10 MB. ستظهر معاينة للصفوف قبل حفظ أي بيانات.</div></div>
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center transition hover:border-indigo-500 dark:border-slate-700"><Upload className="mb-3 text-indigo-600"/><b>{sheetFileName || 'اختر ملف التفريغ'}</b><span className="mt-1 text-xs text-slate-500">XLSX أو CSV · حتى 10 MB</span><input name="file" type="file" accept=".xlsx,.csv" required onChange={event => setSheetFileName(event.target.files?.[0]?.name ?? '')} className="sr-only"/></label>
+                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center transition hover:border-indigo-500 dark:border-slate-700"><Upload className="mb-3 text-indigo-600"/><b>{sheetFileName || 'اختر ملف التفريغ'}</b><span className="mt-1 text-xs text-slate-500">XLSX أو CSV · حتى 10 MB</span><input name="file" type="file" accept=".xlsx,.csv" required onChange={event => { const file = event.target.files?.[0] ?? null; setSheetFile(file); setSheetFileName(file?.name ?? ''); }} className="sr-only"/></label>
                 {previewError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">{previewError}</div>}
                 {pdfAttachment && <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><div><b className="flex items-center gap-2"><FileText size={17} className="text-red-600"/>مرفقات PDF للحاويات</b><p className="mt-1 text-xs text-slate-500">اختر ملفات PDF لمعاينتها. يربط النظام الملف بالحاوية عند تطابق اسمه مع رقم الحاوية أو الحجز.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold dark:border-slate-600 dark:bg-slate-900"><Upload size={16}/>اختيار ملفات PDF<input ref={pdfInput} type="file" name="documents[]" accept="application/pdf,.pdf" multiple onChange={updatePdfs} className="sr-only"/></label>{!!pdfs.length && <div className="grid gap-3 md:grid-cols-2">{pdfs.map((pdf, index) => <div key={`${pdf.name}:${index}`} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div className="flex items-center justify-between gap-2 p-2"><span className="truncate text-xs font-bold">{pdf.name}</span><button type="button" onClick={() => removePdf(index)} className="rounded-lg p-1 text-red-600" aria-label="إزالة الملف"><X size={15}/></button></div><iframe title={pdf.name} src={previews[index]} className="h-72 w-full bg-slate-100 dark:bg-slate-800"/><div className="px-3 py-2 text-[11px] text-slate-500">{(pdf.size / 1024 / 1024).toFixed(2)} MB · معاينة</div></div>)}</div>}</div>}
                 <div className="flex justify-end border-t pt-4"><Button type="submit" disabled={previewProcessing}>{previewProcessing ? 'جارٍ تجهيز المعاينة...' : 'معاينة الملف'}</Button></div>

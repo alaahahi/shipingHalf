@@ -398,6 +398,28 @@ class SpreadsheetImportController extends Controller
 
     private function confirmedImport(Request $request, SpreadsheetReader $reader, string $type): array
     {
+        // The browser resends the file that was previewed so confirmation does not
+        // depend on a session or local temporary file being shared across servers.
+        if ($request->hasFile('file')) {
+            $validated = $request->validate([
+                'file' => ['required', 'file', 'mimes:xlsx,csv', 'max:10240'],
+                'documents' => ['nullable', 'array', 'max:20'],
+                'documents.*' => ['file', 'mimes:pdf', 'max:20480'],
+            ]);
+            $file = $validated['file'];
+            $rows = $reader->rows($file->getRealPath(), $file->getClientOriginalExtension());
+            [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
+            $documents = $validated['documents'] ?? [];
+            $request->session()->put('spreadsheet-import.last-confirmed', [
+                'type' => $type,
+                'name' => $file->getClientOriginalName(),
+                'headers' => $headers,
+                'rows' => $dataRows,
+            ]);
+
+            return [$file, $documents, $headers, $dataRows];
+        }
+
         $token = $request->validate(['preview_token' => ['required', 'string']])['preview_token'];
         $key = 'spreadsheet-import.'.$token;
         $preview = $request->session()->get($key);
