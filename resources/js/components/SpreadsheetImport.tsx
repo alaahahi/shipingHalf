@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Form } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { FileSpreadsheet, FileText, Upload, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './UI';
@@ -10,6 +10,9 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
     const [open, setOpen] = useState(false);
     const [previewProcessing, setPreviewProcessing] = useState(false);
     const [previewError, setPreviewError] = useState('');
+    const [importProcessing, setImportProcessing] = useState(false);
+    const [importError, setImportError] = useState('');
+    const [importSuccess, setImportSuccess] = useState('');
     const [pdfs, setPdfs] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const [sheetFileName, setSheetFileName] = useState('');
@@ -38,6 +41,25 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
             setPreviewProcessing(false);
         }
     };
+    const submitImport = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setImportProcessing(true);
+        setImportError('');
+        setImportSuccess('');
+        try {
+            const response = await axios.post<{ message: string }>(endpoint, new FormData(event.currentTarget), { headers: { Accept: 'application/json' } });
+            setImportSuccess(response.data.message);
+            reset();
+            router.reload({ preserveScroll: true });
+        } catch (error) {
+            const response = axios.isAxiosError(error) ? error.response : undefined;
+            const errors = response?.data?.errors as Record<string, string[] | string> | undefined;
+            const firstError = errors ? Object.values(errors).flatMap(value => Array.isArray(value) ? value : [value])[0] : undefined;
+            setImportError(firstError ?? (response?.data?.message as string | undefined) ?? 'تعذر إكمال الاستيراد. حاول مرة أخرى.');
+        } finally {
+            setImportProcessing(false);
+        }
+    };
     const updatePdfs = (event: ChangeEvent<HTMLInputElement>) => {
         const selected = Array.from(event.target.files ?? []).slice(0, 20);
         const transfer = new DataTransfer();
@@ -52,15 +74,17 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         if (pdfInput.current) pdfInput.current.files = transfer.files;
         setPdfs(remaining);
     };
-    const reset = () => { setOpen(false); setPreview(null); setPreviewError(''); setPreviewProcessing(false); setPdfs([]); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
+    const reset = () => { setOpen(false); setPreview(null); setPreviewError(''); setImportError(''); setPreviewProcessing(false); setPdfs([]); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
     return <>
         <Button type="button" onClick={() => setOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>{buttonLabel}</span></Button>
+        {importSuccess && <div role="status" className="basis-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">{importSuccess}</div>}
         <Modal open={open} onClose={reset} title={preview ? `معاينة استيراد ${preview.name}` : title} wide>
             {preview ? <div className="space-y-4 p-5">
                 <div className="rounded-xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"><b className="block">{preview.name}</b>{preview.total} صفًا في الملف{preview.documents ? ` · ${preview.documents} ملف PDF` : ''}. المعاينة تعرض أول {preview.rows.length} صفوف فقط.{!!preview.duplicates && <div className="mt-1 font-bold text-amber-700">يوجد {preview.duplicates} رقم VIN مكرر داخل الملف؛ سيتم تجاوز الصفوف المكررة.</div>}</div>
                 {preview.comparison && <section className="space-y-3 rounded-xl border border-indigo-200 p-4 dark:border-indigo-900"><h3 className="font-black">مقارنة مع آخر استيراد لهذا الملف</h3><div className="flex flex-wrap gap-2 text-xs"><Badge label="جديد" value={preview.comparison.new} color="text-emerald-700"/><Badge label="تغيّر" value={preview.comparison.changed} color="text-amber-700"/><Badge label="اختفى من الملف" value={preview.comparison.removed} color="text-red-700"/><Badge label="بلا تغيير" value={preview.comparison.unchanged} color="text-slate-600"/></div><p className="text-xs text-slate-500">تعرض المقارنة فروق النسخة الحالية عن آخر نسخة مستوردة. الخانات الفارغة لا تمسح بيانات السيارة الموجودة، والصفوف المختفية للمراجعة فقط ولن تُحذف سياراتها تلقائيًا.</p><div className="max-h-64 space-y-2 overflow-auto">{preview.comparison.details.map((item,index)=><div key={`${item.key}:${index}`} className="rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800"><b>{item.kind==='new'?'جديد':item.kind==='changed'?'تعديل':'غير موجود في النسخة الجديدة'} · {item.key}</b>{item.changes.map(change=><div key={change.field} className="mt-1"><span className="font-bold">{fieldLabel(change.field)}</span>: <span className="text-red-700">{change.old||'فارغ'}</span> ← <span className="text-emerald-700">{change.new||'فارغ'}</span></div>)}</div>)}{preview.comparison.details.length>100&&<p>يعرض حتى 100 صف تغيير.</p>}</div></section>}
                 <div className="max-h-[55vh] overflow-auto rounded-xl border border-slate-200 dark:border-slate-700"><table className="min-w-full text-right text-xs"><thead className="sticky top-0 bg-slate-100 dark:bg-slate-800"><tr>{preview.headers.map((header, index) => <th key={`${header}:${index}`} className="whitespace-nowrap px-3 py-2 font-black">{fieldLabel(header) || `عمود ${index + 1}`}</th>)}</tr></thead><tbody>{preview.rows.map((row, rowIndex) => <tr key={rowIndex} className="border-t border-slate-200 dark:border-slate-700">{preview.headers.map((_, columnIndex) => <td key={columnIndex} className="max-w-64 whitespace-nowrap px-3 py-2">{row[columnIndex] || '—'}</td>)}</tr>)}</tbody></table></div>
-                <div className="flex justify-between gap-2 border-t pt-4"><Button type="button" onClick={reset} className="bg-slate-500 hover:bg-slate-600">إلغاء</Button><Form action={endpoint} method="post" onSuccess={reset}>{({ processing }) => <><input type="hidden" name="preview_token" value={preview.token}/><Button disabled={processing}>{processing ? 'جارٍ الاستيراد...' : 'تأكيد الاستيراد'}</Button></>}</Form></div>
+                {importError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">{importError}</div>}
+                <div className="flex justify-between gap-2 border-t pt-4"><Button type="button" onClick={reset} className="bg-slate-500 hover:bg-slate-600">إلغاء</Button><form onSubmit={submitImport}><input type="hidden" name="preview_token" value={preview.token}/><Button type="submit" disabled={importProcessing}>{importProcessing ? 'جارٍ الاستيراد...' : 'تأكيد الاستيراد'}</Button></form></div>
             </div> : <form key={fileKey} onSubmit={submitPreview} encType="multipart/form-data" className="space-y-4 p-5">
                 <div className="rounded-xl bg-slate-50 p-4 text-sm leading-7 dark:bg-slate-800"><b className="block">أعمدة الملف:</b>{columns}<div className="mt-1 text-xs text-slate-500">يدعم XLSX وCSV حتى 10 MB. ستظهر معاينة للصفوف قبل حفظ أي بيانات.</div></div>
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center transition hover:border-indigo-500 dark:border-slate-700"><Upload className="mb-3 text-indigo-600"/><b>{sheetFileName || 'اختر ملف التفريغ'}</b><span className="mt-1 text-xs text-slate-500">XLSX أو CSV · حتى 10 MB</span><input name="file" type="file" accept=".xlsx,.csv" required onChange={event => setSheetFileName(event.target.files?.[0]?.name ?? '')} className="sr-only"/></label>

@@ -13,7 +13,7 @@ const vehicleColumns = [
     ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الزبون / الشركة'],
     ['consignee', 'الشركة المستلمة'], ['approval', 'موافقة التسليم'], ['container', 'الحاوية / BL'],
     ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
-    ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'], ['purchase_price', 'سعر الشراء'],
+    ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'],
     ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
 type VehicleColumn = typeof vehicleColumns[number][0];
@@ -98,7 +98,6 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
             case 'transport': return vehicle.road_shipment ? <Link href={`/road-shipments/${vehicle.road_shipment.id}`} className="font-bold text-teal-700 dark:text-teal-300">{vehicle.road_shipment.carrier_name || vehicle.road_shipment.reference}<div className="text-xs font-normal">{vehicle.road_shipment.driver_name}</div></Link> : vehicle.location ? (locale === 'en' ? vehicle.location.name_en : vehicle.location.name_ar) : '—';
             case 'road_cost': return <span className="font-bold">{money(vehicle.road_cost ?? 0)}</span>;
             case 'total_cost': return <span className="font-black">{money(vehicle.total_cost)}</span>;
-            case 'purchase_price': return money(vehicle.purchase_price);
             case 'lot_no': return vehicle.lot_no || '—';
             case 'status': return vehicle.status || '—';
             case 'created_at': return vehicle.created_at || '—';
@@ -127,7 +126,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
             {vinState.status !== 'idle' && <div className={`col-span-full rounded-xl border p-3 text-sm font-bold ${vinState.status === 'available' ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300' : vinState.status === 'checking' ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300' : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'}`}>
                 {vinState.message}{vinState.existing && <div className="mt-1 text-xs font-medium">السيارة الموجودة: {vinState.existing.stock_no} — {vinState.existing.make} {vinState.existing.model} {vinState.existing.year}</div>}
             </div>}
-            <Field label="الماركة"><Input value={form.data.make} onChange={event => form.setData('make', event.target.value)} required/></Field><Field label="الموديل"><Input value={form.data.model} onChange={event => form.setData('model', event.target.value)} required/></Field><Field label="السنة"><Input value={form.data.year} onChange={event => form.setData('year', event.target.value)} type="number"/></Field><Field label="اللون"><Input value={form.data.color} onChange={event => form.setData('color', event.target.value)}/></Field><Field label="التاجر"><Select value={form.data.trader_id} onChange={event => form.setData('trader_id', event.target.value)}><option value="">بدون تاجر</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}</option>)}</Select></Field><Field label="سعر الشراء"><Input value={form.data.purchase_price} onChange={event => form.setData('purchase_price', event.target.value)} type="number" step="0.01" required/></Field>
+            <Field label="الماركة"><Input value={form.data.make} onChange={event => form.setData('make', event.target.value)} required/></Field><Field label="الموديل"><Input value={form.data.model} onChange={event => form.setData('model', event.target.value)} required/></Field><Field label="السنة"><Input value={form.data.year} onChange={event => form.setData('year', event.target.value)} type="number"/></Field><Field label="اللون"><Input value={form.data.color} onChange={event => form.setData('color', event.target.value)}/></Field><Field label="التاجر"><Select value={form.data.trader_id} onChange={event => form.setData('trader_id', event.target.value)}><option value="">بدون تاجر</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}</option>)}</Select></Field>
             {Object.keys(form.errors).length > 0 && <div className="col-span-full rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">يرجى مراجعة الحقول المطلوبة والقيم المكررة.</div>}
             <div className="col-span-full flex justify-end border-t pt-4"><Button type="submit" disabled={form.processing || vinState.status === 'checking' || vinState.status === 'duplicate' || vinState.status === 'invalid'}>{form.processing ? 'جارٍ الحفظ...' : 'حفظ السيارة'}</Button></div>
         </form></Modal>

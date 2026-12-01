@@ -183,7 +183,10 @@ class SpreadsheetImportController extends Controller
     public function containers(Request $request, SpreadsheetReader $reader)
     {
         [$file, $documents, $headers, $rows] = $this->confirmedImport($request, $reader, 'containers');
-        if (! $file) return back()->withErrors(['file' => 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.']);
+        if (! $file) {
+            $message = 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.';
+            return $request->expectsJson() ? response()->json(['message' => $message], 422) : back()->withErrors(['file' => $message]);
+        }
         $imported = 0;
         $updated = 0;
         $skipped = 0;
@@ -278,13 +281,18 @@ class SpreadsheetImportController extends Controller
         $unmatchedDocuments = count($documents) - count($usedDocuments);
         $message = "اكتمل الاستيراد: {$imported} حاوية جديدة، {$updated} تحديث، {$skipped} مكرر، {$missingContainerNo} بلا رقم حاوية، {$locked} مقفلة تم تجاوزها، {$attachedDocuments} PDF مرفق، {$unmatchedDocuments} PDF لم يطابق رقم حاوية أو حجز.";
         $this->saveSnapshot($request, $reader, 'containers');
+        if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped]);
+
         return back()->with('success', $message);
     }
 
     public function vehicles(Request $request, SpreadsheetReader $reader)
     {
         [$file, , $headers, $rows] = $this->confirmedImport($request, $reader, 'vehicles');
-        if (! $file) return back()->withErrors(['file' => 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.']);
+        if (! $file) {
+            $message = 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.';
+            return $request->expectsJson() ? response()->json(['message' => $message], 422) : back()->withErrors(['file' => $message]);
+        }
         $unknown = Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0]);
         $imported = 0;
         $updated = 0;
@@ -374,7 +382,10 @@ class SpreadsheetImportController extends Controller
         }
 
         $this->saveSnapshot($request, $reader, 'vehicles');
-        return back()->with('success', "تم استيراد {$imported} سيارة جديدة، وتحديث {$updated} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.");
+        $message = "تم استيراد {$imported} سيارة جديدة، وتحديث {$updated} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.";
+        if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped]);
+
+        return back()->with('success', $message);
     }
 
     private function confirmedImport(Request $request, SpreadsheetReader $reader, string $type): array
