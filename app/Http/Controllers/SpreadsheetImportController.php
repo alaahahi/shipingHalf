@@ -308,7 +308,7 @@ class SpreadsheetImportController extends Controller
         $seenVins = [];
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
-            $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
+            $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''));
             $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']));
             if (strlen($vin) < 11) {
                 $skipped++;
@@ -322,23 +322,23 @@ class SpreadsheetImportController extends Controller
             if (! $stock) { $skipped++; continue; }
             $stockConflict = Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists();
             if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; continue; }
-            $traderName = $this->value($data, ['التاجر', 'trader', 'owner', 'المالك', 'companyname']);
+            $traderName = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
             $trader = $traderName ? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]) : $unknown;
             $traderPhone = $this->value($data, ['هاتفالتاجر', 'رقمالهاتف', 'traderphone', 'phone']);
             if ($traderPhone && ! $trader->phone) {
                 $trader->update(['phone' => $traderPhone]);
             }
-            $description = $this->value($data, ['وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
+            $description = $this->value($data, ['وصف السيارة', 'وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
             [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
             $purchasePrice = $this->value($data, ['سعرالشراء', 'purchaseprice', 'price']);
-            $containerNumber = $this->identifier($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteynerno']));
+            $containerNumber = $this->identifier($this->value($data, ['رقم الحاوية', 'رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteynerno']));
             $container = $containerNumber ? Container::firstOrCreate(['container_no' => $containerNumber], [
-                'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
+                'bill_of_lading' => $this->identifier($this->value($data, ['رقم bl', 'رقمbl', 'bl', 'billoflading', 'bookingnumber'])),
                 'status' => 'draft',
             ]) : null;
-            $billOfLading = $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber']));
+            $billOfLading = $this->identifier($this->value($data, ['رقم bl', 'رقمbl', 'bl', 'billoflading', 'bookingnumber']));
             if ($container && $billOfLading && ! $container->bill_of_lading) $container->update(['bill_of_lading' => $billOfLading]);
-            $releaseValue = $this->normalize((string) $this->value($data, ['release', 'realese', 'releasestatus']));
+            $releaseValue = $this->normalize((string) $this->value($data, ['الإفراج', 'الافراج', 'release', 'realese', 'releasestatus']));
             $releaseStatus = in_array($releaseValue, ['yes', 'نعم', 'released', 'release'], true) ? 'released' : (in_array($releaseValue, ['no', 'لا', 'notreleased'], true) ? 'not_released' : null);
             $vehicleData = [
                 'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
@@ -353,13 +353,13 @@ class SpreadsheetImportController extends Controller
                 'entry_date' => $this->date($this->value($data, ['تاريخالادخال', 'entrydate', 'enteredat'])),
                 'container_opened_date' => $this->date($this->value($data, ['تاريخفتحالكونتير', 'تاريخفتحالحاوية', 'containeropeneddate', 'containeropendate'])),
                 'border_arrival_date' => $this->date($this->value($data, ['تاريخالوصولللمعبر', 'borderarrivaldate', 'borderdate'])),
-                'arrival_date' => $this->date($this->value($data, ['تاريخالوصول', 'arrivaldate', 'arrivedat', 'dateofarrivalinerbil'])),
-                'bill_of_lading' => $this->identifier($this->value($data, ['bl', 'billoflading', 'bookingnumber'])),
+                'arrival_date' => $this->date($this->value($data, ['تاريخ الوصول إلى أربيل', 'تاريخالوصولالىاربيل', 'تاريخالوصول', 'arrivaldate', 'arrivedat', 'dateofarrivalinerbil'])),
+                'bill_of_lading' => $this->identifier($this->value($data, ['رقم bl', 'رقمbl', 'bl', 'billoflading', 'bookingnumber'])),
                 'release_status' => $releaseStatus,
                 'crossing_point' => $this->value($data, ['crosser', 'crossingpoint', 'المعبر']),
                 'destination' => $this->value($data, ['destination', 'الوجهة']),
-                'consignee_name' => $this->value($data, ['companyname2', 'consignee', 'المستلم', 'companyname']),
-                'unloaded_at' => $this->date($this->value($data, ['unloadingdate', 'unloadedat', 'تاريخالتنزيل'])),
+                'consignee_name' => $this->value($data, ['الشركة المستلمة', 'companyname2', 'consignee', 'المستلم']),
+                'unloaded_at' => $this->date($this->value($data, ['تاريخ التنزيل', 'تاريخالتنزيل', 'unloadingdate', 'unloadedat'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
             ];
             $consignee = $vehicleData['consignee_name'];
@@ -466,7 +466,7 @@ class SpreadsheetImportController extends Controller
 
         $first = $rows[0] ?? [];
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
-        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname')))) {
+        if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمvin', 'رقمالvin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname')))) {
             return $this->table($rows);
         }
 

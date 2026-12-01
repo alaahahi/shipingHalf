@@ -115,4 +115,4 @@ export function VehicleSpreadsheetImport() {
 }
 
 function Badge({label,value,color}:{label:string;value:number;color:string}) { return <span className={`rounded-full bg-slate-100 px-3 py-1 font-bold dark:bg-slate-700 ${color}`}>{label}: {value}</span>; }
-function fieldLabel(field:string) { const labels:Record<string,string>={companyname:'الشركة المصدرة',vehicls:'وصف السيارة',vin:'رقم VIN',bl:'رقم BL',konteynerno:'رقم الحاوية',realese:'الإفراج',crosser:'المعبر',companyname2:'الشركة المستلمة',destination:'الوجهة',unloadingdate:'تاريخ التنزيل',driver:'السائق',dateofarrivalinerbil:'تاريخ الوصول إلى أربيل'}; return labels[field]||field; }
+function fieldLabel(field:string) { const labels:Record<string,string>={companyname:'الشركة المصدرة',companyname2:'الشركة المستلمة',vehicls:'وصف السيارة',vin:'رقم VIN',رقمvin:'رقم VIN',bl:'رقم BL',konteynerno:'رقم الحاوية',realese:'الإفراج',release:'الإفراج',crosser:'المعبر',destination:'الوجهة',unloadingdate:'تاريخ التنزيل',driver:'السائق',dateofarrivalinerbil:'تاريخ الوصول إلى أربيل'}; return labels[field]||field; }
