@@ -10,14 +10,14 @@ import { Pagination, Trader, Vehicle } from '../../types';
 
 type VinState = { status: 'idle' | 'checking' | 'available' | 'duplicate' | 'invalid' | 'error'; message?: string; existing?: { stock_no?: string; make?: string; model?: string; year?: number } };
 const vehicleColumns = [
-    ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['trader', 'الزبون / الشركة'],
+    ['stock_no', 'المخزون'], ['vin', 'VIN'], ['vehicle', 'السيارة'], ['source', 'مصدر السيارة'], ['trader', 'الزبون / الشركة'],
     ['consignee', 'الشركة المستلمة'], ['approval', 'موافقة التسليم'], ['container', 'الحاوية / BL'],
     ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
     ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'],
     ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
 type VehicleColumn = typeof vehicleColumns[number][0];
-const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'transport', 'road_cost', 'total_cost'];
+const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'source', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'transport', 'road_cost', 'total_cost'];
 
 export default function Vehicles({ vehicles, traders, companies, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; filters: { search?: string } }) {
     const { locale } = useLocale();
@@ -27,12 +27,12 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
         try {
-            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v3') ?? 'null');
+            const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v4') ?? 'null');
             return Array.isArray(saved) ? vehicleColumns.map(([column]) => column).filter(column => saved.includes(column)) : [...defaultColumns];
         } catch { return [...defaultColumns]; }
     });
     const [vinState, setVinState] = useState<VinState>({ status: 'idle' });
-    const form = useForm({ stock_no: '', vin: '', trader_id: '', make: '', model: '', year: '', color: '', purchase_price: '0' });
+    const form = useForm({ stock_no: '', vin: '', trader_id: '', make: '', model: '', year: '', color: '', source: 'إدخال يدوي', purchase_price: '0' });
     const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
 
     useEffect(() => { setSearchQuery(filters.search ?? ''); }, [filters.search]);
@@ -86,7 +86,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
     const updateVin = (value: string) => form.setData('vin', value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17));
     const toggleColumn = (column: VehicleColumn) => setVisibleColumns(current => {
         const next = current.includes(column) ? current.filter(item => item !== column) : vehicleColumns.map(([item]) => item).filter(item => current.includes(item) || item === column);
-        localStorage.setItem('vehicles-visible-columns-v3', JSON.stringify(next));
+        localStorage.setItem('vehicles-visible-columns-v4', JSON.stringify(next));
         return next;
     });
     const editApproval = (vehicle: Vehicle) => {
@@ -100,6 +100,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
             case 'stock_no': return <span className="font-black text-indigo-600 dark:text-indigo-400">{vehicle.stock_no || '—'}</span>;
             case 'vin': return <span className="font-mono text-xs">{vehicle.vin || '—'}</span>;
             case 'vehicle': return <><b>{vehicle.make} {vehicle.model}</b><div className="text-xs text-slate-400">{vehicle.year || '—'} · {vehicle.color || '—'}</div></>;
+            case 'source': return vehicle.source || '—';
             case 'trader': return <VehicleOwnerButton vehicle={vehicle} traders={traders}/>;
             case 'container': return <><span>{vehicle.container?.container_no || '—'}</span><div className="text-xs text-slate-400">BL {vehicle.bill_of_lading || vehicle.container?.bill_of_lading || '—'}</div></>;
             case 'crossing': return <>{vehicle.crossing_point || '—'}<div className="text-xs text-slate-400">{vehicle.release_status === 'released' ? 'مفرج عنها' : vehicle.release_status === 'not_released' ? 'غير مفرج عنها' : '—'}</div></>;
@@ -126,7 +127,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
                     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold dark:border-slate-700">الأعمدة الظاهرة <ChevronDown size={16}/></summary>
                     <div className="absolute left-0 z-20 mt-2 max-h-80 w-64 overflow-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                         {vehicleColumns.map(([key, label]) => <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><input type="checkbox" checked={visibleColumns.includes(key)} onChange={() => toggleColumn(key)} className="size-4 accent-indigo-600"/>{label}</label>)}
-                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns-v3', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
+                        <button type="button" onClick={() => { setVisibleColumns([...defaultColumns]); localStorage.setItem('vehicles-visible-columns-v4', JSON.stringify(defaultColumns)); }} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700">إعادة الأعمدة الافتراضية</button>
                     </div>
                 </details>
             </div>
@@ -138,7 +139,7 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
             {vinState.status !== 'idle' && <div className={`col-span-full rounded-xl border p-3 text-sm font-bold ${vinState.status === 'available' ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300' : vinState.status === 'checking' ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300' : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'}`}>
                 {vinState.message}{vinState.existing && <div className="mt-1 text-xs font-medium">السيارة الموجودة: {vinState.existing.stock_no} — {vinState.existing.make} {vinState.existing.model} {vinState.existing.year}</div>}
             </div>}
-            <Field label="الماركة"><Input value={form.data.make} onChange={event => form.setData('make', event.target.value)} required/></Field><Field label="الموديل"><Input value={form.data.model} onChange={event => form.setData('model', event.target.value)} required/></Field><Field label="السنة"><Input value={form.data.year} onChange={event => form.setData('year', event.target.value)} type="number"/></Field><Field label="اللون"><Input value={form.data.color} onChange={event => form.setData('color', event.target.value)}/></Field><Field label="التاجر"><Select value={form.data.trader_id} onChange={event => form.setData('trader_id', event.target.value)}><option value="">بدون تاجر</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}</option>)}</Select></Field>
+            <Field label="الماركة"><Input value={form.data.make} onChange={event => form.setData('make', event.target.value)} required/></Field><Field label="الموديل"><Input value={form.data.model} onChange={event => form.setData('model', event.target.value)} required/></Field><Field label="السنة"><Input value={form.data.year} onChange={event => form.setData('year', event.target.value)} type="number"/></Field><Field label="اللون"><Input value={form.data.color} onChange={event => form.setData('color', event.target.value)}/></Field><Field label="مصدر السيارة"><Input value={form.data.source} onChange={event => form.setData('source', event.target.value)} placeholder="مثال: Excel النجوم، إدخال يدوي، معرض..." maxLength={150}/></Field><Field label="التاجر"><Select value={form.data.trader_id} onChange={event => form.setData('trader_id', event.target.value)}><option value="">بدون تاجر</option>{traders.map(trader => <option key={trader.id} value={trader.id}>{trader.name}</option>)}</Select></Field>
             {Object.keys(form.errors).length > 0 && <div className="col-span-full rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">يرجى مراجعة الحقول المطلوبة والقيم المكررة.</div>}
             <div className="col-span-full flex justify-end border-t pt-4"><Button type="submit" disabled={form.processing || vinState.status === 'checking' || vinState.status === 'duplicate' || vinState.status === 'invalid'}>{form.processing ? 'جارٍ الحفظ...' : 'حفظ السيارة'}</Button></div>
         </form></Modal>

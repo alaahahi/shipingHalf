@@ -25,13 +25,14 @@ class VehicleController extends Controller
         ]);
         $data = $request->validate([
             'stock_no' => ['required', 'string', 'max:50', 'unique:vehicles'], 'vin' => ['required', 'string', 'min:11', 'max:17', 'regex:/^[A-HJ-NPR-Z0-9]+$/', 'unique:vehicles'],
-            'trader_id' => ['nullable', 'exists:traders,id'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
+            'trader_id' => ['nullable', 'exists:traders,id'], 'source' => ['nullable', 'string', 'max:150'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
             'year' => ['nullable', 'integer', 'between:1900,2100'], 'color' => ['nullable', 'string', 'max:50'], 'purchase_price' => ['required', 'numeric', 'min:0'],
             'lot_no' => ['nullable', 'string', 'max:80'], 'purchased_at' => ['nullable', 'date'],
             'entry_date' => ['nullable', 'date'], 'container_opened_date' => ['nullable', 'date'],
             'border_arrival_date' => ['nullable', 'date'], 'arrival_date' => ['nullable', 'date'],
         ]);
         $data['trader_id'] ??= Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0])->id;
+        $data['source'] = filled($data['source'] ?? null) ? trim($data['source']) : 'إدخال يدوي';
         Vehicle::create($data);
 
         return back()->with('success', 'تمت إضافة السيارة بنجاح');
@@ -70,7 +71,7 @@ class VehicleController extends Controller
         $data = $request->validate([
             'stock_no' => ['required', 'string', 'max:50', Rule::unique('vehicles')->ignore($vehicle->id)],
             'vin' => ['required', 'string', 'min:11', 'max:17', 'regex:/^[A-HJ-NPR-Z0-9]+$/', Rule::unique('vehicles')->ignore($vehicle->id)],
-            'trader_id' => ['required', 'exists:traders,id'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
+            'trader_id' => ['required', 'exists:traders,id'], 'source' => ['nullable', 'string', 'max:150'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
             'year' => ['nullable', 'integer', 'between:1900,2100'], 'color' => ['nullable', 'string', 'max:50'], 'purchase_price' => ['required', 'numeric', 'min:0'],
             'lot_no' => ['nullable', 'string', 'max:80'], 'purchased_at' => ['nullable', 'date'],
             'entry_date' => ['nullable', 'date'], 'container_opened_date' => ['nullable', 'date'],

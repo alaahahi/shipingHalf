@@ -343,7 +343,7 @@ class SpreadsheetImportController extends Controller
             $approvalValue = $this->normalize((string) $this->value($data, ['موافقة التسليم', 'موافقة', 'approval', 'deliveryapproval', 'deliveryapproved', 'deliveryapprovalstatus']));
             $deliveryApproved = $approvalValue !== '' && ! in_array($approvalValue, ['no', 'لا', 'false', '0', 'غيرموافق', 'مرفوض', 'notapproved'], true);
             $vehicleData = [
-                'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
+                'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id, 'source' => 'استيراد من Excel النجوم',
                 'container_id' => $container && $container->vehicles()->count() < 4 ? $container->id : null,
                 'lot_no' => $this->value($data, ['رقماللوت', 'lotnumber', 'lotno']),
                 'make' => $this->value($data, ['الماركة', 'make', 'brand']) ?: $descriptionMake ?: 'غير محدد',
