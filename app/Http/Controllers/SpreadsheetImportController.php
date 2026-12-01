@@ -340,6 +340,8 @@ class SpreadsheetImportController extends Controller
             if ($container && $billOfLading && ! $container->bill_of_lading) $container->update(['bill_of_lading' => $billOfLading]);
             $releaseValue = $this->normalize((string) $this->value($data, ['الإفراج', 'الافراج', 'release', 'realese', 'releasestatus']));
             $releaseStatus = in_array($releaseValue, ['yes', 'نعم', 'released', 'release'], true) ? 'released' : (in_array($releaseValue, ['no', 'لا', 'notreleased'], true) ? 'not_released' : null);
+            $approvalValue = $this->normalize((string) $this->value($data, ['موافقة التسليم', 'موافقة', 'approval', 'deliveryapproval', 'deliveryapproved', 'deliveryapprovalstatus']));
+            $deliveryApproved = $approvalValue !== '' && ! in_array($approvalValue, ['no', 'لا', 'false', '0', 'غيرموافق', 'مرفوض', 'notapproved'], true);
             $vehicleData = [
                 'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id,
                 'container_id' => $container && $container->vehicles()->count() < 4 ? $container->id : null,
@@ -361,6 +363,8 @@ class SpreadsheetImportController extends Controller
                 'consignee_name' => $this->value($data, ['الشركة المستلمة', 'companyname2', 'consignee', 'المستلم']),
                 'unloaded_at' => $this->date($this->value($data, ['تاريخ التنزيل', 'تاريخالتنزيل', 'unloadingdate', 'unloadedat'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
+                'delivery_approved_at' => $deliveryApproved ? now()->toDateString() : null,
+                'delivery_approval_note' => $deliveryApproved ? 'موافقة من Excel النجوم' : null,
             ];
             $consignee = $vehicleData['consignee_name'];
             if ($consignee) {

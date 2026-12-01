@@ -110,9 +110,9 @@ export function VehicleSpreadsheetImport() {
         endpoint="/vehicles/import"
         title="استيراد ملف تفريغ السيارات من Excel"
         buttonLabel="استيراد ملف التفريغ"
-        columns="COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil"
+        columns="COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil، موافقة التسليم / Approval"
     />;
 }
 
 function Badge({label,value,color}:{label:string;value:number;color:string}) { return <span className={`rounded-full bg-slate-100 px-3 py-1 font-bold dark:bg-slate-700 ${color}`}>{label}: {value}</span>; }
-function fieldLabel(field:string) { const labels:Record<string,string>={companyname:'الشركة المصدرة',companyname2:'الشركة المستلمة',vehicls:'وصف السيارة',vin:'رقم VIN',رقمvin:'رقم VIN',bl:'رقم BL',konteynerno:'رقم الحاوية',realese:'الإفراج',release:'الإفراج',crosser:'المعبر',destination:'الوجهة',unloadingdate:'تاريخ التنزيل',driver:'السائق',dateofarrivalinerbil:'تاريخ الوصول إلى أربيل'}; return labels[field]||field; }
+function fieldLabel(field:string) { const labels:Record<string,string>={companyname:'الشركة المصدرة',companyname2:'الشركة المستلمة',vehicls:'وصف السيارة',vin:'رقم VIN',رقمvin:'رقم VIN',bl:'رقم BL',konteynerno:'رقم الحاوية',realese:'الإفراج',release:'الإفراج',crosser:'المعبر',destination:'الوجهة',unloadingdate:'تاريخ التنزيل',driver:'السائق',dateofarrivalinerbil:'تاريخ الوصول إلى أربيل',approval:'موافقة التسليم',deliveryapproval:'موافقة التسليم',deliveryapproved:'موافقة التسليم'}; return labels[field]||field; }
