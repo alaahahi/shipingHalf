@@ -8,8 +8,10 @@ use App\Http\Controllers\RoadShipmentController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpreadsheetImportController;
 use App\Http\Controllers\TraderController;
+use App\Http\Controllers\TransportReceiptController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleAttachmentController;
+use App\Http\Controllers\ImageKitController;
 use App\Http\Controllers\VehicleMessageLogController;
 use App\Http\Controllers\VehicleMessageController;
 use App\Http\Controllers\VehicleLocationController;
@@ -19,8 +21,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', DashboardController::class)->name('dashboard');
 Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
+Route::get('/api/dashboard/search', [DashboardController::class, 'search'])->name('api.dashboard.search');
+Route::get('/api/imagekit/upload-auth', [ImageKitController::class, 'uploadAuth'])->middleware('throttle:30,1')->name('api.imagekit.upload-auth');
 Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
 Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+Route::put('/vehicles/bulk-location', [VehicleController::class, 'bulkUpdateLocation'])->name('vehicles.bulk-location');
 Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
 Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
 Route::post('/vehicles/{vehicle}/restore', [VehicleController::class, 'restore'])->name('vehicles.restore');
@@ -30,6 +35,8 @@ Route::delete('/vehicles/{vehicle}/attachments/{attachment}', [VehicleAttachment
 Route::put('/vehicles/{vehicle}/trader', [VehicleController::class, 'updateTrader'])->name('vehicles.trader.update');
 Route::put('/vehicles/{vehicle}/consignee-trader', [VehicleController::class, 'updateConsigneeTrader'])->name('vehicles.consignee-trader.update');
 Route::put('/vehicles/{vehicle}/delivery-approval', [VehicleController::class, 'updateDeliveryApproval'])->name('vehicles.delivery-approval.update');
+Route::post('/vehicles/{vehicle}/transport-receipts', [TransportReceiptController::class, 'store'])->name('vehicles.transport-receipts.store');
+Route::get('/transport-receipts/{transportReceipt}', [TransportReceiptController::class, 'show'])->name('transport-receipts.show');
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
 Route::post('/vehicles/import/preview', [SpreadsheetImportController::class, 'previewVehicles'])->name('vehicles.import.preview');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
@@ -42,6 +49,7 @@ Route::put('/vehicle-message-logs/{vehicleMessageLog}/reply', [VehicleMessageLog
 Route::get('/traders', [TraderController::class, 'index'])->name('traders.index');
 Route::post('/traders', [TraderController::class, 'store'])->name('traders.store');
 Route::put('/traders/{trader}', [TraderController::class, 'update'])->name('traders.update');
+Route::post('/traders/{trader}/merge', [TraderController::class, 'merge'])->name('traders.merge');
 Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
 Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
@@ -68,6 +76,7 @@ Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::
 
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
+Route::put('/settings/imagekit', [SettingsController::class, 'updateImageKit'])->name('settings.imagekit');
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
 Route::post('/settings/error-log/clear', [SettingsController::class, 'clearErrorLog'])->name('settings.error-log.clear');
 Route::post('/settings/vehicle-locations', [VehicleLocationController::class, 'store'])->name('settings.vehicle-locations.store');

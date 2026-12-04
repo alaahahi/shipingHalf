@@ -62,6 +62,11 @@ class Vehicle extends Model
         return $this->hasMany(VehicleAttachment::class);
     }
 
+    public function transportReceipts()
+    {
+        return $this->hasMany(TransportReceipt::class)->latest('paid_at')->latest('id');
+    }
+
     public function location()
     {
         return $this->belongsTo(VehicleLocation::class, 'vehicle_location_id');

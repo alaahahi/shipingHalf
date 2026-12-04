@@ -1,5 +1,5 @@
 import { Form, router } from '@inertiajs/react';
-import { DatabaseBackup, FileWarning, ImageUp, MessageCircle, Play, Trash2, Upload } from 'lucide-react';
+import { DatabaseBackup, FileWarning, ImageUp, MessageCircle, Play, Trash2, Upload, Cloud } from 'lucide-react';
 import AppLayout from '../../components/AppLayout';
 import { Button, Card } from '../../components/UI';
 import { ContainerStatus, VehicleLocation } from '../../types';
@@ -11,6 +11,7 @@ type Props = {
     logoUrl?: string | null;
     vehicleMessageTemplates: { registration: MessageTemplates; erbil_arrival: MessageTemplates };
     waQueueSettings: { enabled: boolean; base_url?: string | null; sender_id?: string | number | null };
+    imageKitSettings: { public_key?: string | null; url_endpoint?: string | null; configured: boolean; has_private_key: boolean };
     vehicleLocations: VehicleLocation[];
     containerStatuses: ContainerStatus[];
 };
@@ -32,7 +33,7 @@ function MessageTemplateEditor({ title, description, endpoint, templates }: { ti
     </Card>;
 }
 
-export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMessageTemplates, waQueueSettings, vehicleLocations, containerStatuses }: Props) {
+export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMessageTemplates, waQueueSettings, imageKitSettings, vehicleLocations, containerStatuses }: Props) {
     const runMigrations = () => {
         if (confirm('سيتم إنشاء Backup أولاً ثم تشغيل migrations. هل تريد المتابعة؟')) router.post('/settings/migrations');
     };
@@ -42,6 +43,7 @@ export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMe
 
     return <AppLayout title="الإعدادات" description="الشعار وصيانة قاعدة البيانات وسجل الأخطاء">
         <div className="grid gap-5 xl:grid-cols-2">
+            <Card className="p-5"><div className="flex items-start gap-4"><div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700"><Cloud/></div><div><h2 className="font-black">ImageKit للصور والفيديو</h2><p className="text-sm leading-6 text-slate-500">ارفع الوسائط مباشرةً إلى ImageKit دون تخزينها على سيرفر التطبيق. المفتاح الخاص يُحفظ مشفراً ولا يُرسل للمتصفح.</p></div></div><Form action="/settings/imagekit" method="put" className="mt-5 grid gap-4">{({ processing, errors }) => <><label><span className="mb-1.5 block text-xs font-bold">ImageKit ID أو رابط Endpoint</span><input name="url_endpoint" type="url" required defaultValue={imageKitSettings.url_endpoint ?? 'https://ik.imagekit.io/svi7zgjz0'} placeholder="https://ik.imagekit.io/your_imagekit_id" dir="ltr" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"/>{errors.url_endpoint && <p className="text-xs text-red-600">{errors.url_endpoint}</p>}</label><label><span className="mb-1.5 block text-xs font-bold">Public Key</span><input name="public_key" required defaultValue={imageKitSettings.public_key ?? 'public_V0nlzjwS0OjGyE7C+RYasnpwRYs='} dir="ltr" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"/>{errors.public_key && <p className="text-xs text-red-600">{errors.public_key}</p>}</label><label><span className="mb-1.5 block text-xs font-bold">Private Key {imageKitSettings.has_private_key && <span className="font-normal text-emerald-600">(محفوظ؛ اتركه فارغاً للإبقاء عليه)</span>}</span><input name="private_key" type="password" autoComplete="new-password" required={!imageKitSettings.has_private_key} placeholder={imageKitSettings.has_private_key ? 'المفتاح محفوظ ومشفّر' : 'أدخل المفتاح الخاص'} dir="ltr" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"/>{errors.private_key && <p className="text-xs text-red-600">{errors.private_key}</p>}</label><div className="flex items-center justify-between"><span className={`text-xs font-bold ${imageKitSettings.configured ? 'text-emerald-600' : 'text-amber-600'}`}>{imageKitSettings.configured ? 'ImageKit مضبوط وجاهز للرفع' : 'أدخل المفاتيح لتفعيل رفع الوسائط'}</span><Button disabled={processing}>{processing ? 'جارٍ الحفظ...' : 'حفظ إعدادات ImageKit'}</Button></div></>}</Form></Card>
             <Card className="p-5"><div className="flex items-start gap-4"><div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><ImageUp/></div><div><h2 className="font-black">شعار النظام</h2><p className="text-sm text-slate-500">PNG أو JPG أو WEBP، بحد أقصى 3 MB.</p></div></div>{logoUrl && <div className="mt-5 flex h-28 items-center justify-center rounded-2xl bg-slate-100 p-4 dark:bg-slate-800"><img src={logoUrl} className="max-h-full max-w-full object-contain"/></div>}<Form action="/settings/logo" method="post" encType="multipart/form-data" className="mt-5 flex flex-wrap items-center gap-3">{({ processing, errors }) => <><label className="cursor-pointer rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold dark:border-slate-700"><span className="flex items-center gap-2"><Upload size={17}/>اختيار الشعار</span><input name="logo" type="file" accept="image/png,image/jpeg,image/webp" required className="sr-only"/></label><Button disabled={processing}>رفع الشعار</Button>{errors.logo && <p className="w-full text-sm font-bold text-red-600">{errors.logo}</p>}</>}</Form></Card>
             <Card className="p-5"><div className="flex items-start gap-4"><div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><DatabaseBackup/></div><div><h2 className="font-black">تحديث قاعدة البيانات</h2><p className="text-sm leading-6 text-slate-500">ينشئ نسخة احتياطية تلقائياً ثم يشغّل migrations الجديدة فقط، دون حذف البيانات.</p></div></div><Button onClick={runMigrations} className="mt-5"><span className="flex items-center gap-2"><Play size={17}/>Backup وتشغيل Migrations</span></Button><pre className="mt-5 max-h-64 overflow-auto rounded-2xl bg-slate-950 p-4 text-left text-xs leading-6 text-slate-200" dir="ltr">{migrationStatus}</pre></Card>
         </div>

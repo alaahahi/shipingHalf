@@ -123,14 +123,16 @@ class ContainerController extends Controller
     public function addAttachment(Request $request, Container $container)
     {
         $data = $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+            'file_id' => ['required', 'string', 'max:150'],
+            'url' => ['required', 'url', 'starts_with:https://ik.imagekit.io/', 'max:2000'],
+            'file_name' => ['required', 'string', 'max:255'],
+            'mime_type' => ['required', 'string', 'max:100', 'regex:/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/'],
+            'size' => ['required', 'integer', 'min:1', 'max:104857600'],
         ]);
-        $file = $data['file'];
         $container->attachments()->create([
-            'original_name' => $file->getClientOriginalName(),
-            'path' => $file->store('container-attachments/'.$container->id),
-            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-            'size' => $file->getSize(),
+            'original_name' => $data['file_name'], 'path' => 'imagekit:'.$data['file_id'],
+            'mime_type' => $data['mime_type'], 'size' => $data['size'], 'external' => true,
+            'external_file_id' => $data['file_id'], 'external_url' => $data['url'],
         ]);
 
         return back()->with('success', 'تم إرفاق الملف بالحاوية.');
@@ -139,6 +141,7 @@ class ContainerController extends Controller
     public function downloadAttachment(Container $container, ContainerAttachment $attachment)
     {
         abort_unless($attachment->container_id === $container->id, 404);
+        if ($attachment->external) return redirect()->away($attachment->external_url);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return Storage::disk('local')->response(

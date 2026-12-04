@@ -19,12 +19,14 @@ const vehicleColumns = [
 type VehicleColumn = typeof vehicleColumns[number][0];
 const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'source', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'transport', 'road_cost', 'total_cost'];
 
-export default function Vehicles({ vehicles, traders, companies, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; filters: { search?: string } }) {
+export default function Vehicles({ vehicles, traders, companies, vehicleLocations, sources, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; vehicleLocations: { id:number; name_ar:string; name_en:string }[]; sources: string[]; filters: { search?: string; location?:string; source?:string; approval?:string; status?:string } }) {
     const { locale } = useLocale();
     const [open, setOpen] = useState(false);
     const [columnsOpen, setColumnsOpen] = useState(false);
     const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
     const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [bulkLocation, setBulkLocation] = useState('');
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
         try {
             const saved = JSON.parse(localStorage.getItem('vehicles-visible-columns-v4') ?? 'null');
@@ -41,10 +43,12 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
         const currentSearch = filters.search ?? '';
         if (searchQuery === currentSearch) return;
         const timer = window.setTimeout(() => {
-            router.get('/vehicles', { search: searchQuery || undefined }, { preserveState: true, preserveScroll: true, replace: true });
+            router.get('/vehicles', { ...filters, search: searchQuery || undefined }, { only: ['vehicles', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
         }, 350);
         return () => window.clearTimeout(timer);
-    }, [searchQuery, filters.search]);
+    }, [searchQuery, filters.search, filters.location, filters.source, filters.approval, filters.status]);
+
+    const applyFilters = (next: Record<string, string | undefined>) => router.get('/vehicles', { ...filters, ...next, search: searchQuery || undefined }, { only: ['vehicles', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
 
     useEffect(() => {
         if (!open) return;
@@ -131,7 +135,9 @@ export default function Vehicles({ vehicles, traders, companies, filters }: { ve
                     </div>
                 </details>
             </div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-sm"><thead className="bg-slate-50 text-slate-500"><tr>{vehicleColumns.filter(([key]) => visibleColumns.includes(key)).map(([key, label]) => <th key={key} className="whitespace-nowrap p-3 text-right">{label}</th>)}</tr></thead><tbody>{vehicles.data.map(vehicle => <tr key={vehicle.id} className="border-t hover:bg-slate-50">{vehicleColumns.filter(([key]) => visibleColumns.includes(key)).map(([key]) => <td key={key} className="whitespace-nowrap p-3">{cell(key, vehicle)}</td>)}</tr>)}{!vehicles.data.length && <tr><td colSpan={visibleColumns.length} className="p-12 text-center text-slate-400">لا توجد نتائج</td></tr>}</tbody></table></div>
+            <div className="flex flex-wrap items-center gap-2 border-b p-4"><Select value={filters.location ?? ''} onChange={event => applyFilters({ location: event.target.value || undefined })}><option value="">كل المواقع</option>{vehicleLocations.map(location => <option key={location.id} value={location.id}>{locale === 'en' ? location.name_en : location.name_ar}</option>)}</Select><Select value={filters.source ?? ''} onChange={event => applyFilters({ source: event.target.value || undefined })}><option value="">كل المصادر</option>{sources.map(source => <option key={source}>{source}</option>)}</Select><Select value={filters.approval ?? ''} onChange={event => applyFilters({ approval: event.target.value || undefined })}><option value="">كل الموافقات</option><option value="approved">موافق عليها</option><option value="pending">بانتظار الموافقة</option></Select><Select value={filters.status ?? ''} onChange={event => applyFilters({ status: event.target.value || undefined })}><option value="">كل الحالات</option>{['purchased','in_container','port_arrived','road_transport','delivered'].map(status => <option key={status} value={status}>{status}</option>)}</Select></div>
+            {selectedIds.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b bg-indigo-50 p-3 dark:bg-indigo-950/30"><b className="px-2 text-sm">تم تحديد {selectedIds.length} سيارة</b><Select value={bulkLocation} onChange={event => setBulkLocation(event.target.value)}><option value="">اختر موقعاً جماعياً</option>{vehicleLocations.map(location => <option key={location.id} value={location.id}>{locale === 'en' ? location.name_en : location.name_ar}</option>)}</Select><Button disabled={!bulkLocation} onClick={() => router.put('/vehicles/bulk-location', { vehicle_ids: selectedIds, vehicle_location_id: bulkLocation }, { preserveScroll: true, onSuccess: () => { setSelectedIds([]); setBulkLocation(''); } })}>تطبيق الموقع</Button><Button className="bg-slate-600" onClick={() => setSelectedIds([])}>إلغاء التحديد</Button></div>}
+            <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-sm"><thead className="bg-slate-50 text-slate-500"><tr><th className="p-3"><input aria-label="تحديد كل النتائج في الصفحة" type="checkbox" checked={vehicles.data.length > 0 && vehicles.data.every(vehicle => selectedIds.includes(vehicle.id))} onChange={event => setSelectedIds(current => event.target.checked ? [...new Set([...current, ...vehicles.data.map(vehicle => vehicle.id)])] : current.filter(id => !vehicles.data.some(vehicle => vehicle.id === id)))} className="size-4 accent-indigo-600"/></th>{vehicleColumns.filter(([key]) => visibleColumns.includes(key)).map(([key, label]) => <th key={key} className="whitespace-nowrap p-3 text-right">{label}</th>)}</tr></thead><tbody>{vehicles.data.map(vehicle => <tr key={vehicle.id} className="border-t hover:bg-slate-50"><td className="p-3"><input aria-label={`تحديد ${vehicle.stock_no}`} type="checkbox" checked={selectedIds.includes(vehicle.id)} onChange={event => setSelectedIds(current => event.target.checked ? [...current, vehicle.id] : current.filter(id => id !== vehicle.id))} className="size-4 accent-indigo-600"/></td>{vehicleColumns.filter(([key]) => visibleColumns.includes(key)).map(([key]) => <td key={key} className="whitespace-nowrap p-3">{cell(key, vehicle)}</td>)}</tr>)}{!vehicles.data.length && <tr><td colSpan={visibleColumns.length+1} className="p-12 text-center text-slate-400">لا توجد نتائج</td></tr>}</tbody></table></div>
         </Card>
         <Modal open={open} onClose={close} title="إضافة سيارة جديدة"><form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-2">
             <Field label="رقم المخزون"><Input value={form.data.stock_no} onChange={event => form.setData('stock_no', event.target.value)} required/>{form.errors.stock_no && <p className="mt-1 text-xs text-red-600">{form.errors.stock_no}</p>}</Field>

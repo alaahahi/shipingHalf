@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Trader;
 use App\Models\Vehicle;
+use App\Models\VehicleLocation;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -12,9 +13,29 @@ class VehicleController extends Controller
 {
     public function index(Request $request)
     {
-        $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'roadShipment:id,reference,carrier_name,truck_plate,driver_name,driver_phone'])->when($request->search, fn ($q, $search) => $q->where(fn ($q) => $q->where('vin', 'like', "%{$search}%")->orWhere('stock_no', 'like', "%{$search}%")->orWhere('make', 'like', "%{$search}%")))->latest()->paginate(15)->withQueryString();
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:150'], 'location' => ['nullable', 'integer', 'exists:vehicle_locations,id'], 'source' => ['nullable', 'string', 'max:150'], 'approval' => ['nullable', 'in:approved,pending'], 'status' => ['nullable', 'string', 'max:50']]);
+        $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'roadShipment:id,reference,carrier_name,truck_plate,driver_name,driver_phone'])
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('vin', 'like', "%{$search}%")->orWhere('stock_no', 'like', "%{$search}%")->orWhere('make', 'like', "%{$search}%")->orWhere('model', 'like', "%{$search}%")->orWhere('lot_no', 'like', "%{$search}%")))
+            ->when($filters['location'] ?? null, fn ($q, $location) => $q->where('vehicle_location_id', $location))
+            ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
+            ->when(($filters['approval'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('delivery_approved_at'))
+            ->when(($filters['approval'] ?? null) === 'pending', fn ($q) => $q->whereNull('delivery_approved_at'))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->latest()->paginate(15)->withQueryString();
 
-        return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'companies' => Trader::where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']), 'filters' => $request->only('search')]);
+        return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'companies' => Trader::where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']), 'vehicleLocations' => VehicleLocation::where('enabled', true)->orderBy('sort_order')->get(), 'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'), 'filters' => $filters]);
+    }
+
+    public function bulkUpdateLocation(Request $request)
+    {
+        $data = $request->validate(['vehicle_ids' => ['required', 'array', 'min:1'], 'vehicle_ids.*' => ['required', 'integer', 'distinct', 'exists:vehicles,id'], 'vehicle_location_id' => ['required', 'exists:vehicle_locations,id']]);
+        $vehicles = Vehicle::whereIn('id', $data['vehicle_ids'])->get();
+        foreach ($vehicles as $vehicle) {
+            if ((int) $vehicle->vehicle_location_id === (int) $data['vehicle_location_id']) continue;
+            $vehicle->locationHistory()->create(['from_location_id' => $vehicle->vehicle_location_id, 'to_location_id' => $data['vehicle_location_id'], 'note' => 'تحديث موقع جماعي', 'changed_at' => now()]);
+            $vehicle->update(['vehicle_location_id' => $data['vehicle_location_id']]);
+        }
+        return back()->with('success', 'تم تحديث موقع السيارات المحددة.');
     }
 
     public function store(Request $request)

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\VehicleMessageTemplateService;
 use App\Services\WaQueueService;
+use App\Services\ImageKitService;
 use App\Models\VehicleLocation;
 use App\Models\ContainerStatus;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Inertia\Inertia;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request, VehicleMessageTemplateService $messageTemplates, WaQueueService $waQueue)
+    public function index(Request $request, VehicleMessageTemplateService $messageTemplates, WaQueueService $waQueue, ImageKitService $imageKit)
     {
         Artisan::call('migrate:status', ['--no-ansi' => true]);
 
@@ -28,6 +29,7 @@ class SettingsController extends Controller
                 'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
             ],
             'waQueueSettings' => $waQueue->settings(),
+            'imageKitSettings' => $imageKit->publicSettings(),
             'vehicleLocations' => Schema::hasTable('vehicle_locations')
                 ? VehicleLocation::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
@@ -35,6 +37,19 @@ class SettingsController extends Controller
                 ? ContainerStatus::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
         ]);
+    }
+
+    public function updateImageKit(Request $request, ImageKitService $imageKit)
+    {
+        $data = $request->validate([
+            'public_key' => ['required', 'string', 'max:150'],
+            'private_key' => ['nullable', 'string', 'max:250'],
+            'url_endpoint' => ['required', 'url', 'starts_with:https://ik.imagekit.io/', 'max:500'],
+        ]);
+        abort_unless(filled($data['private_key'] ?? null) || $imageKit->publicSettings()['has_private_key'], 422, 'أدخل المفتاح الخاص لإكمال إعداد ImageKit.');
+        $imageKit->save($data);
+
+        return back()->with('success', 'تم حفظ إعدادات ImageKit بشكل مشفر.');
     }
 
     public function updateWaQueue(Request $request, WaQueueService $waQueue)

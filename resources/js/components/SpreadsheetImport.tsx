@@ -59,7 +59,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
             const response = await axios.post<{ message: string }>(endpoint, data, { headers: { Accept: 'application/json' } });
             setImportSuccess(response.data.message);
             reset();
-            router.reload({ preserveScroll: true });
+            router.reload();
         } catch (error) {
             const response = axios.isAxiosError(error) ? error.response : undefined;
             const errors = response?.data?.errors as Record<string, string[] | string> | undefined;

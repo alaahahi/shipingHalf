@@ -1,6 +1,6 @@
-import { Form } from '@inertiajs/react';
-import { MessageCircle, Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Form, router } from '@inertiajs/react';
+import { GitMerge, MessageCircle, Pencil, Plus, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import { Button, Card, Field, Input, Modal, money } from '../../components/UI';
 import { Pagination, Trader } from '../../types';
@@ -21,21 +21,39 @@ function TraderForm({ trader, onSuccess }: TraderFormProps) {
     </Form>;
 }
 
-export default function Traders({ traders }: { traders: Pagination<Trader> }) {
+export default function Traders({ traders, mergeTargets, filters }: { traders: Pagination<Trader>; mergeTargets: Pick<Trader, 'id' | 'name' | 'type'>[]; filters: { search?: string } }) {
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<Trader | null>(null);
+    const [merging, setMerging] = useState<Trader | null>(null);
+    const [search, setSearch] = useState(filters.search ?? '');
+
+    useEffect(() => { setSearch(filters.search ?? ''); }, [filters.search]);
+    useEffect(() => {
+        const currentSearch = filters.search ?? '';
+        if (search === currentSearch) return;
+        const timer = window.setTimeout(() => router.get('/traders', { search: search || undefined }, { only: ['traders', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true }), 300);
+        return () => window.clearTimeout(timer);
+    }, [search, filters.search]);
 
     return <AppLayout title="التجار" description={`${traders.total} تاجر`} action={<Button onClick={() => setAdding(true)}><span className="flex items-center gap-2"><Plus size={17} />إضافة تاجر</span></Button>}>
+        <Card className="mb-5 p-4"><div className="relative max-w-lg"><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث بالاسم أو الهاتف أو البريد..." className="pr-10"/><Search className="absolute right-3 top-3 text-slate-400" size={18}/></div></Card>
         <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[820px] text-sm">
             <thead className="bg-slate-50 text-slate-500 dark:bg-slate-900/60"><tr>{['النوع', 'الاسم', 'الهاتف', 'البريد', 'سيارات الزبون', 'سيارات الشركة المستلمة', 'الرصيد الافتتاحي', 'الإجراءات'].map(header => <th key={header} className="p-3 text-right">{header}</th>)}</tr></thead>
             <tbody>{traders.data.map(trader => <tr key={trader.id} className="border-t border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50">
                 <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-black ${trader.type === 'company' ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300'}`}>{trader.type === 'company' ? 'شركة مستلمة' : 'تاجر / زبون'}</span></td><td className="p-3 font-black">{trader.name}</td>
                 <td className="p-3" dir="ltr">{trader.phone ? <span className="inline-flex items-center gap-2 font-mono"><MessageCircle size={15} className="text-emerald-600" />{trader.phone}</span> : '—'}</td>
                 <td className="p-3" dir="ltr">{trader.email ?? '—'}</td><td className="p-3">{trader.vehicles_count}</td><td className="p-3">{trader.consignee_vehicles_count}</td><td className="p-3">{money(trader.opening_balance ?? 0)}</td>
-                <td className="p-3"><button type="button" onClick={() => setEditing(trader)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"><Pencil size={15} /> تعديل</button></td>
+                <td className="p-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setEditing(trader)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"><Pencil size={15} /> تعديل</button><button type="button" onClick={() => setMerging(trader)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-bold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950"><GitMerge size={15}/> دمج</button></div></td>
             </tr>)}</tbody>
         </table></div></Card>
         <Modal open={adding} onClose={() => setAdding(false)} title="إضافة تاجر"><TraderForm onSuccess={() => setAdding(false)} /></Modal>
         <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="تعديل التاجر">{editing && <TraderForm trader={editing} onSuccess={() => setEditing(null)} />}</Modal>
+        <Modal open={Boolean(merging)} onClose={() => setMerging(null)} title={`دمج التاجر ${merging?.name ?? ''}`}>
+            {merging && <Form action={`/traders/${merging.id}/merge`} method="post" onSuccess={() => setMerging(null)} className="space-y-4 p-5">{({ processing, errors }) => <>
+                <p className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">اختر السجل الذي سيبقى. ستُنقل إليه سيارات التاجر والشركة المستلمة وسجل الرسائل، ويُجمع الرصيد الافتتاحي. بعدها يُحذف السجل المكرر نهائيًا. يجب أن يكون السجلان من النوع نفسه.</p>
+                <Field label="السجل الذي سيبقى"><select name="target_id" required defaultValue="" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="" disabled>اختر التاجر الأساسي</option>{mergeTargets.filter(target => target.type === merging.type && target.id !== merging.id).map(target => <option key={target.id} value={target.id}>{target.name}</option>)}</select>{errors.target_id && <p className="mt-1 text-xs text-red-600">{errors.target_id}</p>}</Field>
+                <div className="flex justify-end border-t pt-4"><Button disabled={processing || !mergeTargets.some(target => target.type === merging.type && target.id !== merging.id)}>{processing ? 'جارٍ الدمج...' : 'دمج وحذف المكرر'}</Button></div>
+            </>}</Form>}
+        </Modal>
     </AppLayout>;
 }
