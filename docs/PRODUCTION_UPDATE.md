@@ -37,4 +37,6 @@ The application schedules a database and attachment backup every day at 02:00 an
 * * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+Google Sheets vehicle sync is checked daily at 03:00 and runs only after the configured interval in Settings has passed. It uses the same scheduler entry above.
+
 Copy backups to a separate server or cloud storage regularly. A backup stored only on the same server does not protect against disk or account failure.

@@ -5,7 +5,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './UI';
 
 type Preview = { token: string; type: string; name: string; headers: string[]; rows: string[][]; total: number; documents: number; duplicates?: number; comparison?: {new:number;changed:number;removed:number;unchanged:number;details:{kind:string;key:string;changes:{field:string;old:string;new:string}[]}[]} };
-export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachment = false, buttonLabel = 'استيراد Excel' }: { endpoint: string; title: string; columns: string; pdfAttachment?: boolean; buttonLabel?: string }) {
+export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachment = false, buttonLabel = 'استيراد Excel', googleSheet = false }: { endpoint: string; title: string; columns: string; pdfAttachment?: boolean; buttonLabel?: string; googleSheet?: boolean }) {
     const [preview, setPreview] = useState<Preview | null>(null);
     const [open, setOpen] = useState(false);
     const [previewProcessing, setPreviewProcessing] = useState(false);
@@ -16,6 +16,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
     const [pdfs, setPdfs] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const [sheetFileName, setSheetFileName] = useState('');
+    const [googleSource, setGoogleSource] = useState(false);
     const [sheetFile, setSheetFile] = useState<File | null>(null);
     const [fileKey, setFileKey] = useState(0);
     const pdfInput = useRef<HTMLInputElement>(null);
@@ -42,6 +43,23 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
             const errors = response?.data?.errors as Record<string, string[] | string> | undefined;
             const firstError = errors ? Object.values(errors).flatMap(value => Array.isArray(value) ? value : [value])[0] : undefined;
             setPreviewError(firstError ?? (response?.data?.message as string | undefined) ?? 'تعذرت معاينة الملف. حاول مرة أخرى.');
+        } finally {
+            setPreviewProcessing(false);
+        }
+    };
+    const submitGooglePreview = async () => {
+        setPreviewProcessing(true);
+        setPreviewError('');
+        try {
+            const response = await axios.post<{ preview: Preview }>(`${endpoint}/google-preview`, {}, { headers: { Accept: 'application/json' } });
+            setPreview(response.data.preview);
+            setSheetFile(null);
+            setPdfs([]);
+        } catch (error) {
+            const response = axios.isAxiosError(error) ? error.response : undefined;
+            const errors = response?.data?.errors as Record<string, string[] | string> | undefined;
+            const firstError = errors ? Object.values(errors).flatMap(value => Array.isArray(value) ? value : [value])[0] : undefined;
+            setPreviewError(firstError ?? (response?.data?.message as string | undefined) ?? 'تعذرت قراءة Google Sheet. تحقق من إعدادات الاتصال.');
         } finally {
             setPreviewProcessing(false);
         }
@@ -83,9 +101,10 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         if (pdfInput.current) pdfInput.current.files = transfer.files;
         setPdfs(remaining);
     };
-    const reset = () => { setOpen(false); setPreview(null); setPreviewError(''); setImportError(''); setPreviewProcessing(false); setPdfs([]); setSheetFile(null); setSheetFileName(''); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
+    const reset = () => { setOpen(false); setPreview(null); setPreviewError(''); setImportError(''); setPreviewProcessing(false); setPdfs([]); setSheetFile(null); setSheetFileName(''); setGoogleSource(false); setFileKey(value => value + 1); if (pdfInput.current) pdfInput.current.value = ''; };
     return <>
-        <Button type="button" onClick={() => setOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>{buttonLabel}</span></Button>
+        <Button type="button" onClick={() => { setGoogleSource(false); setOpen(true); }} className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>{buttonLabel}</span></Button>
+        {googleSheet && <Button type="button" onClick={() => { setGoogleSource(true); setPreview(null); setPreviewError(''); setOpen(true); }} className="bg-sky-700 hover:bg-sky-800"><span className="flex items-center gap-2"><FileSpreadsheet size={17}/>قراءة مباشرة من Google Drive</span></Button>}
         {importSuccess && <div role="status" className="basis-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">{importSuccess}</div>}
         <Modal open={open} onClose={reset} title={preview ? `معاينة استيراد ${preview.name}` : title} wide>
             {preview ? <div className="space-y-4 p-5">
@@ -94,7 +113,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
                 <div className="max-h-[55vh] overflow-auto rounded-xl border border-slate-200 dark:border-slate-700"><table className="min-w-full text-right text-xs"><thead className="sticky top-0 bg-slate-100 dark:bg-slate-800"><tr>{preview.headers.map((header, index) => <th key={`${header}:${index}`} className="whitespace-nowrap px-3 py-2 font-black">{fieldLabel(header) || `عمود ${index + 1}`}</th>)}</tr></thead><tbody>{preview.rows.map((row, rowIndex) => <tr key={rowIndex} className="border-t border-slate-200 dark:border-slate-700">{preview.headers.map((_, columnIndex) => <td key={columnIndex} className="max-w-64 whitespace-nowrap px-3 py-2">{row[columnIndex] || '—'}</td>)}</tr>)}</tbody></table></div>
                 {importError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">{importError}</div>}
                 <div className="flex justify-between gap-2 border-t pt-4"><Button type="button" onClick={reset} className="bg-slate-500 hover:bg-slate-600">إلغاء</Button><form onSubmit={submitImport}><input type="hidden" name="preview_token" value={preview.token}/><Button type="submit" disabled={importProcessing}>{importProcessing ? 'جارٍ الاستيراد...' : 'تأكيد الاستيراد'}</Button></form></div>
-            </div> : <form key={fileKey} onSubmit={submitPreview} encType="multipart/form-data" className="space-y-4 p-5">
+            </div> : googleSource ? <div className="space-y-4 p-5"><div className="rounded-xl bg-sky-50 p-4 text-sm leading-7 text-sky-950 dark:bg-sky-950/30 dark:text-sky-100"><b className="block">قراءة مباشرة من ورقة Google Sheets</b>سيقرأ النظام ورقة Discharge المحفوظة في الإعدادات ويجهز مقارنة التغييرات. لن تُحفظ بيانات السيارات قبل تأكيدك.</div>{previewError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">{previewError}</div>}<div className="flex justify-end border-t pt-4"><Button type="button" onClick={submitGooglePreview} disabled={previewProcessing}>{previewProcessing ? 'جارٍ قراءة Drive وتجهيز المعاينة...' : 'قراءة الشيت ومعاينة التغييرات'}</Button></div></div> : <form key={fileKey} onSubmit={submitPreview} encType="multipart/form-data" className="space-y-4 p-5">
                 <div className="rounded-xl bg-slate-50 p-4 text-sm leading-7 dark:bg-slate-800"><b className="block">أعمدة الملف:</b>{columns}<div className="mt-1 text-xs text-slate-500">يدعم XLSX وCSV حتى 10 MB. ستظهر معاينة للصفوف قبل حفظ أي بيانات.</div></div>
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center transition hover:border-indigo-500 dark:border-slate-700"><Upload className="mb-3 text-indigo-600"/><b>{sheetFileName || 'اختر ملف التفريغ'}</b><span className="mt-1 text-xs text-slate-500">XLSX أو CSV · حتى 10 MB</span><input name="file" type="file" accept=".xlsx,.csv" required onChange={event => { const file = event.target.files?.[0] ?? null; setSheetFile(file); setSheetFileName(file?.name ?? ''); }} className="sr-only"/></label>
                 {previewError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">{previewError}</div>}
@@ -111,6 +130,7 @@ export function VehicleSpreadsheetImport() {
         title="استيراد ملف تفريغ السيارات من Excel"
         buttonLabel="استيراد ملف التفريغ"
         columns="COMPANY NAME، VEHICLS، VIN، BL، KONTEYNER NO، Release، Crosser، Company Name، Destination، Unloading Date، Driver، Date of arrival in Erbil، موافقة التسليم / Approval"
+        googleSheet
     />;
 }
 

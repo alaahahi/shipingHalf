@@ -7,6 +7,7 @@ use App\Models\ContainerStatus;
 use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Services\SpreadsheetReader;
+use App\Services\GoogleSheetsService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,44 @@ use Inertia\Inertia;
 
 class SpreadsheetImportController extends Controller
 {
+    public function previewGoogleVehicles(Request $request, GoogleSheetsService $googleSheets, SpreadsheetReader $reader)
+    {
+        try {
+            $path = $googleSheets->writeCsv($googleSheets->readValues());
+            $file = new \Illuminate\Http\UploadedFile($path, 'Google Sheet - Discharge.csv', 'text/csv', null, true);
+            $request->files->set('file', $file);
+            $request->merge(['google_sheet_source' => true]);
+            return $this->preview($request, $reader, 'vehicles');
+        } catch (\RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage(), 'errors' => ['file' => [$exception->getMessage()]]], 422);
+        } finally {
+            if (isset($path) && is_file($path)) @unlink($path);
+        }
+    }
+
+    public function syncGoogleVehicles(GoogleSheetsService $googleSheets, SpreadsheetReader $reader): array
+    {
+        $path = $googleSheets->writeCsv($googleSheets->readValues());
+        try {
+            $request = new Request;
+            $request->setMethod('POST');
+            $request->headers->set('Accept', 'application/json');
+            $request->files->set('file', new \Illuminate\Http\UploadedFile($path, 'Google Sheet - Discharge.csv', 'text/csv', null, true));
+            $request->merge(['google_sheet_source' => true]);
+            $session = app('session')->driver();
+            $session->start();
+            $request->setLaravelSession($session);
+            $response = $this->vehicles($request, $reader);
+            $session->save();
+            $result = json_decode($response->getContent(), true) ?: [];
+            if ($response->getStatusCode() >= 400) throw new \RuntimeException($result['message'] ?? 'فشل استيراد بيانات Google Sheet.');
+
+            return $result;
+        } finally {
+            if (is_file($path)) @unlink($path);
+        }
+    }
+
     public function previewContainers(Request $request, SpreadsheetReader $reader)
     {
         return $this->preview($request, $reader, 'containers');
@@ -30,7 +69,7 @@ class SpreadsheetImportController extends Controller
     private function preview(Request $request, SpreadsheetReader $reader, string $type)
     {
         $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,csv', 'max:10240'],
+            'file' => $request->boolean('google_sheet_source') ? ['required', 'file', 'max:10240'] : ['required', 'file', 'mimes:xlsx,csv', 'max:10240'],
             'documents' => ['nullable', 'array', 'max:20'],
             'documents.*' => ['file', 'mimes:pdf', 'max:20480'],
         ]);
@@ -306,6 +345,7 @@ class SpreadsheetImportController extends Controller
         $updated = 0;
         $skipped = 0;
         $seenVins = [];
+        $isGoogleSheet = str_starts_with($file->getClientOriginalName(), 'Google Sheet -');
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
             $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''));
@@ -343,7 +383,7 @@ class SpreadsheetImportController extends Controller
             $approvalValue = $this->normalize((string) $this->value($data, ['موافقة التسليم', 'موافقة', 'approval', 'deliveryapproval', 'deliveryapproved', 'deliveryapprovalstatus']));
             $deliveryApproved = $approvalValue !== '' && ! in_array($approvalValue, ['no', 'لا', 'false', '0', 'غيرموافق', 'مرفوض', 'notapproved'], true);
             $vehicleData = [
-                'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id, 'source' => 'استيراد من Excel النجوم',
+                'stock_no' => $stock, 'vin' => $vin, 'trader_id' => $trader->id, 'source' => $isGoogleSheet ? 'Google Sheets - Discharge' : 'استيراد من Excel النجوم',
                 'container_id' => $container && $container->vehicles()->count() < 4 ? $container->id : null,
                 'lot_no' => $this->value($data, ['رقماللوت', 'lotnumber', 'lotno']),
                 'make' => $this->value($data, ['الماركة', 'make', 'brand']) ?: $descriptionMake ?: 'غير محدد',
@@ -364,7 +404,7 @@ class SpreadsheetImportController extends Controller
                 'unloaded_at' => $this->date($this->value($data, ['تاريخ التنزيل', 'تاريخالتنزيل', 'unloadingdate', 'unloadedat'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
                 'delivery_approved_at' => $deliveryApproved ? now()->toDateString() : null,
-                'delivery_approval_note' => $deliveryApproved ? 'موافقة من Excel النجوم' : null,
+                'delivery_approval_note' => $deliveryApproved ? ($isGoogleSheet ? 'موافقة من Google Sheets - Discharge' : 'موافقة من Excel النجوم') : null,
             ];
             $consignee = $vehicleData['consignee_name'];
             if ($consignee) {
@@ -406,7 +446,7 @@ class SpreadsheetImportController extends Controller
         // depend on a session or local temporary file being shared across servers.
         if ($request->hasFile('file')) {
             $validated = $request->validate([
-                'file' => ['required', 'file', 'mimes:xlsx,csv', 'max:10240'],
+                'file' => $request->boolean('google_sheet_source') ? ['required', 'file', 'max:10240'] : ['required', 'file', 'mimes:xlsx,csv', 'max:10240'],
                 'documents' => ['nullable', 'array', 'max:20'],
                 'documents.*' => ['file', 'mimes:pdf', 'max:20480'],
             ]);
@@ -471,7 +511,13 @@ class SpreadsheetImportController extends Controller
         $first = $rows[0] ?? [];
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
         if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمvin', 'رقمالvin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname')))) {
-            return $this->table($rows);
+            [$headers, $dataRows] = $this->table($rows);
+            $dataRows = array_values(array_filter(
+                $dataRows,
+                fn ($row) => ! (mb_strtoupper(trim((string) ($row[2] ?? ''))) === 'VEHICLS'
+                    && mb_strtoupper(trim((string) ($row[3] ?? ''))) === 'VIN'),
+            ));
+            return [$headers, $dataRows];
         }
 
         return [['vehicledescription', 'vin', 'year', 'stocknumber', 'containernumber', 'trader'], $rows];

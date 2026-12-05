@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\VehicleMessageTemplateService;
 use App\Services\WaQueueService;
 use App\Services\ImageKitService;
+use App\Services\GoogleSheetsService;
 use App\Models\VehicleLocation;
 use App\Models\ContainerStatus;
 use Illuminate\Http\Request;
@@ -13,10 +14,11 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
+use Illuminate\Validation\ValidationException;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request, VehicleMessageTemplateService $messageTemplates, WaQueueService $waQueue, ImageKitService $imageKit)
+    public function index(Request $request, VehicleMessageTemplateService $messageTemplates, WaQueueService $waQueue, ImageKitService $imageKit, GoogleSheetsService $googleSheets)
     {
         Artisan::call('migrate:status', ['--no-ansi' => true]);
 
@@ -30,6 +32,7 @@ class SettingsController extends Controller
             ],
             'waQueueSettings' => $waQueue->settings(),
             'imageKitSettings' => $imageKit->publicSettings(),
+            'googleSheetsSettings' => $googleSheets->publicSettings(),
             'vehicleLocations' => Schema::hasTable('vehicle_locations')
                 ? VehicleLocation::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
@@ -37,6 +40,44 @@ class SettingsController extends Controller
                 ? ContainerStatus::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
         ]);
+    }
+
+    public function updateGoogleSheets(Request $request, GoogleSheetsService $googleSheets)
+    {
+        $credentialJson = $request->input('service_account_json');
+        // Never flash the private service-account JSON back into the session on validation errors.
+        $request->merge(['service_account_json' => null]);
+        $data = $request->validate([
+            'url' => ['required', 'url', 'starts_with:https://docs.google.com/spreadsheets/d/', 'max:500'],
+            'tab' => ['required', 'string', 'max:100'],
+            'interval_days' => ['required', 'integer', 'between:1,30'],
+            'enabled' => ['nullable', 'boolean'],
+        ]);
+        $hasSavedCredentials = $googleSheets->publicSettings()['has_service_account'];
+        if (filled($credentialJson)) {
+            if (! is_string($credentialJson) || strlen($credentialJson) > 30000) {
+                throw ValidationException::withMessages(['service_account_json' => 'ملف JSON كبير جداً أو بصيغة غير نصية.']);
+            }
+            $credentials = json_decode($credentialJson, true);
+            if (! is_array($credentials) || ! filled($credentials['client_email'] ?? null) || ! filled($credentials['private_key'] ?? null)) {
+                throw ValidationException::withMessages(['service_account_json' => 'ملف JSON غير صالح أو ينقصه client_email/private_key.']);
+            }
+            $data['service_account_json'] = $credentialJson;
+        } elseif (! $hasSavedCredentials) {
+            throw ValidationException::withMessages(['service_account_json' => 'ألصق ملف JSON لحساب الخدمة أول مرة.']);
+        }
+        $data['enabled'] = $request->boolean('enabled');
+        $googleSheets->save($data);
+
+        return back()->with('success', 'تم حفظ إعدادات Google Sheets والمزامنة.');
+    }
+
+    public function syncGoogleSheets()
+    {
+        $exitCode = Artisan::call('google-sheets:sync-vehicles', ['--force' => true]);
+        if ($exitCode !== 0) return back()->withErrors(['google_sheets' => trim(Artisan::output()) ?: 'فشلت مزامنة Google Sheets.']);
+
+        return back()->with('success', trim(Artisan::output()) ?: 'اكتملت مزامنة Google Sheets.');
     }
 
     public function updateImageKit(Request $request, ImageKitService $imageKit)

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('system:backup --keep=30')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('google-sheets:sync-vehicles')->dailyAt('03:00')->withoutOverlapping();

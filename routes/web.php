@@ -39,6 +39,7 @@ Route::post('/vehicles/{vehicle}/transport-receipts', [TransportReceiptControlle
 Route::get('/transport-receipts/{transportReceipt}', [TransportReceiptController::class, 'show'])->name('transport-receipts.show');
 Route::post('/vehicles/import', [SpreadsheetImportController::class, 'vehicles'])->name('vehicles.import');
 Route::post('/vehicles/import/preview', [SpreadsheetImportController::class, 'previewVehicles'])->name('vehicles.import.preview');
+Route::post('/vehicles/import/google-preview', [SpreadsheetImportController::class, 'previewGoogleVehicles'])->name('vehicles.import.google-preview');
 Route::get('/api/vehicles/vin/{vin}', VehicleVinController::class)->name('api.vehicles.vin');
 Route::post('/api/documents/scan', DocumentScanController::class)->name('api.documents.scan');
 Route::post('/api/documents/import', [DocumentScanController::class, 'store'])->name('api.documents.import');
@@ -77,6 +78,8 @@ Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
 Route::put('/settings/imagekit', [SettingsController::class, 'updateImageKit'])->name('settings.imagekit');
+Route::put('/settings/google-sheets', [SettingsController::class, 'updateGoogleSheets'])->name('settings.google-sheets');
+Route::post('/settings/google-sheets/sync', [SettingsController::class, 'syncGoogleSheets'])->name('settings.google-sheets.sync');
 Route::post('/settings/migrations', [SettingsController::class, 'runMigrations'])->name('settings.migrations');
 Route::post('/settings/error-log/clear', [SettingsController::class, 'clearErrorLog'])->name('settings.error-log.clear');
 Route::post('/settings/vehicle-locations', [VehicleLocationController::class, 'store'])->name('settings.vehicle-locations.store');
