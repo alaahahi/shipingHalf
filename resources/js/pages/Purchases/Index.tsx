@@ -1,6 +1,6 @@
 import { Form, InfiniteScroll, Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock3, Eye, EyeOff, FileImage, Info, LoaderCircle, MessageCircle, PackageOpen, Paperclip, Pencil, Plus, Receipt, RotateCcw, Search, Send, Trash2 } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import { VehicleSpreadsheetImport } from '../../components/SpreadsheetImport';
 import { Button, Card, Field, formatDate, Input, Modal, money, Select } from '../../components/UI';
@@ -126,17 +126,20 @@ export default function Purchases({ purchases, traders, companies, filters, dele
     const [receiptVehicle, setReceiptVehicle] = useState<Vehicle | null>(null);
     const [showImportFields, setShowImportFields] = useState(false);
     const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
+    const searchCancel = useRef<(() => void) | null>(null);
+    const searchVersion = useRef(0);
     const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
     const [sendType, setSendType] = useState<'registration' | 'erbil_arrival'>('registration');
     const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb' | 'all'>('ar');
-    useEffect(() => { setSearchQuery(filters.search ?? ''); }, [filters.search]);
     useEffect(() => {
         const currentSearch = filters.search ?? '';
         if (searchQuery === currentSearch) return;
+        const version = ++searchVersion.current;
         const timer = window.setTimeout(() => {
-            router.get('/purchases', { ...filters, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { only: ['purchases', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
-        }, 350);
-        return () => window.clearTimeout(timer);
+            searchCancel.current?.();
+            router.get('/purchases', { ...filters, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { only: ['purchases', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
+        }, 500);
+        return () => { window.clearTimeout(timer); searchCancel.current?.(); };
     }, [searchQuery, filters.search, filters.deleted, filters.location, filters.source, filters.approval, filters.consignee]);
     const applyFilters = (next: Record<string, string | undefined>) => router.get('/purchases', { ...filters, ...next, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { only: ['purchases', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
     const editApproval = (vehicle: Vehicle) => {

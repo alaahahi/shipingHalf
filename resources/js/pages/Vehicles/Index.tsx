@@ -1,6 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardCheck, LoaderCircle, Plus, Search } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import { VehicleSpreadsheetImport } from '../../components/SpreadsheetImport';
 import VehicleOwnerButton from '../../components/VehicleOwnerButton';
@@ -25,6 +25,8 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
     const [columnsOpen, setColumnsOpen] = useState(false);
     const [approvalVehicle, setApprovalVehicle] = useState<Vehicle | null>(null);
     const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
+    const searchCancel = useRef<(() => void) | null>(null);
+    const searchVersion = useRef(0);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [bulkLocation, setBulkLocation] = useState('');
     const [visibleColumns, setVisibleColumns] = useState<VehicleColumn[]>(() => {
@@ -37,15 +39,15 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
     const form = useForm({ stock_no: '', vin: '', trader_id: '', make: '', model: '', year: '', color: '', source: 'إدخال يدوي', purchase_price: '0' });
     const approvalForm = useForm({ delivery_approved_at: '', delivery_approval_note: '' });
 
-    useEffect(() => { setSearchQuery(filters.search ?? ''); }, [filters.search]);
-
     useEffect(() => {
         const currentSearch = filters.search ?? '';
         if (searchQuery === currentSearch) return;
+        const version = ++searchVersion.current;
         const timer = window.setTimeout(() => {
-            router.get('/vehicles', { ...filters, search: searchQuery || undefined }, { only: ['vehicles', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
-        }, 350);
-        return () => window.clearTimeout(timer);
+            searchCancel.current?.();
+            router.get('/vehicles', { ...filters, search: searchQuery || undefined }, { only: ['vehicles', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
+        }, 500);
+        return () => { window.clearTimeout(timer); searchCancel.current?.(); };
     }, [searchQuery, filters.search, filters.location, filters.source, filters.approval, filters.status]);
 
     const applyFilters = (next: Record<string, string | undefined>) => router.get('/vehicles', { ...filters, ...next, search: searchQuery || undefined }, { only: ['vehicles', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
