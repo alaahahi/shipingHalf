@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SettingsController extends Controller
 {
@@ -74,10 +75,19 @@ class SettingsController extends Controller
 
     public function syncGoogleSheets()
     {
-        $exitCode = Artisan::call('google-sheets:sync-vehicles', ['--force' => true]);
-        if ($exitCode !== 0) return back()->withErrors(['google_sheets' => trim(Artisan::output()) ?: 'فشلت مزامنة Google Sheets.']);
+        try {
+            $exitCode = Artisan::call('google-sheets:sync-vehicles', ['--force' => true]);
+            $output = trim(Artisan::output());
+            if ($exitCode !== 0) {
+                return back()->withErrors(['google_sheets' => $output ?: 'فشلت مزامنة Google Sheets. راجع سجل الأخطاء لمعرفة السبب.']);
+            }
 
-        return back()->with('success', trim(Artisan::output()) ?: 'اكتملت مزامنة Google Sheets.');
+            return back()->with('success', $output ?: 'اكتملت مزامنة Google Sheets.');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(['google_sheets' => 'تعذر تشغيل مزامنة Google Sheets. راجع سجل الأخطاء لمعرفة السبب.']);
+        }
     }
 
     public function updateImageKit(Request $request, ImageKitService $imageKit)
