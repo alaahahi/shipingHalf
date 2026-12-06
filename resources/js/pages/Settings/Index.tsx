@@ -1,6 +1,8 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { DatabaseBackup, FileWarning, ImageUp, MessageCircle, Play, Trash2, Upload, Cloud, FileSpreadsheet, RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
+import GoogleSheetSyncReportModal, { GoogleSheetSyncReport } from '../../components/GoogleSheetSyncReportModal';
 import { Button, Card } from '../../components/UI';
 import { ContainerStatus, VehicleLocation } from '../../types';
 
@@ -12,7 +14,7 @@ type Props = {
     vehicleMessageTemplates: { registration: MessageTemplates; erbil_arrival: MessageTemplates };
     waQueueSettings: { enabled: boolean; base_url?: string | null; sender_id?: string | number | null };
     imageKitSettings: { public_key?: string | null; url_endpoint?: string | null; configured: boolean; has_private_key: boolean };
-    googleSheetsSettings: { url?:string|null; tab:string; service_account_email?:string|null; has_service_account:boolean; configured:boolean; enabled:boolean; interval_days:number; last_sync_at?:string|null; last_sync_message?:string|null };
+    googleSheetsSettings: { url?:string|null; tab:string; service_account_email?:string|null; has_service_account:boolean; configured:boolean; enabled:boolean; interval_days:number; last_sync_at?:string|null; last_sync_message?:string|null; pending_sync_report?:GoogleSheetSyncReport|null };
     vehicleLocations: VehicleLocation[];
     containerStatuses: ContainerStatus[];
 };
@@ -35,6 +37,12 @@ function MessageTemplateEditor({ title, description, endpoint, templates }: { ti
 }
 
 export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMessageTemplates, waQueueSettings, imageKitSettings, googleSheetsSettings, vehicleLocations, containerStatuses }: Props) {
+    const { props: pageProps } = usePage<{ flash?: { google_sheet_sync_report?: GoogleSheetSyncReport | null } }>();
+    const [syncReport, setSyncReport] = useState<GoogleSheetSyncReport | null>(null);
+    useEffect(() => {
+        const report = pageProps.flash?.google_sheet_sync_report ?? googleSheetsSettings.pending_sync_report ?? null;
+        if (report) setSyncReport(report);
+    }, [pageProps.flash?.google_sheet_sync_report, googleSheetsSettings.pending_sync_report]);
     const runMigrations = () => {
         if (confirm('سيتم إنشاء Backup أولاً ثم تشغيل migrations. هل تريد المتابعة؟')) router.post('/settings/migrations');
     };
@@ -55,5 +63,6 @@ export default function Settings({ migrationStatus, errorLog, logoUrl, vehicleMe
         <MessageTemplateEditor title="رسالة تسجيل السيارة قبل الحدود" description="تُرسل للتاجر قبل إرسال السيارة إلى المنفذ الحدودي، وتُضاف معلومات السيارة تلقائياً." endpoint="/settings/vehicle-message-templates" templates={vehicleMessageTemplates.registration}/>
         <MessageTemplateEditor title="رسالة وصول السيارة إلى أربيل" description="تُرسل للتاجر عند وصول السيارة إلى أربيل، وتستخدم معلومات السيارة نفسها مع محتوى مستقل." endpoint="/settings/erbil-arrival-message-templates" templates={vehicleMessageTemplates.erbil_arrival}/>
         <Card className="mt-5 overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b p-5 dark:border-slate-700"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-red-100 text-red-700"><FileWarning size={20}/></div><div><h2 className="font-black">سجل أخطاء Laravel</h2><p className="text-xs text-slate-500">آخر 250 سطراً من laravel.log</p></div></div><Button type="button" onClick={clearErrorLog} className="bg-red-600 hover:bg-red-700"><span className="flex items-center gap-2"><Trash2 size={16}/>تفريغ السجل</span></Button></div><pre className="max-h-[520px] overflow-auto bg-slate-950 p-5 text-left text-xs leading-6 text-slate-200" dir="ltr">{errorLog}</pre></Card>
+        <GoogleSheetSyncReportModal report={syncReport} onClose={() => setSyncReport(null)}/>
     </AppLayout>;
 }

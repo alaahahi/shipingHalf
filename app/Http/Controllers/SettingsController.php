@@ -22,6 +22,14 @@ class SettingsController extends Controller
     public function index(Request $request, VehicleMessageTemplateService $messageTemplates, WaQueueService $waQueue, ImageKitService $imageKit, GoogleSheetsService $googleSheets)
     {
         Artisan::call('migrate:status', ['--no-ansi' => true]);
+        $googleSheetsSettings = $googleSheets->publicSettings();
+        $pendingSyncReport = $googleSheetsSettings['last_sync_report'] ?? null;
+        if ($pendingSyncReport && $request->session()->get('google_sheet_seen_report_id') === ($pendingSyncReport['id'] ?? null)) {
+            $pendingSyncReport = null;
+        } elseif ($pendingSyncReport) {
+            $request->session()->put('google_sheet_seen_report_id', $pendingSyncReport['id'] ?? null);
+        }
+        $googleSheetsSettings['pending_sync_report'] = $pendingSyncReport;
 
         return Inertia::render('Settings/Index', [
             'migrationStatus' => Artisan::output(),
@@ -33,7 +41,7 @@ class SettingsController extends Controller
             ],
             'waQueueSettings' => $waQueue->settings(),
             'imageKitSettings' => $imageKit->publicSettings(),
-            'googleSheetsSettings' => $googleSheets->publicSettings(),
+            'googleSheetsSettings' => $googleSheetsSettings,
             'vehicleLocations' => Schema::hasTable('vehicle_locations')
                 ? VehicleLocation::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
@@ -73,7 +81,7 @@ class SettingsController extends Controller
         return back()->with('success', 'تم حفظ إعدادات Google Sheets والمزامنة.');
     }
 
-    public function syncGoogleSheets()
+    public function syncGoogleSheets(GoogleSheetsService $googleSheets)
     {
         try {
             $exitCode = Artisan::call('google-sheets:sync-vehicles', ['--force' => true]);
@@ -82,7 +90,8 @@ class SettingsController extends Controller
                 return back()->withErrors(['google_sheets' => $output ?: 'فشلت مزامنة Google Sheets. راجع سجل الأخطاء لمعرفة السبب.']);
             }
 
-            return back()->with('success', $output ?: 'اكتملت مزامنة Google Sheets.');
+            return back()->with('success', $output ?: 'اكتملت مزامنة Google Sheets.')
+                ->with('google_sheet_sync_report', $googleSheets->publicSettings()['last_sync_report'] ?? null);
         } catch (Throwable $exception) {
             report($exception);
 

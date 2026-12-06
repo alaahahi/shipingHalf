@@ -24,7 +24,7 @@ class SyncGoogleSheetVehicles extends Command
         try {
             $result = $importer->syncGoogleVehicles($googleSheets, $reader);
             $message = $result['message'] ?? 'تمت المزامنة.';
-            $googleSheets->recordSync($message, true);
+            $googleSheets->recordSync($message, true, $result['report'] ?? null);
             $this->info($message);
             return self::SUCCESS;
         } catch (Throwable $exception) {

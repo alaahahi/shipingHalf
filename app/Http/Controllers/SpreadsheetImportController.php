@@ -344,31 +344,38 @@ class SpreadsheetImportController extends Controller
         $imported = 0;
         $updated = 0;
         $skipped = 0;
+        $unchanged = 0;
+        $syncChanges = [];
+        $syncSkipped = [];
         $seenVins = [];
         $isGoogleSheet = str_starts_with($file->getClientOriginalName(), 'Google Sheet -');
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
+            $description = $this->value($data, ['وصف السيارة', 'وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
             $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''));
             $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']));
             if (strlen($vin) < 11) {
                 $skipped++;
+                if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => 'رقم VIN فارغ أو غير صالح.'];
 
                 continue;
             }
-            if (isset($seenVins[$vin])) { $skipped++; continue; }
+            if (isset($seenVins[$vin])) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => 'رقم VIN مكرر داخل الشيت.']; continue; }
             $seenVins[$vin] = true;
-            $existingVehicle = Vehicle::withTrashed()->where('vin', $vin)->first();
+            $existingVehicle = Vehicle::withTrashed()->with(['trader', 'container', 'consigneeTrader'])->where('vin', $vin)->first();
             $stock ??= $existingVehicle?->stock_no ?? (in_array('vehicls', $headers, true) ? 'VIN-'.$vin : null);
-            if (! $stock) { $skipped++; continue; }
+            if (! $stock) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => null, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => 'رقم المخزون غير موجود.']; continue; }
             $stockConflict = Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists();
-            if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; continue; }
+            if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => $existingVehicle?->trashed() ? 'السيارة محذوفة من النظام.' : 'رقم المخزون مستخدم لسيارة أخرى.']; continue; }
             $traderName = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
             $trader = $traderName ? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]) : $unknown;
+            $relatedChanges = [];
             $traderPhone = $this->value($data, ['هاتفالتاجر', 'رقمالهاتف', 'traderphone', 'phone']);
             if ($traderPhone && ! $trader->phone) {
+                $previousPhone = $trader->phone;
                 $trader->update(['phone' => $traderPhone]);
+                if ($isGoogleSheet) $relatedChanges[] = ['field' => 'trader_phone', 'label' => 'هاتف الشركة المصدرة', 'old' => $previousPhone, 'new' => $trader->phone];
             }
-            $description = $this->value($data, ['وصف السيارة', 'وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
             [$descriptionMake, $descriptionModel] = $this->vehicleName($description);
             $purchasePrice = $this->value($data, ['سعرالشراء', 'purchaseprice', 'price']);
             $containerNumber = $this->identifier($this->value($data, ['رقم الحاوية', 'رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteynerno']));
@@ -403,8 +410,8 @@ class SpreadsheetImportController extends Controller
                 'consignee_name' => $this->value($data, ['الشركة المستلمة', 'companyname2', 'consignee', 'المستلم']),
                 'unloaded_at' => $this->date($this->value($data, ['تاريخ التنزيل', 'تاريخالتنزيل', 'unloadingdate', 'unloadedat'])),
                 'internal_driver_name' => $this->value($data, ['driver', 'اسم السائق', 'السائق']),
-                'delivery_approved_at' => $deliveryApproved ? now()->toDateString() : null,
-                'delivery_approval_note' => $deliveryApproved ? ($isGoogleSheet ? 'موافقة من Google Sheets - Discharge' : 'موافقة من Excel النجوم') : null,
+                'delivery_approved_at' => $deliveryApproved ? ($existingVehicle?->delivery_approved_at?->toDateString() ?? now()->toDateString()) : null,
+                'delivery_approval_note' => $deliveryApproved ? ($existingVehicle?->delivery_approval_note ?: ($isGoogleSheet ? 'موافقة من Google Sheets - Discharge' : 'موافقة من Excel النجوم')) : null,
             ];
             $consignee = $vehicleData['consignee_name'];
             if ($consignee) {
@@ -416,28 +423,90 @@ class SpreadsheetImportController extends Controller
                 $phone = $phone ? preg_replace('/[^0-9+]/', '', $phone) : null;
                 if ($consignee !== '') {
                     $consigneeTrader = Trader::firstOrCreate(['name' => $consignee], ['opening_balance' => 0, 'phone' => $phone, 'type' => 'company']);
+                    $previousConsigneePhone = $consigneeTrader->phone;
                     $traderUpdates = [];
                     if ($consigneeTrader->type !== 'company') $traderUpdates['type'] = 'company';
                     if ($phone && $consigneeTrader->phone !== $phone) $traderUpdates['phone'] = $phone;
                     if ($traderUpdates) $consigneeTrader->update($traderUpdates);
+                    if ($isGoogleSheet && $previousConsigneePhone !== $consigneeTrader->phone) $relatedChanges[] = ['field' => 'consignee_phone', 'label' => 'هاتف الشركة المستلمة', 'old' => $previousConsigneePhone, 'new' => $consigneeTrader->phone];
                     $vehicleData['consignee_trader_id'] = $consigneeTrader->id;
                     $vehicleData['consignee_name'] = $consignee;
+                } else {
+                    $consigneeTrader = null;
+                }
+            } else {
+                $consigneeTrader = null;
+            }
+            $persistedData = collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all();
+            if ($isGoogleSheet) {
+                $fieldChanges = $relatedChanges;
+                foreach ($persistedData as $field => $newValue) {
+                    $oldValue = $existingVehicle?->getAttribute($field);
+                    $oldDisplay = $this->syncDisplayValue($field, $oldValue, $existingVehicle, null, null, null);
+                    $newDisplay = $this->syncDisplayValue($field, $newValue, $existingVehicle, $trader, $container, $consigneeTrader);
+                    if ($existingVehicle && $oldDisplay === $newDisplay) continue;
+                    $fieldChanges[] = [
+                        'field' => $field,
+                        'label' => $this->syncFieldLabel($field),
+                        'old' => $oldDisplay,
+                        'new' => $newDisplay,
+                    ];
                 }
             }
             if ($existingVehicle) {
-                $existingVehicle->update(collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all());
+                $existingVehicle->update($persistedData);
                 $updated++;
+                if ($isGoogleSheet) {
+                    if ($fieldChanges) $syncChanges[] = ['kind' => 'updated', 'stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: trim($existingVehicle->make.' '.$existingVehicle->model), 'changes' => $fieldChanges];
+                    else $unchanged++;
+                }
             } else {
-                Vehicle::create(collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all());
+                Vehicle::create($persistedData);
                 $imported++;
+                if ($isGoogleSheet) $syncChanges[] = ['kind' => 'added', 'stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: trim(($vehicleData['make'] ?? '').' '.($vehicleData['model'] ?? '')), 'changes' => $fieldChanges];
             }
         }
 
         $this->saveSnapshot($request, $reader, 'vehicles');
         $message = "تم استيراد {$imported} سيارة جديدة، وتحديث {$updated} سيارة، وتجاوز {$skipped} صف غير صالح أو مكرر.";
-        if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped]);
+        $syncReport = $isGoogleSheet ? [
+            'id' => now()->format('YmdHis.u'),
+            'synced_at' => now()->toDateTimeString(),
+            'summary' => ['added' => $imported, 'updated' => count(array_filter($syncChanges, fn ($item) => $item['kind'] === 'updated')), 'unchanged' => $unchanged, 'skipped' => $skipped],
+            'changes' => $syncChanges,
+            'skipped_rows' => $syncSkipped,
+        ] : null;
+        if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped, 'report' => $syncReport]);
 
         return back()->with('success', $message);
+    }
+
+    private function syncDisplayValue(string $field, mixed $value, ?Vehicle $existingVehicle, ?Trader $trader, ?Container $container, ?Trader $consigneeTrader): ?string
+    {
+        if ($value === null || $value === '') return null;
+        if ($value instanceof \DateTimeInterface) return $value->format('Y-m-d');
+
+        return match ($field) {
+            'trader_id' => $trader?->name ?? $existingVehicle?->trader?->name ?? (string) $value,
+            'container_id' => $container?->container_no ?? $existingVehicle?->container?->container_no ?? (string) $value,
+            'consignee_trader_id' => $consigneeTrader?->name ?? $existingVehicle?->consigneeTrader?->name ?? (string) $value,
+            'release_status' => match ((string) $value) { 'released' => 'مفرج عنها', 'not_released' => 'غير مفرج عنها', default => (string) $value },
+            default => trim((string) $value),
+        };
+    }
+
+    private function syncFieldLabel(string $field): string
+    {
+        return [
+            'stock_no' => 'رقم المخزون', 'vin' => 'رقم VIN', 'trader_id' => 'الشركة المصدرة', 'source' => 'مصدر البيانات',
+            'container_id' => 'رقم الحاوية', 'lot_no' => 'رقم اللوت', 'make' => 'الماركة', 'model' => 'الموديل', 'year' => 'السنة',
+            'color' => 'اللون', 'purchase_price' => 'سعر الشراء', 'purchased_at' => 'تاريخ الشراء', 'entry_date' => 'تاريخ الإدخال',
+            'container_opened_date' => 'تاريخ فتح الحاوية', 'border_arrival_date' => 'تاريخ الوصول إلى المعبر', 'arrival_date' => 'تاريخ الوصول إلى أربيل',
+            'bill_of_lading' => 'رقم BL', 'release_status' => 'الإفراج', 'crossing_point' => 'المعبر', 'destination' => 'الوجهة',
+            'consignee_name' => 'الشركة المستلمة', 'consignee_trader_id' => 'حساب الشركة المستلمة', 'unloaded_at' => 'تاريخ التنزيل',
+            'internal_driver_name' => 'السائق', 'delivery_approved_at' => 'تاريخ موافقة التسليم', 'delivery_approval_note' => 'ملاحظة الموافقة',
+            'trader_phone' => 'هاتف الشركة المصدرة', 'consignee_phone' => 'هاتف الشركة المستلمة',
+        ][$field] ?? $field;
     }
 
     private function confirmedImport(Request $request, SpreadsheetReader $reader, string $type): array

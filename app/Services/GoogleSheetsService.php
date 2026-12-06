@@ -42,6 +42,7 @@ class GoogleSheetsService
             'interval_days' => max(1, (int) $this->setting('google_sheet_interval_days', '3')),
             'last_sync_at' => $this->setting('google_sheet_last_sync_at'),
             'last_sync_message' => $this->setting('google_sheet_last_sync_message'),
+            'last_sync_report' => json_decode($this->setting('google_sheet_last_sync_report', '') ?? '', true) ?: null,
         ];
     }
 
@@ -98,10 +99,13 @@ class GoogleSheetsService
         return $path;
     }
 
-    public function recordSync(string $message, bool $success): void
+    public function recordSync(string $message, bool $success, ?array $report = null): void
     {
         AppSetting::query()->updateOrCreate(['key' => 'google_sheet_last_sync_message'], ['value' => ($success ? 'نجاح: ' : 'فشل: ').$message]);
-        if ($success) AppSetting::query()->updateOrCreate(['key' => 'google_sheet_last_sync_at'], ['value' => now()->toDateTimeString()]);
+        if ($success) {
+            AppSetting::query()->updateOrCreate(['key' => 'google_sheet_last_sync_at'], ['value' => now()->toDateTimeString()]);
+            if ($report) AppSetting::query()->updateOrCreate(['key' => 'google_sheet_last_sync_report'], ['value' => json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+        }
     }
 
     public function syncIsDue(): bool

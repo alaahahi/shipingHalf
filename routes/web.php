@@ -5,6 +5,7 @@ use App\Http\Controllers\ContainerStatusController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RoadShipmentController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpreadsheetImportController;
 use App\Http\Controllers\TraderController;
@@ -52,6 +53,9 @@ Route::post('/traders', [TraderController::class, 'store'])->name('traders.store
 Route::put('/traders/{trader}', [TraderController::class, 'update'])->name('traders.update');
 Route::post('/traders/{trader}/merge', [TraderController::class, 'merge'])->name('traders.merge');
 Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+Route::put('/vehicles/{vehicle}/sale', [SaleController::class, 'sell'])->name('vehicles.sale.update');
+Route::post('/vehicles/{vehicle}/sale-payments', [SaleController::class, 'addPayment'])->name('vehicles.sale-payments.store');
 Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
 Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
@@ -91,6 +95,6 @@ Route::post('/settings/wa-queue/test', [SettingsController::class, 'testWaQueue'
 Route::put('/settings/vehicle-message-templates', [SettingsController::class, 'updateVehicleMessageTemplates'])->name('settings.vehicle-message-templates');
 Route::put('/settings/erbil-arrival-message-templates', [SettingsController::class, 'updateErbilArrivalTemplates'])->name('settings.erbil-arrival-message-templates');
 
-foreach (['sales', 'expenses', 'accounting', 'ledger', 'reports'] as $page) {
+foreach (['expenses', 'accounting', 'ledger', 'reports'] as $page) {
     Route::get('/'.$page, fn () => inertia('Placeholder', ['section' => $page]))->name($page.'.index');
 }

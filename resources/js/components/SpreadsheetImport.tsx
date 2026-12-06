@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { FileSpreadsheet, FileText, Upload, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './UI';
+import GoogleSheetSyncReportModal, { GoogleSheetSyncReport } from './GoogleSheetSyncReportModal';
 
 type Preview = { token: string; type: string; name: string; headers: string[]; rows: string[][]; total: number; documents: number; duplicates?: number; comparison?: {new:number;changed:number;removed:number;unchanged:number;details:{kind:string;key:string;changes:{field:string;old:string;new:string}[]}[]} };
 export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachment = false, buttonLabel = 'استيراد Excel', googleSheet = false }: { endpoint: string; title: string; columns: string; pdfAttachment?: boolean; buttonLabel?: string; googleSheet?: boolean }) {
@@ -13,6 +14,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
     const [importProcessing, setImportProcessing] = useState(false);
     const [importError, setImportError] = useState('');
     const [importSuccess, setImportSuccess] = useState('');
+    const [syncReport, setSyncReport] = useState<GoogleSheetSyncReport | null>(null);
     const [pdfs, setPdfs] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const [sheetFileName, setSheetFileName] = useState('');
@@ -74,8 +76,9 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
             if (sheetFile) data.append('file', sheetFile);
             pdfs.forEach(file => data.append('documents[]', file));
             data.append('preview_token', preview?.token ?? '');
-            const response = await axios.post<{ message: string }>(endpoint, data, { headers: { Accept: 'application/json' } });
+            const response = await axios.post<{ message: string; report?: GoogleSheetSyncReport | null }>(endpoint, data, { headers: { Accept: 'application/json' } });
             setImportSuccess(response.data.message);
+            if (response.data.report) setSyncReport(response.data.report);
             reset();
             router.reload();
         } catch (error) {
@@ -121,6 +124,7 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
                 <div className="flex justify-end border-t pt-4"><Button type="submit" disabled={previewProcessing}>{previewProcessing ? 'جارٍ تجهيز المعاينة...' : 'معاينة الملف'}</Button></div>
             </form>}
         </Modal>
+        <GoogleSheetSyncReportModal report={syncReport} onClose={() => setSyncReport(null)}/>
     </>;
 }
 
