@@ -198,6 +198,21 @@ class SpreadsheetImportController extends Controller
             }
             $documents[] = $storedDocument;
         }
+        $previewMetadata = [
+            'type' => $type,
+            'path' => $path,
+            'extension' => $validated['file']->getClientOriginalExtension(),
+            'name' => $validated['file']->getClientOriginalName(),
+            'documents' => $documents,
+            'created_at' => now()->timestamp,
+        ];
+        if (! Storage::disk('local')->put('import-previews/'.$token.'.json', json_encode($previewMetadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))) {
+            Storage::disk('local')->delete($path);
+            Storage::disk('local')->deleteDirectory('import-previews/'.$token);
+            $message = 'تعذر حفظ بيانات المعاينة مؤقتًا. حاول مرة أخرى.';
+            if ($request->expectsJson()) return response()->json(['message' => $message, 'errors' => ['file' => [$message]]], 422);
+            return back()->withErrors(['file' => $message]);
+        }
         $request->session()->put('spreadsheet-import.'.$token, [
             'type' => $type,
             'path' => $path,
@@ -533,11 +548,19 @@ class SpreadsheetImportController extends Controller
             return [$file, $documents, $headers, $dataRows];
         }
 
-        $token = $request->validate(['preview_token' => ['required', 'string']])['preview_token'];
+        $token = $request->validate(['preview_token' => ['required', 'regex:/^[A-Za-z0-9]{40}$/']])['preview_token'];
         $key = 'spreadsheet-import.'.$token;
         $preview = $request->session()->get($key);
         if (! is_array($preview) || ($preview['type'] ?? null) !== $type || empty($preview['path']) || ! Storage::disk('local')->exists($preview['path'])) {
-            return [null, [], [], []];
+            $metadataPath = 'import-previews/'.$token.'.json';
+            if (! Storage::disk('local')->exists($metadataPath)) return [null, [], [], []];
+            $preview = json_decode(Storage::disk('local')->get($metadataPath), true);
+            $expiresAt = now()->subHours(24)->timestamp;
+            if (! is_array($preview) || ($preview['type'] ?? null) !== $type || ! is_string($preview['path'] ?? null) || ! is_string($preview['extension'] ?? null)
+                || ! str_starts_with($preview['path'], 'import-previews/'.$token.'.')
+                || (int) ($preview['created_at'] ?? 0) < $expiresAt || ! Storage::disk('local')->exists($preview['path'])) {
+                return [null, [], [], []];
+            }
         }
         $request->session()->forget($key);
         foreach (array_diff_key($request->session()->get('spreadsheet-import', []), [$token => true]) as $oldPreview) {
@@ -549,11 +572,13 @@ class SpreadsheetImportController extends Controller
         [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
         $request->session()->put('spreadsheet-import.last-confirmed', ['type' => $type, 'name' => $preview['name'], 'headers' => $headers, 'rows' => $dataRows]);
         $documents = [];
-        foreach ($preview['documents'] as $document) {
+        foreach ($preview['documents'] ?? [] as $document) {
             if (Storage::disk('local')->exists($document['path'])) {
                 $documents[] = new \Illuminate\Http\UploadedFile(Storage::disk('local')->path($document['path']), $document['name'], $document['mime'], null, true);
             }
         }
+        Storage::disk('local')->delete($preview['path']);
+        Storage::disk('local')->delete('import-previews/'.$token.'.json');
         Storage::disk('local')->deleteDirectory('import-previews/'.$token);
 
         return [$file, $documents, $headers, $dataRows];
