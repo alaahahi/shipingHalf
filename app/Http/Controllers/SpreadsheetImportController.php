@@ -104,15 +104,25 @@ class SpreadsheetImportController extends Controller
             $previewRows[] = array_map(fn ($value) => (string) $value, array_slice($row, 0, 20));
         }
         $duplicateVins = 0;
+        $identifierKeys = [];
+        $duplicateLabel = $type === 'vehicles' ? 'رقم الشاصي (VIN)' : 'رقم الحاوية';
+        $existingMatchLabel = $type === 'vehicles' ? 'شاصي موجود بالنظام' : 'حاوية موجودة بالنظام';
         $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
-        if ($type === 'vehicles') {
-            $seenVins = [];
-            foreach ($dataRows as $row) {
-                $data = $this->map($headers, $row);
-                $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''));
-                if ($vin && isset($seenVins[$vin])) $duplicateVins++;
-                if ($vin) $seenVins[$vin] = true;
-            }
+        foreach ($dataRows as $row) {
+            $data = $this->map($headers, $row);
+            $identifier = $type === 'vehicles'
+                ? strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''))
+                : strtoupper(trim($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteyner']) ?? ''));
+            if ($identifier === '') continue;
+            if (isset($identifierKeys[$identifier])) $duplicateVins++;
+            $identifierKeys[$identifier] = true;
+        }
+        $existingMatches = [];
+        foreach (array_chunk(array_keys($identifierKeys), 400) as $identifierChunk) {
+            $found = $type === 'vehicles'
+                ? Vehicle::withTrashed()->whereIn('vin', $identifierChunk)->pluck('vin')
+                : Container::query()->whereIn('container_no', $identifierChunk)->pluck('container_no');
+            foreach ($found as $identifier) $existingMatches[strtoupper(trim((string) $identifier))] = true;
         }
         $keyAliases = $type === 'vehicles' ? ['vin', 'رقمالشاصي'] : ['containernumber', 'container', 'konteyner'];
         $snapshotKey = hash('sha256', mb_strtolower($validated['file']->getClientOriginalName()));
@@ -245,6 +255,9 @@ class SpreadsheetImportController extends Controller
             'total' => count($dataRows),
             'documents' => count($documents),
             'duplicates' => $duplicateVins,
+            'duplicate_label' => $duplicateLabel,
+            'existing_matches' => count($existingMatches),
+            'existing_match_label' => $existingMatchLabel,
             'comparison' => $changeSummary,
         ];
 
@@ -304,7 +317,9 @@ class SpreadsheetImportController extends Controller
                 }
                 $releaseStatus = strtoupper(trim((string) $this->value($data, ['blstatus', 'status', 'حالةbl'])));
                 $containerData = [
-                    'sequence_no' => $container?->sequence_no ?? ($this->nullableNumber($this->value($data, ['#', 'sequence', 'sequenceno', 'التسلسل'])) ?: ((int) Container::max('sequence_no') + 1)),
+                    // The sheet's # is not a globally unique system sequence; always allocate
+                    // the next local sequence for new containers to avoid UNIQUE collisions.
+                    'sequence_no' => $container?->sequence_no ?? ((int) Container::max('sequence_no') + 1),
                     'container_no' => $number,
                     'shipment_date' => $this->date($this->value($data, ['التاريخ', 'date', 'tarih', 'eta', 'estimatedtimeofarrival'])) ?? $container?->shipment_date,
                     'shipping_agent' => $this->value($data, ['الوكيل', 'shippingagent', 'acenta', 'carrier']) ?: ($container?->shipping_agent ?? 'KARAKUŞ'),
