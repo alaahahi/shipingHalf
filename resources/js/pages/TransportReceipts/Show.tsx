@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Printer } from 'lucide-react';
 import { Button } from '../../components/UI';
 import { Vehicle } from '../../types';
@@ -6,11 +6,13 @@ import { Vehicle } from '../../types';
 type Receipt = { id: number; payer_name: string; amount: string; currency: string; paid_at: string; vehicle: Vehicle & { road_shipment?: { reference: string; carrier_name?: string; driver_name?: string } } };
 
 export default function TransportReceiptShow({ receipt }: { receipt: Receipt }) {
+    const { props } = usePage<{ branding?: { app_name?: string } }>();
+    const appName = props.branding?.app_name || 'هاف أوتو';
     const vehicle = receipt.vehicle;
     const date = receipt.paid_at.slice(0, 10);
 
     return <>
-        <Head title={`إيصال نقل ${vehicle.stock_no}`} />
+        <Head title={`إيصال نقل ${vehicle.stock_no} - ${appName}`} />
         <main dir="rtl" className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 print:bg-white print:p-0">
             <div className="mx-auto mb-4 flex max-w-3xl items-center justify-between print:hidden">
                 <Link href="/purchases" className="inline-flex items-center gap-2 text-sm font-bold text-slate-600"><ArrowRight size={17}/>العودة للمشتريات</Link>

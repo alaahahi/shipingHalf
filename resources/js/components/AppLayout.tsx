@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, Menu, Moon, PackageOpen, ReceiptText, Settings, ShoppingCart, Sun, Truck, Users, X } from 'lucide-react';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
@@ -17,7 +17,8 @@ const moreItems = [
 type NavItem = (typeof primaryItems)[number] | (typeof moreItems)[number];
 
 export default function AppLayout({ children, title, description, action, fullWidth = false }: PropsWithChildren<{ title: string; description?: string; action?: React.ReactNode; fullWidth?: boolean }>) {
-    const { url, props } = usePage<{ flash?: { success?: string }; branding?: { logo_url?: string | null } }>();
+    const { url, props } = usePage<{ flash?: { success?: string }; branding?: { app_name?: string; logo_url?: string | null } }>();
+    const appName = props.branding?.app_name || 'هاف أوتو';
     const [mobileOpen, setMobileOpen] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
     const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
@@ -42,13 +43,13 @@ export default function AppLayout({ children, title, description, action, fullWi
         active(href) ? 'bg-indigo-600 text-white shadow-sm dark:bg-white dark:text-slate-950' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
     )}><Icon size={17}/><span>{label}</span></Link>;
 
-    return <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#0b1220] dark:text-slate-100">
+    return <><Head title={`${title} - ${appName}`}/><div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#0b1220] dark:text-slate-100">
         <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
             <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center justify-between gap-4 px-4 lg:px-6">
                 <div className="flex min-w-0 items-center gap-4">
                     <Link href="/" className="flex min-h-11 shrink-0 items-center gap-3 rounded-2xl px-2 transition hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <div className="flex size-11 items-center justify-center overflow-hidden rounded-xl bg-indigo-600 text-white shadow-sm">{props.branding?.logo_url ? <img src={props.branding.logo_url} alt="شعار هاف أوتو" className="size-full object-contain"/> : <Boxes size={23}/>}</div>
-                        <div className="hidden leading-tight sm:block"><div className="font-black text-slate-950 dark:text-white">هاف أوتو</div><div className="text-[11px] text-slate-500 dark:text-slate-400">إدارة السيارات والشحن</div></div>
+                        <div className="flex size-11 items-center justify-center overflow-hidden rounded-xl bg-indigo-600 text-white shadow-sm">{props.branding?.logo_url ? <img src={props.branding.logo_url} alt={`شعار ${appName}`} className="size-full object-contain"/> : <Boxes size={23}/>}</div>
+                        <div className="hidden leading-tight sm:block"><div className="font-black text-slate-950 dark:text-white">{appName}</div><div className="text-[11px] text-slate-500 dark:text-slate-400">إدارة السيارات والشحن</div></div>
                     </Link>
                     <div className="hidden items-center gap-1 lg:flex">
                         {primaryItems.map(item => navLink(item))}
@@ -78,5 +79,5 @@ export default function AppLayout({ children, title, description, action, fullWi
             {children}
         </main>
         <PageGuide url={url}/>
-    </div>;
+    </div></>;
 }

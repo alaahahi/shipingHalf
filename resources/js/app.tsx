@@ -11,7 +11,7 @@ import { createRoot } from 'react-dom/client';
 import { LocaleProvider } from './components/Locale';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} - هاف أوتو` : 'هاف أوتو'),
+    title: (title) => (title || 'هاف أوتو'),
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')) as any,
     setup({ el, App, props }) {
         if (!el) return;

@@ -8,6 +8,7 @@ use App\Services\ImageKitService;
 use App\Services\GoogleSheetsService;
 use App\Models\VehicleLocation;
 use App\Models\ContainerStatus;
+use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -35,6 +36,7 @@ class SettingsController extends Controller
             'migrationStatus' => Artisan::output(),
             'errorLog' => $this->tail(storage_path('logs/laravel.log'), 250),
             'logoUrl' => $this->logoUrl(),
+            'appName' => AppSetting::query()->where('key', 'app_name')->value('value') ?: 'هاف أوتو',
             'vehicleMessageTemplates' => [
                 'registration' => $messageTemplates->templates('registration'),
                 'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
@@ -49,6 +51,14 @@ class SettingsController extends Controller
                 ? ContainerStatus::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
         ]);
+    }
+
+    public function updateAppName(Request $request)
+    {
+        $data = $request->validate(['app_name' => ['required', 'string', 'max:80']]);
+        AppSetting::query()->updateOrCreate(['key' => 'app_name'], ['value' => trim($data['app_name'])]);
+
+        return back()->with('success', 'تم تحديث اسم المشروع.');
     }
 
     public function updateGoogleSheets(Request $request, GoogleSheetsService $googleSheets)

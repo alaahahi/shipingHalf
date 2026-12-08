@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use App\Models\AppSetting;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 
@@ -13,6 +14,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         return [...parent::share($request), 'branding' => [
+            'app_name' => fn () => AppSetting::query()->where('key', 'app_name')->value('value') ?: 'هاف أوتو',
             'logo_url' => function () {
                 $logo = collect(Storage::disk('local')->files('branding'))->first(fn ($path) => str_starts_with(basename($path), 'logo.'));
 

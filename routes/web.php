@@ -81,6 +81,7 @@ Route::post('/road-shipments/{roadShipment}/expenses', [RoadShipmentController::
 Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::class, 'allocate'])->name('road-shipments.allocate');
 
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+Route::put('/settings/app-name', [SettingsController::class, 'updateAppName'])->name('settings.app-name');
 Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
 Route::put('/settings/imagekit', [SettingsController::class, 'updateImageKit'])->name('settings.imagekit');
 Route::put('/settings/google-sheets', [SettingsController::class, 'updateGoogleSheets'])->name('settings.google-sheets');
