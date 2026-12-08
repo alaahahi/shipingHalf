@@ -58,6 +58,7 @@ class SettingsController extends Controller
         $request->merge(['service_account_json' => null]);
         $data = $request->validate([
             'url' => ['required', 'url', 'starts_with:https://docs.google.com/spreadsheets/d/', 'max:500'],
+            'containers_url' => ['nullable', 'url', 'starts_with:https://docs.google.com/spreadsheets/d/', 'max:500'],
             'tab' => ['required', 'string', 'max:100'],
             'interval_days' => ['required', 'integer', 'between:1,30'],
             'enabled' => ['nullable', 'boolean'],

@@ -23,6 +23,7 @@ class GoogleSheetsService
         return [
             'url' => $values->get('google_sheet_url'),
             'tab' => $values->get('google_sheet_tab') ?: 'Discharge',
+            'containers_url' => $this->setting('google_container_sheet_url', 'https://docs.google.com/spreadsheets/d/118RTie2BvgajwYgIDPMNyUlR9QBL9vZyTan_Yw_QdTc/edit?gid=0#gid=0'),
             'service_account_json' => $json,
             'service_account_email' => is_array($account) ? ($account['client_email'] ?? null) : null,
         ];
@@ -35,6 +36,7 @@ class GoogleSheetsService
         return [
             'url' => $settings['url'],
             'tab' => $settings['tab'],
+            'containers_url' => $settings['containers_url'],
             'service_account_email' => $settings['service_account_email'],
             'has_service_account' => filled($settings['service_account_json']),
             'configured' => filled($settings['url']) && filled($settings['service_account_json']),
@@ -52,6 +54,9 @@ class GoogleSheetsService
         AppSetting::query()->updateOrCreate(['key' => 'google_sheet_tab'], ['value' => trim($data['tab'] ?: 'Discharge')]);
         AppSetting::query()->updateOrCreate(['key' => 'google_sheet_interval_days'], ['value' => (string) ($data['interval_days'] ?? 3)]);
         AppSetting::query()->updateOrCreate(['key' => 'google_sheet_enabled'], ['value' => ! empty($data['enabled']) ? '1' : '0']);
+        if (filled($data['containers_url'] ?? null)) {
+            AppSetting::query()->updateOrCreate(['key' => 'google_container_sheet_url'], ['value' => trim($data['containers_url'])]);
+        }
         if (filled($data['service_account_json'] ?? null)) {
             AppSetting::query()->updateOrCreate(['key' => 'google_sheet_service_account'], ['value' => Crypt::encryptString(trim($data['service_account_json']))]);
         }
@@ -60,19 +65,44 @@ class GoogleSheetsService
     public function readValues(): array
     {
         $settings = $this->settings();
-        if (! filled($settings['url']) || ! filled($settings['service_account_json'])) {
+        return $this->fetchValues($settings['url'], $settings['tab'], true);
+    }
+
+    public function readContainerValues(): array
+    {
+        $settings = $this->settings();
+        return $this->fetchValues($settings['containers_url'], null, false);
+    }
+
+    private function fetchValues(?string $url, ?string $tab, bool $normalizeVehicles): array
+    {
+        $settings = $this->settings();
+        if (! filled($url) || ! filled($settings['service_account_json'])) {
             throw new RuntimeException('أدخل رابط Google Sheet ومفتاح حساب الخدمة من صفحة الإعدادات.');
         }
         $credentials = json_decode($settings['service_account_json'], true);
         if (! is_array($credentials) || ! filled($credentials['client_email'] ?? null) || ! filled($credentials['private_key'] ?? null)) {
             throw new RuntimeException('ملف حساب خدمة Google غير صالح؛ تحقق من JSON وحقول client_email و private_key.');
         }
-        if (! preg_match('~docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)~', $settings['url'], $match)) {
+        if (! preg_match('~docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)~', $url, $match)) {
             throw new RuntimeException('رابط Google Sheet غير صالح.');
         }
 
         $accessToken = $this->accessToken($credentials);
-        $range = "'".str_replace("'", "''", $settings['tab'])."'!A1:AD20000";
+        if (! filled($tab)) {
+            $parts = parse_url($url);
+            parse_str($parts['query'] ?? '', $query);
+            parse_str($parts['fragment'] ?? '', $fragment);
+            $gid = $query['gid'] ?? $fragment['gid'] ?? '0';
+            $metadata = Http::withToken($accessToken)->acceptJson()->timeout(30)->get(
+                'https://sheets.googleapis.com/v4/spreadsheets/'.rawurlencode($match[1]),
+                ['fields' => 'sheets.properties(sheetId,title)'],
+            );
+            if (! $metadata->successful()) throw new RuntimeException($metadata->json('error.message') ?: 'تعذر قراءة أسماء أوراق Google Sheet.');
+            $tab = collect($metadata->json('sheets', []))->map(fn ($sheet) => $sheet['properties'] ?? [])->first(fn ($properties) => (string) ($properties['sheetId'] ?? '') === (string) $gid)['title'] ?? null;
+            if (! $tab) throw new RuntimeException('لم أجد ورقة Google Sheet المطابقة لمعرّف gid في الرابط.');
+        }
+        $range = "'".str_replace("'", "''", $tab)."'!A1:AD20000";
         $response = Http::withToken($accessToken)->acceptJson()->timeout(30)->get(
             'https://sheets.googleapis.com/v4/spreadsheets/'.rawurlencode($match[1]).'/values/'.rawurlencode($range),
             ['valueRenderOption' => 'FORMATTED_VALUE', 'majorDimension' => 'ROWS'],
@@ -82,7 +112,8 @@ class GoogleSheetsService
             throw new RuntimeException($message.' تأكد من مشاركة الشيت مع حساب الخدمة بصلاحية Viewer.');
         }
 
-        return $this->normalizeVehicleRows($response->json('values', []));
+        $values = $response->json('values', []);
+        return $normalizeVehicles ? $this->normalizeVehicleRows($values) : $values;
     }
 
     public function writeCsv(array $rows): string

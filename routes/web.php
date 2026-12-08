@@ -60,6 +60,7 @@ Route::get('/containers', [ContainerController::class, 'index'])->name('containe
 Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
 Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
 Route::post('/containers/import/preview', [SpreadsheetImportController::class, 'previewContainers'])->name('containers.import.preview');
+Route::post('/containers/import/google-preview', [SpreadsheetImportController::class, 'previewGoogleContainers'])->name('containers.import.google-preview');
 Route::put('/containers/{container}', [ContainerController::class, 'update'])->name('containers.update');
 Route::put('/containers/{container}/operational-status', [ContainerController::class, 'updateOperationalStatus'])->name('containers.operational-status');
 Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');

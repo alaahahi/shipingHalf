@@ -61,6 +61,21 @@ class SpreadsheetImportController extends Controller
         return $this->preview($request, $reader, 'containers');
     }
 
+    public function previewGoogleContainers(Request $request, GoogleSheetsService $googleSheets, SpreadsheetReader $reader)
+    {
+        try {
+            $path = $googleSheets->writeCsv($googleSheets->readContainerValues());
+            $file = new \Illuminate\Http\UploadedFile($path, 'Google Sheet - Containers.csv', 'text/csv', null, true);
+            $request->files->set('file', $file);
+            $request->merge(['google_sheet_source' => true]);
+            return $this->preview($request, $reader, 'containers');
+        } catch (\RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage(), 'errors' => ['file' => [$exception->getMessage()]]], 422);
+        } finally {
+            if (isset($path) && is_file($path)) @unlink($path);
+        }
+    }
+
     public function previewVehicles(Request $request, SpreadsheetReader $reader)
     {
         return $this->preview($request, $reader, 'vehicles');
@@ -251,23 +266,29 @@ class SpreadsheetImportController extends Controller
         }
         $imported = 0;
         $updated = 0;
+        $unchanged = 0;
         $skipped = 0;
         $missingContainerNo = 0;
         $locked = 0;
         $seenContainers = [];
         $usedDocuments = [];
         $attachedDocuments = 0;
-        DB::transaction(function () use ($headers, $rows, $documents, &$imported, &$updated, &$skipped, &$missingContainerNo, &$locked, &$seenContainers, &$usedDocuments, &$attachedDocuments) {
+        $isGoogleSheet = str_starts_with($file->getClientOriginalName(), 'Google Sheet - Containers');
+        $syncChanges = [];
+        $syncSkipped = [];
+        DB::transaction(function () use ($headers, $rows, $documents, $isGoogleSheet, &$imported, &$updated, &$unchanged, &$skipped, &$missingContainerNo, &$locked, &$seenContainers, &$usedDocuments, &$attachedDocuments, &$syncChanges, &$syncSkipped) {
             foreach ($rows as $row) {
                 $data = $this->map($headers, $row);
                 $number = $this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteyner']);
                 if (! $number) {
                     $missingContainerNo++;
+                    if ($isGoogleSheet) $syncSkipped[] = ['vehicle' => '—', 'reason' => 'رقم الحاوية غير موجود.'];
                     continue;
                 }
                 $number = strtoupper(trim($number));
                 if (isset($seenContainers[$number])) {
                     $skipped++;
+                    if ($isGoogleSheet) $syncSkipped[] = ['vehicle' => $number, 'reason' => 'رقم الحاوية مكرر داخل الشيت.'];
                     continue;
                 }
                 $seenContainers[$number] = true;
@@ -278,26 +299,52 @@ class SpreadsheetImportController extends Controller
                 }
                 if ($container?->allocation_locked_at) {
                     $locked++;
+                    if ($isGoogleSheet) $syncSkipped[] = ['vehicle' => $number, 'reason' => 'توزيع تكاليف الحاوية مقفل.'];
                     continue;
                 }
                 $releaseStatus = strtoupper(trim((string) $this->value($data, ['blstatus', 'status', 'حالةbl'])));
                 $containerData = [
-                    'sequence_no' => $container?->sequence_no ?? ((int) Container::max('sequence_no') + 1),
+                    'sequence_no' => $container?->sequence_no ?? ($this->nullableNumber($this->value($data, ['#', 'sequence', 'sequenceno', 'التسلسل'])) ?: ((int) Container::max('sequence_no') + 1)),
                     'container_no' => $number,
                     'shipment_date' => $this->date($this->value($data, ['التاريخ', 'date', 'tarih', 'eta', 'estimatedtimeofarrival'])) ?? $container?->shipment_date,
                     'shipping_agent' => $this->value($data, ['الوكيل', 'shippingagent', 'acenta', 'carrier']) ?: ($container?->shipping_agent ?? 'KARAKUŞ'),
                     'bill_of_lading' => $this->identifier($booking) ?: ($container?->bill_of_lading),
                     'arf_date' => $this->date($this->value($data, ['تاريخarf', 'arfdate'])) ?? $container?->arf_date,
+                    'consignee_name' => $this->value($data, ['consignee', 'المستلم']) ?: $container?->consignee_name,
+                    'bill_of_lading_file_links' => $this->value($data, ['billofladingfilelinks', 'billofladinglinks', 'blfilelinks']) ?: $container?->bill_of_lading_file_links,
+                    'remarks' => $this->value($data, ['nejoumremarks', 'remarks', 'ملاحظات']) ?: $container?->remarks,
                     'status' => $releaseStatus === 'RELEASE' ? 'released' : ($releaseStatus === 'DRAFT' ? 'draft' : ($container?->status ?? 'draft')),
                 ];
+                $fieldChanges = [];
+                if ($isGoogleSheet) {
+                    foreach ($containerData as $field => $newValue) {
+                        if ($field === 'sequence_no') continue;
+                        $oldValue = $container?->getAttribute($field);
+                        $oldValue = $oldValue instanceof \DateTimeInterface ? $oldValue->format('Y-m-d') : (string) ($oldValue ?? '');
+                        $newDisplay = $newValue instanceof \DateTimeInterface ? $newValue->format('Y-m-d') : (string) ($newValue ?? '');
+                        if ($oldValue === $newDisplay) continue;
+                        $fieldChanges[] = ['field' => $field, 'label' => $this->containerSyncFieldLabel($field), 'old' => $oldValue, 'new' => $newDisplay];
+                    }
+                }
                 if ($container) {
                     $container->update($containerData);
-                    $updated++;
+                    if ($fieldChanges || ! $isGoogleSheet) $updated++;
+                    else $unchanged++;
                 } else {
                     $defaultStatusId = ContainerStatus::where('enabled', true)->orderBy('sort_order')->orderBy('id')->value('id')
                         ?? ContainerStatus::orderBy('sort_order')->orderBy('id')->value('id');
                     $container = Container::create($containerData + ['paid_amount' => 0, 'container_status_id' => $defaultStatusId]);
                     $imported++;
+                    if ($isGoogleSheet) {
+                        $fieldChanges = [];
+                        foreach ($containerData as $field => $value) {
+                            if ($field === 'sequence_no' || $value === null || $value === '') continue;
+                            $fieldChanges[] = ['field' => $field, 'label' => $this->containerSyncFieldLabel($field), 'old' => '', 'new' => (string) $value];
+                        }
+                    }
+                }
+                if ($isGoogleSheet && ($fieldChanges || $container->wasRecentlyCreated)) {
+                    $syncChanges[] = ['kind' => $container->wasRecentlyCreated ? 'added' : 'updated', 'vehicle' => $number, 'stock_no' => $booking, 'vin' => null, 'changes' => $fieldChanges];
                 }
                 foreach (['agent' => ['أجورالوكيل', 'agentfee', 'acenta2', 'acentaucreti'], 'mip' => ['mip'], 'demurrage' => ['demurrage', 'demuraj'], 'depot' => ['المخزن', 'depot', 'depo'], 'commission' => ['العمولة', 'commission', 'komisyon'], 'customs' => ['مصروفالجمارك', 'customs', 'gumrukmasraf']] as $category => $aliases) {
                     $amount = $this->number($this->value($data, $aliases));
@@ -343,7 +390,15 @@ class SpreadsheetImportController extends Controller
         $unmatchedDocuments = count($documents) - count($usedDocuments);
         $message = "اكتمل الاستيراد: {$imported} حاوية جديدة، {$updated} تحديث، {$skipped} مكرر، {$missingContainerNo} بلا رقم حاوية، {$locked} مقفلة تم تجاوزها، {$attachedDocuments} PDF مرفق، {$unmatchedDocuments} PDF لم يطابق رقم حاوية أو حجز.";
         $this->saveSnapshot($request, $reader, 'containers');
-        if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped]);
+        $report = $isGoogleSheet ? [
+            'id' => now()->format('YmdHis.u'),
+            'synced_at' => now()->toDateTimeString(),
+            'entity' => 'containers',
+            'summary' => ['added' => $imported, 'updated' => $updated, 'unchanged' => $unchanged, 'skipped' => $skipped + $missingContainerNo + $locked],
+            'changes' => $syncChanges,
+            'skipped_rows' => $syncSkipped,
+        ] : null;
+        if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped, 'report' => $report]);
 
         return back()->with('success', $message);
     }
@@ -495,6 +550,16 @@ class SpreadsheetImportController extends Controller
         return back()->with('success', $message);
     }
 
+    private function containerSyncFieldLabel(string $field): string
+    {
+        return [
+            'container_no' => 'رقم الحاوية', 'shipment_date' => 'تاريخ الوصول المتوقع',
+            'shipping_agent' => 'وكيل الشحن', 'bill_of_lading' => 'رقم الحجز / BL',
+            'arf_date' => 'تاريخ ARF', 'status' => 'حالة الإفراج', 'consignee_name' => 'المستلم',
+            'bill_of_lading_file_links' => 'روابط مستندات BL', 'remarks' => 'ملاحظات الشيت',
+        ][$field] ?? $field;
+    }
+
     private function syncDisplayValue(string $field, mixed $value, ?Vehicle $existingVehicle, ?Trader $trader, ?Container $container, ?Trader $consigneeTrader): ?string
     {
         if ($value === null || $value === '') return null;
@@ -625,7 +690,9 @@ class SpreadsheetImportController extends Controller
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
         $knownHeaders = ['bookingnumber', 'containernumber', 'consignee', 'blstatus', 'billofladingfilelinks', 'eta', 'nejoumremarks'];
         if ($normalized->intersect($knownHeaders)->count() >= 2) {
-            return $this->table($rows);
+            [$headers, $dataRows] = $this->table($rows);
+            $dataRows = array_values(array_filter($dataRows, fn ($row) => collect($row)->contains(fn ($value) => trim((string) $value) !== '')));
+            return [$headers, $dataRows];
         }
 
         throw new \RuntimeException('لم أتعرف على عناوين ملف الحاويات. الأعمدة المتوقعة: Booking Number, Container Number, Consignee, BL STATUS, Bill of Lading file Links, ETA.');

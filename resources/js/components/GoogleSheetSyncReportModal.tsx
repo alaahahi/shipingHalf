@@ -4,6 +4,7 @@ import { Button, Card, Modal } from './UI';
 export type GoogleSheetSyncReport = {
     id?: string;
     synced_at?: string;
+    entity?: 'vehicles' | 'containers';
     summary: { added: number; updated: number; unchanged: number; skipped: number };
     changes: { kind: 'added' | 'updated'; stock_no?: string | null; vin?: string | null; vehicle?: string; changes: { field: string; label: string; old?: string | null; new?: string | null }[] }[];
     skipped_rows?: { stock_no?: string | null; vin?: string | null; vehicle?: string; reason: string }[];
@@ -11,9 +12,10 @@ export type GoogleSheetSyncReport = {
 
 export default function GoogleSheetSyncReportModal({ report, onClose }: { report: GoogleSheetSyncReport | null; onClose: () => void }) {
     if (!report) return null;
+    const isContainerReport = report.entity === 'containers';
     const metrics = [
-        { label: 'سيارات جديدة', value: report.summary.added, icon: Plus, color: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/40' },
-        { label: 'سيارات تغيّرت', value: report.summary.updated, icon: RefreshCw, color: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40' },
+        { label: isContainerReport ? 'حاويات جديدة' : 'سيارات جديدة', value: report.summary.added, icon: Plus, color: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/40' },
+        { label: isContainerReport ? 'حاويات تغيّرت' : 'سيارات تغيّرت', value: report.summary.updated, icon: RefreshCw, color: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40' },
         { label: 'بلا تغيير', value: report.summary.unchanged, icon: CheckCircle2, color: 'text-slate-600 bg-slate-100 dark:text-slate-300 dark:bg-slate-800' },
         { label: 'صفوف متجاوزة', value: report.summary.skipped, icon: AlertTriangle, color: 'text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-950/40' },
     ];
@@ -21,7 +23,7 @@ export default function GoogleSheetSyncReportModal({ report, onClose }: { report
     return <Modal open onClose={onClose} title="تقرير مزامنة Google Sheets" wide>
         <div className="space-y-5 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <span className="flex items-center gap-2 font-bold"><FileSpreadsheet size={18}/>اكتملت قراءة الشيت ومقارنة بيانات السيارات</span>
+                <span className="flex items-center gap-2 font-bold"><FileSpreadsheet size={18}/>{isContainerReport ? 'اكتملت قراءة الشيت ومقارنة بيانات الحاويات' : 'اكتملت قراءة الشيت ومقارنة بيانات السيارات'}</span>
                 {report.synced_at && <span className="text-xs text-slate-500">وقت المزامنة: {report.synced_at}</span>}
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -29,11 +31,11 @@ export default function GoogleSheetSyncReportModal({ report, onClose }: { report
             </div>
 
             <section className="space-y-3">
-                <div className="flex items-center gap-2 font-black"><ArrowLeftRight size={18}/>التغييرات المحفوظة ({report.changes.length})</div>
+                <div className="flex items-center gap-2 font-black"><ArrowLeftRight size={18}/>{isContainerReport ? 'التغييرات المحفوظة للحاويات' : 'التغييرات المحفوظة للسيارات'} ({report.changes.length})</div>
                 {report.changes.length ? <div className="max-h-[48vh] space-y-3 overflow-auto pe-1">
                     {report.changes.map((item, index) => <Card key={`${item.vin}:${index}`} className="overflow-hidden">
                         <div className={`flex flex-wrap items-start justify-between gap-2 border-b p-3 ${item.kind === 'added' ? 'bg-emerald-50 dark:bg-emerald-950/30' : 'bg-amber-50 dark:bg-amber-950/30'}`}>
-                            <div><b>{item.kind === 'added' ? 'سيارة جديدة' : 'تعديل سيارة'}</b><div className="mt-1 text-sm">{item.vehicle || '—'}{item.stock_no ? ` · المخزون ${item.stock_no}` : ''}</div></div>
+                            <div><b>{item.kind === 'added' ? (isContainerReport ? 'حاوية جديدة' : 'سيارة جديدة') : (isContainerReport ? 'تعديل حاوية' : 'تعديل سيارة')}</b><div className="mt-1 text-sm">{item.vehicle || '—'}{item.stock_no ? ` · ${isContainerReport ? 'رقم الحجز' : 'المخزون'} ${item.stock_no}` : ''}</div></div>
                             {item.vin && <span className="rounded-lg bg-white/70 px-2 py-1 font-mono text-xs dark:bg-slate-900/70" dir="ltr">VIN: {item.vin}</span>}
                         </div>
                         <div className="divide-y divide-slate-100 dark:divide-slate-800">{item.changes.map((change, changeIndex) => <div key={`${change.field}:${changeIndex}`} className="grid gap-2 p-3 text-sm sm:grid-cols-[minmax(120px,0.7fr)_1fr_auto_1fr] sm:items-center">
@@ -43,7 +45,7 @@ export default function GoogleSheetSyncReportModal({ report, onClose }: { report
                             <span className="break-words rounded-lg bg-emerald-50 px-2.5 py-2 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">{change.new || '—'}</span>
                         </div>)}</div>
                     </Card>)}
-                </div> : <Card className="p-8 text-center text-sm text-slate-500">ما في سيارات جديدة أو تعديلات على بيانات السيارات بهالمزامنة.</Card>}
+                </div> : <Card className="p-8 text-center text-sm text-slate-500">{isContainerReport ? 'ما في حاويات جديدة أو تعديلات على بيانات الحاويات بهالمزامنة.' : 'ما في سيارات جديدة أو تعديلات على بيانات السيارات بهالمزامنة.'}</Card>}
             </section>
 
             {!!report.skipped_rows?.length && <section className="space-y-3">
