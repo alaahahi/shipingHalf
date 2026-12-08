@@ -32,13 +32,7 @@ class PurchaseController extends Controller
                 ->when(($extraFilters['approval'] ?? null) === 'approved', fn ($query) => $query->whereNotNull('delivery_approved_at'))
                 ->when(($extraFilters['approval'] ?? null) === 'pending', fn ($query) => $query->whereNull('delivery_approved_at'))
                 ->when($extraFilters['consignee'] ?? null, fn ($query, $consignee) => $query->where('consignee_trader_id', $consignee))
-                ->when($search, fn ($query) => $query->where(function ($query) use ($search) {
-                    $query->where('vin', 'like', "%{$search}%")
-                        ->orWhere('stock_no', 'like', "%{$search}%")
-                        ->orWhere('lot_no', 'like', "%{$search}%")
-                        ->orWhere('make', 'like', "%{$search}%")
-                        ->orWhereHas('trader', fn ($trader) => $trader->where('name', 'like', "%{$search}%"));
-                }))
+                ->when($search, fn ($query) => $query->matchingSearch($search))
                 ->orderByDesc('id')
                 ->paginate(50)
                 ->withQueryString()),

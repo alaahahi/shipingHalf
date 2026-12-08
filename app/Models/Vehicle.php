@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 
@@ -13,6 +14,24 @@ class Vehicle extends Model
     protected $guarded = [];
 
     protected $appends = ['total_cost'];
+
+    public function scopeMatchingSearch(Builder $query, string $term): Builder
+    {
+        $like = "%{$term}%";
+
+        return $query->where(function (Builder $matches) use ($like, $term) {
+            foreach (['vin', 'stock_no', 'lot_no', 'make', 'model', 'color', 'bill_of_lading', 'release_status', 'crossing_point', 'destination', 'consignee_name', 'internal_driver_name', 'source'] as $column) {
+                $matches->orWhere($column, 'like', $like);
+            }
+            if (is_numeric($term)) $matches->orWhere('year', (int) $term);
+
+            $matches->orWhereHas('trader', fn (Builder $trader) => $trader->where('name', 'like', $like)->orWhere('phone', 'like', $like))
+                ->orWhereHas('consigneeTrader', fn (Builder $trader) => $trader->where('name', 'like', $like)->orWhere('phone', 'like', $like))
+                ->orWhereHas('container', fn (Builder $container) => $container->where('container_no', 'like', $like)->orWhere('bill_of_lading', 'like', $like))
+                ->orWhereHas('roadShipment', fn (Builder $shipment) => $shipment->where('reference', 'like', $like)->orWhere('carrier_name', 'like', $like)->orWhere('truck_plate', 'like', $like)->orWhere('driver_name', 'like', $like)->orWhere('driver_phone', 'like', $like))
+                ->orWhereHas('location', fn (Builder $location) => $location->where('name_ar', 'like', $like)->orWhere('name_en', 'like', $like));
+        });
+    }
 
     protected static function booted(): void
     {

@@ -15,7 +15,7 @@ class VehicleController extends Controller
     {
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:150'], 'location' => ['nullable', 'integer', 'exists:vehicle_locations,id'], 'source' => ['nullable', 'string', 'max:150'], 'approval' => ['nullable', 'in:approved,pending'], 'status' => ['nullable', 'string', 'max:50']]);
         $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'roadShipment:id,reference,carrier_name,truck_plate,driver_name,driver_phone'])
-            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('vin', 'like', "%{$search}%")->orWhere('stock_no', 'like', "%{$search}%")->orWhere('make', 'like', "%{$search}%")->orWhere('model', 'like', "%{$search}%")->orWhere('lot_no', 'like', "%{$search}%")))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->matchingSearch($search))
             ->when($filters['location'] ?? null, fn ($q, $location) => $q->where('vehicle_location_id', $location))
             ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
             ->when(($filters['approval'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('delivery_approved_at'))
