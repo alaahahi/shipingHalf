@@ -378,9 +378,8 @@ class SpreadsheetImportController extends Controller
             if (isset($seenVins[$vin])) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => 'رقم VIN مكرر داخل الشيت.']; continue; }
             $seenVins[$vin] = true;
             $existingVehicle = Vehicle::withTrashed()->with(['trader', 'container', 'consigneeTrader'])->where('vin', $vin)->first();
-            $stock ??= $existingVehicle?->stock_no ?? (in_array('vehicls', $headers, true) ? 'VIN-'.$vin : null);
-            if (! $stock) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => null, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => 'رقم المخزون غير موجود.']; continue; }
-            $stockConflict = Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists();
+            $stock ??= $existingVehicle?->stock_no;
+            $stockConflict = $stock ? Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists() : false;
             if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => $existingVehicle?->trashed() ? 'السيارة محذوفة من النظام.' : 'رقم المخزون مستخدم لسيارة أخرى.']; continue; }
             $traderName = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
             $trader = $traderName ? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]) : $unknown;

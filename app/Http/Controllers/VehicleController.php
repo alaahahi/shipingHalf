@@ -42,7 +42,7 @@ class VehicleController extends Controller
     {
         $request->merge([
             'vin' => strtoupper(trim((string) $request->vin)),
-            'stock_no' => trim((string) $request->stock_no),
+            'stock_no' => filled($request->stock_no) ? trim((string) $request->stock_no) : null,
         ]);
         $data = $request->validate([
             'stock_no' => ['required', 'string', 'max:50', 'unique:vehicles'], 'vin' => ['required', 'string', 'min:11', 'max:17', 'regex:/^[A-HJ-NPR-Z0-9]+$/', 'unique:vehicles'],
@@ -87,10 +87,10 @@ class VehicleController extends Controller
     {
         $request->merge([
             'vin' => strtoupper(trim((string) $request->vin)),
-            'stock_no' => trim((string) $request->stock_no),
+            'stock_no' => filled($request->stock_no) ? trim((string) $request->stock_no) : null,
         ]);
         $data = $request->validate([
-            'stock_no' => ['required', 'string', 'max:50', Rule::unique('vehicles')->ignore($vehicle->id)],
+            'stock_no' => ['nullable', 'string', 'max:50', Rule::unique('vehicles')->ignore($vehicle->id)],
             'vin' => ['required', 'string', 'min:11', 'max:17', 'regex:/^[A-HJ-NPR-Z0-9]+$/', Rule::unique('vehicles')->ignore($vehicle->id)],
             'trader_id' => ['required', 'exists:traders,id'], 'source' => ['nullable', 'string', 'max:150'], 'make' => ['required', 'string', 'max:80'], 'model' => ['required', 'string', 'max:80'],
             'year' => ['nullable', 'integer', 'between:1900,2100'], 'color' => ['nullable', 'string', 'max:50'], 'purchase_price' => ['required', 'numeric', 'min:0'],
