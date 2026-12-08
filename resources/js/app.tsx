@@ -5,10 +5,17 @@ import '@fontsource/cairo/600.css';
 import '@fontsource/cairo/700.css';
 import '@fontsource/cairo/800.css';
 import '@fontsource/cairo/900.css';
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { LocaleProvider } from './components/Locale';
+
+router.on('success', (event) => {
+    const method = event.detail.visit.method;
+    if (method === 'post' || method === 'put' || method === 'patch' || method === 'delete') {
+        router.reload({ preserveScroll: true, preserveState: true });
+    }
+});
 
 createInertiaApp({
     title: (title) => (title || 'هاف أوتو'),
