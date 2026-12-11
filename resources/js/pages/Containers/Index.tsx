@@ -1,6 +1,6 @@
 import { Form, InfiniteScroll, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Container as ContainerIcon, LayoutGrid, List, LoaderCircle, Plus } from 'lucide-react';
-import { CSSProperties, useState } from 'react';
+import { ArrowLeft, Container as ContainerIcon, LayoutGrid, List, LoaderCircle, Plus, Search } from 'lucide-react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import SpreadsheetImport from '../../components/SpreadsheetImport';
 import { useLocale } from '../../components/Locale';
@@ -46,18 +46,29 @@ function rowStyle(status?: ContainerStatus): CSSProperties | undefined {
     return status?.color ? { backgroundColor: `${status.color}16` } : undefined;
 }
 
-export default function Containers({ containers, containerStatuses, statusFilter }: {
-    containers: Pagination<ContainerRow>; containerStatuses: ContainerStatus[]; statusFilter?: number | null;
+export default function Containers({ containers, containerStatuses, statusFilter, searchQuery }: {
+    containers: Pagination<ContainerRow>; containerStatuses: ContainerStatus[]; statusFilter?: number | null; searchQuery?: string | null;
 }) {
     const [open, setOpen] = useState(false);
     const { locale } = useLocale();
     const [view, setView] = useState<'grid'|'list'>(() => (localStorage.getItem('containers:view') as 'grid'|'list') || 'list');
     const changeView = (next:'grid'|'list') => { setView(next); localStorage.setItem('containers:view', next); };
-    const filterStatus = (value: string) => router.get('/containers', value ? { status_id: value } : {}, { preserveState: true, preserveScroll: true, replace: true });
+    const [search, setSearch] = useState(searchQuery ?? '');
+    const firstRender = useRef(true);
+    const buildParams = (s: string, sid?: number | null) => { const p: Record<string, string | number> = {}; if (s) p.search = s; if (sid) p.status_id = sid; return p; };
+    useEffect(() => {
+        if (firstRender.current) { firstRender.current = false; return; }
+        const t = setTimeout(() => router.get('/containers', buildParams(search, statusFilter), { preserveState: true, preserveScroll: true, replace: true }), 400);
+        return () => clearTimeout(t);
+    }, [search]);
+    const filterStatus = (value: string) => router.get('/containers', buildParams(search, value ? Number(value) : undefined), { preserveState: true, preserveScroll: true, replace: true });
 
     return <AppLayout title="الحاويات" description="تابع الحاويات وحالاتها ومصاريفها" action={<div className="flex flex-wrap gap-2"><SpreadsheetImport endpoint="/containers/import" title="استيراد الحاويات من Excel" columns="Booking Number، Container Number، Consignee، BL STATUS، Bill of Lading file Links، ETA" pdfAttachment googleSheet googleSheetName="ورقة الحاويات"/><div className="flex rounded-xl border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"><button onClick={()=>changeView('grid')} title="بطاقات" className={`rounded-lg p-2 ${view==='grid'?'bg-indigo-600 text-white':'text-slate-500'}`}><LayoutGrid size={18}/></button><button onClick={()=>changeView('list')} title="قائمة" className={`rounded-lg p-2 ${view==='list'?'bg-indigo-600 text-white':'text-slate-500'}`}><List size={18}/></button></div><Button onClick={()=>setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة حاوية</span></Button></div>}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-sm font-bold"><span>فلترة حسب الحالة</span><select value={statusFilter ?? ''} onChange={event => filterStatus(event.target.value)} className="h-10 min-w-48 rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-900"><option value="">كل الحالات</option>{containerStatuses.map(status => <option key={status.id} value={status.id}>{statusName(status, locale)}{status.enabled ? '' : ' (غير مفعّل)'}</option>)}</select></label>
+            <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-sm font-bold"><span>فلترة حسب الحالة</span><select value={statusFilter ?? ''} onChange={event => filterStatus(event.target.value)} className="h-10 min-w-48 rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-900"><option value="">كل الحالات</option>{containerStatuses.map(status => <option key={status.id} value={status.id}>{statusName(status, locale)}{status.enabled ? '' : ' (غير مفعّل)'}</option>)}</select></label>
+                <div className="relative flex items-center"><Search className="pointer-events-none absolute start-3 text-slate-400" size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="بحث برقم الحاوية أو BL أو الوكيل..." className="h-10 w-72 rounded-xl border border-slate-300 bg-white pe-3 ps-9 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-indigo-900" /></div>
+            </div>
             <span className="text-xs text-slate-500">التسلسل تنازلياً: {containers.data[0]?.sequence_no ?? '—'}</span>
         </div>
         <InfiniteScroll data="containers" onlyNext preserveUrl={false} buffer={300} loading={<div className="flex items-center justify-center gap-2 py-6 text-sm font-bold text-indigo-600"><LoaderCircle className="animate-spin" size={20}/>جارٍ تحميل المزيد...</div>}>

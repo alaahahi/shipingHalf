@@ -68,6 +68,7 @@ Route::post('/containers/{container}/vehicles', [ContainerController::class, 'at
 Route::delete('/containers/{container}/vehicles/{vehicle}', [ContainerController::class, 'detachVehicle'])->name('containers.vehicles.destroy');
 Route::post('/containers/{container}/expenses', [ContainerController::class, 'addExpense'])->name('containers.expenses.store');
 Route::post('/containers/{container}/attachments', [ContainerController::class, 'addAttachment'])->name('containers.attachments.store');
+Route::post('/containers/{container}/attachments/file', [ContainerController::class, 'addLocalAttachment'])->name('containers.attachments.file');
 Route::get('/containers/{container}/attachments/{attachment}', [ContainerController::class, 'downloadAttachment'])->name('containers.attachments.download');
 Route::post('/containers/{container}/allocate', [ContainerController::class, 'allocate'])->name('containers.allocate');
 

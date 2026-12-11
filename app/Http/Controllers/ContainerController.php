@@ -16,15 +16,26 @@ class ContainerController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['status_id' => ['nullable', 'integer', 'exists:container_statuses,id']]);
+        $filters  = $request->validate([
+            'status_id' => ['nullable', 'integer', 'exists:container_statuses,id'],
+            'search'    => ['nullable', 'string', 'max:100'],
+        ]);
         $statusId = isset($filters['status_id']) ? (int) $filters['status_id'] : null;
+        $search   = $filters['search'] ?? null;
 
         return Inertia::render('Containers/Index', [
-            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')->with('attachments:id,container_id,original_name,mime_type,size,created_at')->withCount('vehicles')->withSum('expenses', 'amount')
-                ->when($statusId, fn ($query) => $query->where('container_status_id', $statusId))
+            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')
+                ->with('attachments:id,container_id,original_name,mime_type,size,created_at')
+                ->withCount('vehicles')->withSum('expenses', 'amount')
+                ->when($statusId, fn ($q) => $q->where('container_status_id', $statusId))
+                ->when($search, fn ($q) => $q->where(fn ($q2) => $q2
+                    ->where('container_no', 'like', "%{$search}%")
+                    ->orWhere('bill_of_lading', 'like', "%{$search}%")
+                    ->orWhere('shipping_agent', 'like', "%{$search}%")))
                 ->orderByDesc('sequence_no')->orderByDesc('id')->paginate(50)),
             'containerStatuses' => ContainerStatus::orderBy('sort_order')->orderBy('id')->get(),
-            'statusFilter' => $statusId,
+            'statusFilter'      => $statusId,
+            'searchQuery'       => $search,
         ]);
     }
 
@@ -118,6 +129,25 @@ class ContainerController extends Controller
         ]) + ['currency' => $container->currency]);
 
         return back()->with('success', 'تمت إضافة مصروف الحاوية.');
+    }
+
+    public function addLocalAttachment(Request $request, Container $container)
+    {
+        $file = $request->validate([
+            'file' => ['required', 'file', 'max:102400',
+                'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain'],
+        ])['file'];
+
+        $path = $file->store("containers/{$container->id}", 'local');
+        $container->attachments()->create([
+            'original_name' => $file->getClientOriginalName(),
+            'path'          => $path,
+            'mime_type'     => $file->getMimeType(),
+            'size'          => $file->getSize(),
+            'external'      => false,
+        ]);
+
+        return back()->with('success', 'تم إرفاق الملف بالحاوية.');
     }
 
     public function addAttachment(Request $request, Container $container)
