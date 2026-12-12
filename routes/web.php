@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\ContainerController;
 use App\Http\Controllers\ContainerStatusController;
 use App\Http\Controllers\DashboardController;
@@ -96,6 +97,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/road-shipments/{roadShipment}/vehicles/{vehicle}', [RoadShipmentController::class, 'detachVehicle'])->name('road-shipments.vehicles.destroy');
     Route::post('/road-shipments/{roadShipment}/expenses', [RoadShipmentController::class, 'addExpense'])->name('road-shipments.expenses.store');
     Route::post('/road-shipments/{roadShipment}/allocate', [RoadShipmentController::class, 'allocate'])->name('road-shipments.allocate');
+
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings/app-name', [SettingsController::class, 'updateAppName'])->name('settings.app-name');

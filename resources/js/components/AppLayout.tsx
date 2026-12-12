@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, Menu, Moon, PackageOpen, ReceiptText, Settings, ShoppingCart, Sun, Truck, Users, X } from 'lucide-react';
+import { BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, Menu, Moon, PackageOpen, ReceiptText, Settings, ShoppingCart, Sun, Truck, UserCog, Users, X } from 'lucide-react';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import PageGuide from './PageGuide';
@@ -12,7 +12,7 @@ const primaryItems = [
 const moreItems = [
     ['النقل البري', '/road-shipments', Truck], ['المصاريف والغرامات', '/expenses', ReceiptText],
     ['المحاسبة', '/accounting', CircleDollarSign], ['دفتر الحسابات', '/ledger', BookOpen],
-    ['التقارير', '/reports', FileBarChart], ['الإعدادات', '/settings', Settings],
+    ['التقارير', '/reports', FileBarChart], ['المستخدمون', '/users', UserCog], ['الإعدادات', '/settings', Settings],
 ] as const;
 type NavItem = (typeof primaryItems)[number] | (typeof moreItems)[number];
 
