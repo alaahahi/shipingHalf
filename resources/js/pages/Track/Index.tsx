@@ -17,8 +17,8 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const digits = data.phone_last10.replace(/\D/g, '');
-        if (digits.length !== 10) return;
-        router.post('/track', { phone_last10: digits }, { preserveScroll: false });
+        if (digits.length < 10 || digits.length > 11) return;
+        router.post('/track', { phone_last10: digits.slice(-10) }, { preserveScroll: false });
     };
 
     useEffect(() => {
@@ -101,14 +101,14 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                                 type="tel"
                                 value={data.phone_last10}
                                 onChange={e => setData('phone_last10', e.target.value)}
-                                placeholder="أدخل آخر 10 أرقام من رقمك"
+                                placeholder="أدخل رقمك (10 أو 11 رقم)"
                                 maxLength={15}
                                 dir="ltr"
                                 className="flex-1 min-w-48 h-12 rounded-xl border border-slate-300 px-4 text-lg font-mono tracking-widest outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                             />
                             <button
                                 type="submit"
-                                disabled={processing || data.phone_last10.replace(/\D/g, '').length !== 10}
+                                disabled={processing || (data.phone_last10.replace(/\D/g, '').length < 10 || data.phone_last10.replace(/\D/g, '').length > 11)}
                                 className="h-12 px-6 rounded-xl bg-indigo-600 text-white font-black disabled:opacity-40 hover:bg-indigo-700 transition"
                             >
                                 {processing ? 'جارٍ البحث...' : 'بحث'}
@@ -208,3 +208,4 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
         </>
     );
 }
+

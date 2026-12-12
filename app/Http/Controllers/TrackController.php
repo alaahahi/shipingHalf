@@ -17,10 +17,10 @@ class TrackController extends Controller
     public function lookup(Request $request)
     {
         $request->validate([
-            'phone_last10' => ['required', 'string', 'digits:10'],
+            'phone_last10' => ['required', 'string', 'regex:/^\d{10,11}$/'],
         ]);
 
-        $last10 = $request->phone_last10;
+        $last10 = substr($request->phone_last10, -10);
 
         // Strip spaces/dashes from raw phone col before LIKE — phones may be stored un-normalized
         $traderIds = Trader::whereRaw(
@@ -73,4 +73,5 @@ class TrackController extends Controller
         ]);
     }
 }
+
 
