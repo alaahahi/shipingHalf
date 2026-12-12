@@ -1,7 +1,7 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { Edit2, KeyRound, Plus, Trash2, UserCog, X } from 'lucide-react';
 import { useState } from 'react';
-import AppLayout from '@/components/AppLayout';
+import AppLayout from '../../components/AppLayout';
 
 interface User {
     id: number;
