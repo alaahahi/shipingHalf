@@ -15,13 +15,13 @@ class TraderController extends Controller
         $search = trim((string) $request->search);
 
         return Inertia::render('Traders/Index', [
-            'traders' => Trader::withCount(['vehicles', 'consigneeVehicles'])
+            'traders' => Inertia::scroll(fn () => Trader::withCount(['vehicles', 'consigneeVehicles'])
                 ->when($search, fn ($query) => $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
                 }))
-                ->latest()->paginate(15)->withQueryString(),
+                ->latest()->paginate(15)->withQueryString()),
             'mergeTargets' => Trader::query()->orderBy('name')->get(['id', 'name', 'type']),
             'filters' => ['search' => $search],
         ]);
