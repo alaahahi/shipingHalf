@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ContainerController;
 use App\Http\Controllers\ContainerStatusController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TrackController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RoadShipmentController;
 use App\Http\Controllers\SaleController;
@@ -25,6 +26,10 @@ use Illuminate\Support\Facades\Route;
 // Auth routes — no middleware
 Route::get('/login', [AuthController::class, 'login'])->name('login')->middleware('guest');
 Route::post('/login', [AuthController::class, 'store'])->name('login.store')->middleware('guest');
+
+// Public track page
+Route::get('/track', [TrackController::class, 'index'])->name('track');
+Route::post('/track', [TrackController::class, 'lookup'])->name('track.lookup');
 
 // Protected routes
 Route::middleware('auth')->group(function () {
@@ -124,3 +129,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/'.$page, fn () => inertia('Placeholder', ['section' => $page]))->name($page.'.index');
     }
 });
+
+

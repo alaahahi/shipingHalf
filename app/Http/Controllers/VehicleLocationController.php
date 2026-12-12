@@ -53,6 +53,8 @@ class VehicleLocationController extends Controller
             'name_ar' => ['required', 'string', 'max:100'], 'name_en' => ['required', 'string', 'max:100'],
             'name_ckb' => ['required', 'string', 'max:100'], 'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'sort_order' => ['required', 'integer', 'min:0'], 'enabled' => ['nullable', 'boolean'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
         $data['enabled'] = $request->boolean('enabled');
         $data['is_delivery_default'] = $request->boolean('is_delivery_default');
@@ -60,3 +62,4 @@ class VehicleLocationController extends Controller
         return $data;
     }
 }
+
