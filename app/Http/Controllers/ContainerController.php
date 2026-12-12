@@ -6,9 +6,12 @@ use App\Models\Container;
 use App\Models\ContainerAttachment;
 use App\Models\ContainerStatus;
 use App\Models\Vehicle;
+use App\Models\VehicleLocation;
 use App\Services\CostAllocationService;
+use App\Services\ImageKitService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -16,15 +19,26 @@ class ContainerController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['status_id' => ['nullable', 'integer', 'exists:container_statuses,id']]);
+        $filters  = $request->validate([
+            'status_id' => ['nullable', 'integer', 'exists:container_statuses,id'],
+            'search'    => ['nullable', 'string', 'max:100'],
+        ]);
         $statusId = isset($filters['status_id']) ? (int) $filters['status_id'] : null;
+        $search   = $filters['search'] ?? null;
 
         return Inertia::render('Containers/Index', [
-            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')->with('attachments:id,container_id,original_name,mime_type,size,created_at')->withCount('vehicles')->withSum('expenses', 'amount')
-                ->when($statusId, fn ($query) => $query->where('container_status_id', $statusId))
+            'containers' => Inertia::scroll(fn () => Container::with('containerStatus')
+                ->with('attachments:id,container_id,original_name,mime_type,size,created_at')
+                ->withCount('vehicles')->withSum('expenses', 'amount')
+                ->when($statusId, fn ($q) => $q->where('container_status_id', $statusId))
+                ->when($search, fn ($q) => $q->where(fn ($q2) => $q2
+                    ->where('container_no', 'like', "%{$search}%")
+                    ->orWhere('bill_of_lading', 'like', "%{$search}%")
+                    ->orWhere('shipping_agent', 'like', "%{$search}%")))
                 ->orderByDesc('sequence_no')->orderByDesc('id')->paginate(50)),
             'containerStatuses' => ContainerStatus::orderBy('sort_order')->orderBy('id')->get(),
-            'statusFilter' => $statusId,
+            'statusFilter'      => $statusId,
+            'searchQuery'       => $search,
         ]);
     }
 
@@ -76,12 +90,30 @@ class ContainerController extends Controller
 
     public function show(Container $container)
     {
-        $container->load(['vehicles.trader', 'expenses', 'allocations.vehicle', 'attachments' => fn ($query) => $query->latest()]);
+        $container->load(['vehicles.trader', 'vehicles.location', 'vehicles.attachments', 'expenses', 'allocations.vehicle', 'attachments' => fn ($query) => $query->latest()]);
 
         return Inertia::render('Containers/Show', [
-            'container' => $container,
+            'container'         => $container,
             'availableVehicles' => Vehicle::with('trader')->whereNull('container_id')->orderBy('stock_no')->get(),
+            'vehicleLocations'  => VehicleLocation::orderBy('sort_order')->orderBy('id')->get(),
         ]);
+    }
+
+    public function destroyAttachment(Container $container, ContainerAttachment $attachment)
+    {
+        abort_unless($attachment->container_id === $container->id, 404);
+        if ($attachment->external && $attachment->external_file_id) {
+            $privateKey = app(ImageKitService::class)->settings()['private_key'];
+            if ($privateKey) {
+                $response = Http::withBasicAuth($privateKey, '')->timeout(15)->delete('https://api.imagekit.io/v1/files/'.rawurlencode($attachment->external_file_id));
+                abort_unless($response->successful() || $response->status() === 404, 502, 'تعذر حذف الملف من ImageKit؛ بقي المرفق في السجل.');
+            }
+        } elseif (!$attachment->external) {
+            Storage::disk('local')->delete($attachment->path);
+        }
+        $attachment->delete();
+
+        return back()->with('success', 'تم حذف المرفق.');
     }
 
     public function attachVehicle(Request $request, Container $container)
@@ -118,6 +150,25 @@ class ContainerController extends Controller
         ]) + ['currency' => $container->currency]);
 
         return back()->with('success', 'تمت إضافة مصروف الحاوية.');
+    }
+
+    public function addLocalAttachment(Request $request, Container $container)
+    {
+        $file = $request->validate([
+            'file' => ['required', 'file', 'max:102400',
+                'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain'],
+        ])['file'];
+
+        $path = $file->store("containers/{$container->id}", 'local');
+        $container->attachments()->create([
+            'original_name' => $file->getClientOriginalName(),
+            'path'          => $path,
+            'mime_type'     => $file->getMimeType(),
+            'size'          => $file->getSize(),
+            'external'      => false,
+        ]);
+
+        return back()->with('success', 'تم إرفاق الملف بالحاوية.');
     }
 
     public function addAttachment(Request $request, Container $container)
