@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { FileImage, FileText, Paperclip } from 'lucide-react';
+import { FileImage, FileText, Paperclip, Trash2 } from 'lucide-react';
 import { Button, Card, formatDate, Modal } from './UI';
 
 const MEDIA_MIME = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/;
@@ -43,7 +43,15 @@ export default function ContainerAttachments({ containerId, attachments }: { con
             {error && <div className="w-full text-xs font-bold text-red-600">{error}</div>}
         </div>
         <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
-            {attachments.map(file => <button type="button" key={file.id} onClick={() => setSelected(file)} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-right transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">{file.mime_type === 'application/pdf' ? <FileText size={20}/> : <FileImage size={20}/>}</span><span className="min-w-0"><b className="block truncate text-sm">{file.original_name}</b><span className="text-xs text-slate-500">{formatDate(file.created_at)} · {(file.size / 1024 / 1024).toFixed(2)} MB · معاينة</span></span></button>)}
+            {attachments.map(att => <div key={att.id} className="group flex items-center rounded-xl border border-slate-200 dark:border-slate-700">
+                <button type="button" onClick={() => setSelected(att)} className="flex flex-1 items-center gap-3 overflow-hidden p-3 text-right transition hover:bg-indigo-50/50 dark:hover:bg-slate-800">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">{att.mime_type === 'application/pdf' ? <FileText size={20}/> : <FileImage size={20}/>}</span>
+                    <span className="min-w-0"><b className="block truncate text-sm">{att.original_name}</b><span className="text-xs text-slate-500">{formatDate(att.created_at)} · {(att.size / 1024 / 1024).toFixed(2)} MB</span></span>
+                </button>
+                <button type="button" onClick={() => confirm('حذف هذا المرفق نهائياً؟') && router.delete(`/containers/${containerId}/attachments/${att.id}`, { preserveScroll: true })} className="px-3 py-2 text-slate-300 transition hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950 opacity-0 group-hover:opacity-100">
+                    <Trash2 size={15}/>
+                </button>
+            </div>)}
             {!attachments.length && <div className="col-span-full rounded-xl border border-dashed p-8 text-center text-sm text-slate-400">لا توجد مرفقات بعد</div>}
         </div>
         <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.original_name ?? 'معاينة المرفق'} wide>

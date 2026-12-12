@@ -13,7 +13,9 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
-        return [...parent::share($request), 'branding' => [
+        return [...parent::share($request), 'auth' => fn () => [
+            'user' => $request->user() ? ['name' => $request->user()->name, 'email' => $request->user()->email] : null,
+        ], 'branding' => [
             'app_name' => fn () => AppSetting::query()->where('key', 'app_name')->value('value') ?: 'هاف أوتو',
             'logo_url' => function () {
                 $logo = collect(Storage::disk('local')->files('branding'))->first(fn ($path) => str_starts_with(basename($path), 'logo.'));

@@ -6,9 +6,12 @@ use App\Models\Container;
 use App\Models\ContainerAttachment;
 use App\Models\ContainerStatus;
 use App\Models\Vehicle;
+use App\Models\VehicleLocation;
 use App\Services\CostAllocationService;
+use App\Services\ImageKitService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -87,12 +90,30 @@ class ContainerController extends Controller
 
     public function show(Container $container)
     {
-        $container->load(['vehicles.trader', 'expenses', 'allocations.vehicle', 'attachments' => fn ($query) => $query->latest()]);
+        $container->load(['vehicles.trader', 'vehicles.location', 'vehicles.attachments', 'expenses', 'allocations.vehicle', 'attachments' => fn ($query) => $query->latest()]);
 
         return Inertia::render('Containers/Show', [
-            'container' => $container,
+            'container'         => $container,
             'availableVehicles' => Vehicle::with('trader')->whereNull('container_id')->orderBy('stock_no')->get(),
+            'vehicleLocations'  => VehicleLocation::orderBy('sort_order')->orderBy('id')->get(),
         ]);
+    }
+
+    public function destroyAttachment(Container $container, ContainerAttachment $attachment)
+    {
+        abort_unless($attachment->container_id === $container->id, 404);
+        if ($attachment->external && $attachment->external_file_id) {
+            $privateKey = app(ImageKitService::class)->settings()['private_key'];
+            if ($privateKey) {
+                $response = Http::withBasicAuth($privateKey, '')->timeout(15)->delete('https://api.imagekit.io/v1/files/'.rawurlencode($attachment->external_file_id));
+                abort_unless($response->successful() || $response->status() === 404, 502, 'تعذر حذف الملف من ImageKit؛ بقي المرفق في السجل.');
+            }
+        } elseif (!$attachment->external) {
+            Storage::disk('local')->delete($attachment->path);
+        }
+        $attachment->delete();
+
+        return back()->with('success', 'تم حذف المرفق.');
     }
 
     public function attachVehicle(Request $request, Container $container)

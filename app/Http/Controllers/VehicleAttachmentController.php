@@ -11,6 +11,25 @@ use App\Services\ImageKitService;
 
 class VehicleAttachmentController extends Controller
 {
+    public function storeLocal(Request $request, Vehicle $vehicle)
+    {
+        $file = $request->validate([
+            'file' => ['required', 'file', 'max:102400',
+                'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain'],
+        ])['file'];
+
+        $path = $file->store("vehicles/{$vehicle->id}", 'local');
+        $vehicle->attachments()->create([
+            'original_name' => $file->getClientOriginalName(),
+            'path'          => $path,
+            'mime_type'     => $file->getMimeType(),
+            'size'          => $file->getSize(),
+            'external'      => false,
+        ]);
+
+        return back()->with('success', 'تم إرفاق الملف بالسيارة.');
+    }
+
     public function store(Request $request, Vehicle $vehicle, ImageKitService $imageKit)
     {
         $data = $request->validate([

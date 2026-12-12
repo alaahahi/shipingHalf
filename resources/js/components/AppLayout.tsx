@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, Menu, Moon, PackageOpen, ReceiptText, Settings, ShoppingCart, Sun, Truck, Users, X } from 'lucide-react';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
@@ -17,7 +17,7 @@ const moreItems = [
 type NavItem = (typeof primaryItems)[number] | (typeof moreItems)[number];
 
 export default function AppLayout({ children, title, description, action, fullWidth = false }: PropsWithChildren<{ title: string; description?: string; action?: React.ReactNode; fullWidth?: boolean }>) {
-    const { url, props } = usePage<{ flash?: { success?: string }; branding?: { app_name?: string; logo_url?: string | null } }>();
+    const { url, props } = usePage<{ flash?: { success?: string }; branding?: { app_name?: string; logo_url?: string | null }; auth?: { user: { name: string; email: string } | null } }>();
     const appName = props.branding?.app_name || 'هاف أوتو';
     const [mobileOpen, setMobileOpen] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
@@ -64,10 +64,11 @@ export default function AppLayout({ children, title, description, action, fullWi
                 <div className="flex items-center gap-2">
                     <button type="button" onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')} className="flex h-11 min-w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-3 text-xs font-black text-indigo-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-slate-800" title={locale === 'ar' ? 'English' : 'العربية'}>{locale === 'ar' ? 'EN' : 'AR'}</button>
                     <button type="button" onClick={toggleDark} title={dark ? 'الوضع النهاري' : 'الوضع الليلي'} className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800">{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
-                    <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm sm:flex dark:border-slate-700 dark:bg-slate-900">
-                        <span className="flex size-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-black text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">م</span>
-                        <div className="leading-tight"><div className="text-sm font-bold">مدير النظام</div><div className="text-[11px] text-slate-500 dark:text-slate-400">الإدارة</div></div>
-                    </div>
+                    {props.auth?.user && <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm sm:flex dark:border-slate-700 dark:bg-slate-900">
+                        <span className="flex size-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-black text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">{props.auth.user.name.charAt(0)}</span>
+                        <div className="leading-tight"><div className="text-sm font-bold">{props.auth.user.name}</div><div className="text-[11px] text-slate-500 dark:text-slate-400">{props.auth.user.email}</div></div>
+                        <button onClick={() => router.post('/logout')} className="rounded-lg px-2 py-1 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">خروج</button>
+                    </div>}
                     <button onClick={() => setMobileOpen(!mobileOpen)} className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{mobileOpen ? <X/> : <Menu/>}</button>
                 </div>
             </div>
