@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Trader;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleLocation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,19 +13,19 @@ class PurchaseDeliveryTabTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function location(string $name, bool $isDeliveryDefault = false): VehicleLocation
+    private function user(): User
     {
-        return VehicleLocation::create([
-            'name'                => $name,
-            'name_en'             => $name,
-            'enabled'             => true,
-            'is_delivery_default' => $isDeliveryDefault,
-        ]);
+        return User::factory()->create();
     }
 
-    private function trader(string $name = 'Test Trader'): Trader
+    private function location(string $name): VehicleLocation
     {
-        return Trader::create(['name' => $name, 'type' => 'trader']);
+        return VehicleLocation::create([
+            'name_ar' => $name,
+            'name_en' => $name,
+            'name_ckb' => $name,
+            'enabled' => true,
+        ]);
     }
 
     private function vehicle(array $attributes = []): Vehicle
@@ -38,8 +39,23 @@ class PurchaseDeliveryTabTest extends TestCase
         ], $attributes));
     }
 
+    /** Headers for Inertia partial reload — sends the actual manifest version to pass the stale-version check. */
+    private function partialHeaders(): array
+    {
+        $manifest = public_path('build/manifest.json');
+        $version  = file_exists($manifest) ? hash_file('xxh128', $manifest) : '';
+
+        return [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $version,
+            'X-Inertia-Partial-Data'      => 'deliveries',
+            'X-Inertia-Partial-Component' => 'Purchases/Index',
+        ];
+    }
+
     public function test_deliveries_prop_is_null_without_partial_header(): void
     {
+        $this->actingAs($this->user());
         $this->vehicle();
 
         $response = $this->get('/purchases');
@@ -48,121 +64,88 @@ class PurchaseDeliveryTabTest extends TestCase
         $this->assertNull($response->original->getData()['page']['props']['deliveries']);
     }
 
-    public function test_deliveries_prop_returns_all_purchased_vehicles(): void
+    public function test_deliveries_returns_only_pending_by_default(): void
     {
-        $this->vehicle();
-        $this->vehicle();
-        $this->vehicle(['status' => 'sold']);
+        $this->actingAs($this->user());
+        $this->vehicle(['delivery_approved_at' => null]);
+        $this->vehicle(['delivery_approved_at' => null]);
+        $this->vehicle(['delivery_approved_at' => now()]); // approved — excluded
+        $this->vehicle(['status' => 'sold']);               // sold — excluded
 
-        $response = $this->get('/purchases', [
-            'X-Inertia'              => 'true',
-            'X-Inertia-Partial-Data' => 'deliveries',
-            'X-Inertia-Partial-Component' => 'Purchases/Index',
-        ]);
+        $data = $this->get('/purchases', $this->partialHeaders())
+            ->assertOk()
+            ->json('props.deliveries');
 
-        $response->assertOk();
-        $data = $response->json('props.deliveries');
         $this->assertCount(2, $data);
     }
 
     public function test_deliveries_filters_by_location(): void
     {
+        $this->actingAs($this->user());
         $port      = $this->location('الميناء');
         $warehouse = $this->location('المستودع');
 
         $this->vehicle(['vehicle_location_id' => $port->id]);
         $this->vehicle(['vehicle_location_id' => $warehouse->id]);
 
-        $response = $this->get('/purchases?location=' . $port->id, [
-            'X-Inertia'              => 'true',
-            'X-Inertia-Partial-Data' => 'deliveries',
-            'X-Inertia-Partial-Component' => 'Purchases/Index',
-        ]);
+        $data = $this->get('/purchases?location=' . $port->id, $this->partialHeaders())
+            ->assertOk()
+            ->json('props.deliveries');
 
-        $data = $response->json('props.deliveries');
         $this->assertCount(1, $data);
         $this->assertEquals($port->id, $data[0]['vehicle_location_id']);
     }
 
-    public function test_deliveries_filters_pending_approval(): void
+    public function test_deliveries_shows_approved_when_filter_is_approved(): void
     {
+        $this->actingAs($this->user());
         $this->vehicle(['delivery_approved_at' => now()]);
         $this->vehicle(['delivery_approved_at' => null]);
 
-        $response = $this->get('/purchases?approval=pending', [
-            'X-Inertia'              => 'true',
-            'X-Inertia-Partial-Data' => 'deliveries',
-            'X-Inertia-Partial-Component' => 'Purchases/Index',
-        ]);
+        $data = $this->get('/purchases?approval=approved', $this->partialHeaders())
+            ->assertOk()
+            ->json('props.deliveries');
 
-        $data = $response->json('props.deliveries');
-        $this->assertCount(1, $data);
-        $this->assertNull($data[0]['delivery_approved_at']);
-    }
-
-    public function test_deliveries_filters_approved(): void
-    {
-        $this->vehicle(['delivery_approved_at' => now()]);
-        $this->vehicle(['delivery_approved_at' => null]);
-
-        $response = $this->get('/purchases?approval=approved', [
-            'X-Inertia'              => 'true',
-            'X-Inertia-Partial-Data' => 'deliveries',
-            'X-Inertia-Partial-Component' => 'Purchases/Index',
-        ]);
-
-        $data = $response->json('props.deliveries');
         $this->assertCount(1, $data);
         $this->assertNotNull($data[0]['delivery_approved_at']);
     }
 
     public function test_deliveries_filters_by_consignee(): void
     {
+        $this->actingAs($this->user());
         $company = Trader::create(['name' => 'شركة أ', 'type' => 'company']);
 
         $this->vehicle(['consignee_trader_id' => $company->id]);
         $this->vehicle(['consignee_trader_id' => null]);
 
-        $response = $this->get('/purchases?consignee=' . $company->id, [
-            'X-Inertia'              => 'true',
-            'X-Inertia-Partial-Data' => 'deliveries',
-            'X-Inertia-Partial-Component' => 'Purchases/Index',
-        ]);
+        $data = $this->get('/purchases?consignee=' . $company->id, $this->partialHeaders())
+            ->assertOk()
+            ->json('props.deliveries');
 
-        $data = $response->json('props.deliveries');
         $this->assertCount(1, $data);
         $this->assertEquals($company->id, $data[0]['consignee_trader_id']);
     }
 
-    public function test_deliveries_pending_come_before_approved(): void
-    {
-        $this->vehicle(['delivery_approved_at' => now()]);
-        $this->vehicle(['delivery_approved_at' => null]);
-
-        $response = $this->get('/purchases', [
-            'X-Inertia'              => 'true',
-            'X-Inertia-Partial-Data' => 'deliveries',
-            'X-Inertia-Partial-Component' => 'Purchases/Index',
-        ]);
-
-        $data = $response->json('props.deliveries');
-        $this->assertNull($data[0]['delivery_approved_at'], 'Pending should be first');
-        $this->assertNotNull($data[1]['delivery_approved_at']);
-    }
-
     public function test_approve_delivery_moves_vehicle_to_default_location(): void
     {
-        $defaultLocation = $this->location('تم التسليم', isDeliveryDefault: true);
+        $this->actingAs($this->user());
+
+        // Use the "Delivered" location seeded by migrations as the delivery default
+        $defaultLocation = VehicleLocation::where('is_delivery_default', true)->firstOrFail();
         $otherLocation   = $this->location('الميناء');
         $vehicle         = $this->vehicle(['vehicle_location_id' => $otherLocation->id]);
 
-        $this->patchJson("/vehicles/{$vehicle->id}/delivery-approval", [
+        $this->put("/vehicles/{$vehicle->id}/delivery-approval", [
             'delivery_approved_at'   => now()->toDateString(),
             'delivery_approval_note' => '',
-        ])->assertOk();
+        ])->assertRedirect();
 
-        $this->assertEquals($defaultLocation->id, $vehicle->fresh()->vehicle_location_id);
-        $this->assertDatabaseHas('vehicle_location_history', [
+        $this->assertEquals(
+            $defaultLocation->id,
+            $vehicle->fresh()->vehicle_location_id,
+            'Vehicle should auto-move to migration-seeded default delivery location on approval'
+        );
+        $this->assertDatabaseHas('vehicle_location_histories', [
             'vehicle_id'     => $vehicle->id,
             'to_location_id' => $defaultLocation->id,
         ]);
