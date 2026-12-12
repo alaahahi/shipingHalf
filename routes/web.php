@@ -32,6 +32,7 @@ Route::get('/track', [TrackController::class, 'index'])->name('track');
 Route::post('/track', [TrackController::class, 'lookup'])->name('track.lookup');
 
 // Protected routes
+// API token management handled inside auth group
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('auth.logout');
 
@@ -110,6 +111,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings/app-name', [SettingsController::class, 'updateAppName'])->name('settings.app-name');
+    Route::post('/settings/api-token/regenerate', [SettingsController::class, 'regenerateApiToken'])->name('settings.api-token.regenerate');
     Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
     Route::put('/settings/imagekit', [SettingsController::class, 'updateImageKit'])->name('settings.imagekit');
     Route::put('/settings/google-sheets', [SettingsController::class, 'updateGoogleSheets'])->name('settings.google-sheets');
@@ -129,5 +131,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/'.$page, fn () => inertia('Placeholder', ['section' => $page]))->name($page.'.index');
     }
 });
+
 
 

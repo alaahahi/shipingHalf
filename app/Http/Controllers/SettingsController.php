@@ -50,6 +50,7 @@ class SettingsController extends Controller
             'containerStatuses' => Schema::hasTable('container_statuses')
                 ? ContainerStatus::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
+            'apiToken' => AppSetting::where('key', 'api_token')->value('value'),
         ]);
     }
 
@@ -228,4 +229,13 @@ class SettingsController extends Controller
 
         return implode(PHP_EOL, array_slice($rows, -$lines));
     }
+
+    public function regenerateApiToken()
+    {
+        $token = bin2hex(random_bytes(32));
+        AppSetting::updateOrCreate(['key' => 'api_token'], ['value' => $token]);
+        return back()->with('success', 'تم إنشاء توكن API جديد.');
+    }
 }
+
+
