@@ -48,13 +48,14 @@ class PurchaseController extends Controller
                 ? VehicleLocation::query()->where('enabled', true)->orderBy('sort_order')->orderBy('id')->get()
                 : [],
             'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'),
-            'deliveries' => Inertia::lazy(fn () => Vehicle::query()
-                ->with(['trader', 'consigneeTrader', 'location', 'attachments'])
-                ->where('status', 'purchased')
-                ->orderByRaw('CASE WHEN delivery_approved_at IS NULL THEN 0 ELSE 1 END')
-                ->orderByDesc('id')
-                ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
-            ),
+            'deliveries' => in_array('deliveries', array_map('trim', explode(',', $request->header('X-Inertia-Partial-Data', ''))))
+                ? Vehicle::query()
+                    ->with(['trader', 'consigneeTrader', 'location', 'attachments'])
+                    ->where('status', 'purchased')
+                    ->orderByRaw('CASE WHEN delivery_approved_at IS NULL THEN 0 ELSE 1 END')
+                    ->orderByDesc('id')
+                    ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
+                : null,
         ]);
     }
 }
