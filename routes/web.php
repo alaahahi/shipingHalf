@@ -22,8 +22,8 @@ use App\Http\Controllers\DocumentScanController;
 use Illuminate\Support\Facades\Route;
 
 // Auth routes — no middleware
-Route::get('/login', [AuthController::class, 'login'])->name('auth.login')->middleware('guest');
-Route::post('/login', [AuthController::class, 'store'])->name('auth.login.store')->middleware('guest');
+Route::get('/login', [AuthController::class, 'login'])->name('login')->middleware('guest');
+Route::post('/login', [AuthController::class, 'store'])->name('login.store')->middleware('guest');
 
 // Protected routes
 Route::middleware('auth')->group(function () {
