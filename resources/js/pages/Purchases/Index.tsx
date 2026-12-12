@@ -160,7 +160,7 @@ export default function Purchases({ purchases, traders, companies, filters, dele
             searchCancel.current?.();
             const params = { ...filters, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined };
             if (activeTab === 'delivery') {
-                router.get('/purchases', params, { only: ['deliveries'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
+                router.get('/purchases', params, { only: ['deliveries', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
             } else {
                 router.get('/purchases', params, { only: ['purchases', 'filters'], reset: ['purchases'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
             }
@@ -170,7 +170,7 @@ export default function Purchases({ purchases, traders, companies, filters, dele
     const applyFilters = (next: Record<string, string | undefined>) => {
         const params = { ...filters, ...next, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined };
         if (activeTab === 'delivery') {
-            router.get('/purchases', params, { only: ['deliveries'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
+            router.get('/purchases', params, { only: ['deliveries', 'filters'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
         } else {
             router.get('/purchases', params, { only: ['purchases', 'filters'], reset: ['purchases'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
         }
