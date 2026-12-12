@@ -1,6 +1,6 @@
 export type Trader = { id: number; name: string; type?: 'trader' | 'company'; phone?: string; email?: string; opening_balance?: string; vehicles_count?: number; consignee_vehicles_count?: number };
 export type VehicleMessageLog = { id: number; template_type: 'registration' | 'erbil_arrival'; locale: 'ar' | 'en' | 'ckb' | 'all'; phone?: string; message: string; status: 'sent' | 'failed'; sent_at?: string; reply?: string; replied_at?: string };
-export type VehicleLocation = { id: number; name_ar: string; name_en: string; name_ckb: string; color: string; sort_order: number; enabled: boolean };
+export type VehicleLocation = { id: number; name_ar: string; name_en: string; name_ckb: string; color: string; sort_order: number; enabled: boolean; is_delivery_default: boolean };
 export type ContainerStatus = { id: number; name_ar: string; name_en: string; name_ckb: string; color: string; sort_order: number; enabled: boolean };
 export type VehicleLocationHistory = { id: number; changed_at: string; note?: string; from_location?: VehicleLocation; to_location: VehicleLocation };
 export type VehicleAttachment = { id: number; original_name: string; mime_type: string; size: number; created_at: string };

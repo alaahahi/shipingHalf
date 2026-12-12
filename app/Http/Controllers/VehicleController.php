@@ -6,6 +6,7 @@ use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Models\VehicleLocation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -75,12 +76,28 @@ class VehicleController extends Controller
 
     public function updateDeliveryApproval(Request $request, Vehicle $vehicle)
     {
-        $vehicle->update($request->validate([
+        $data = $request->validate([
             'delivery_approved_at' => ['required', 'date'],
             'delivery_approval_note' => ['nullable', 'string', 'max:2000'],
-        ]));
+        ]);
 
-        return back()->with('success', 'تم حفظ موافقة التسليم.');
+        $defaultLocation = VehicleLocation::where('is_delivery_default', true)->first();
+
+        DB::transaction(function () use ($vehicle, $data, $defaultLocation) {
+            $vehicle->update($data);
+
+            if ($defaultLocation && (int) $vehicle->vehicle_location_id !== (int) $defaultLocation->id) {
+                $vehicle->locationHistory()->create([
+                    'from_location_id' => $vehicle->vehicle_location_id,
+                    'to_location_id'   => $defaultLocation->id,
+                    'note'             => 'تغيير تلقائي عند موافقة التسليم',
+                    'changed_at'       => now(),
+                ]);
+                $vehicle->update(['vehicle_location_id' => $defaultLocation->id]);
+            }
+        });
+
+        return back()->with('success', 'تم حفظ موافقة التسليم وتحديث موقع السيارة.');
     }
 
     public function update(Request $request, Vehicle $vehicle)
