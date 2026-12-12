@@ -18,7 +18,13 @@ class VehicleLocationController extends Controller
 
     public function update(Request $request, VehicleLocation $vehicleLocation)
     {
-        $vehicleLocation->update($this->validated($request));
+        $data = $this->validated($request);
+
+        if ($data['is_delivery_default']) {
+            VehicleLocation::where('id', '!=', $vehicleLocation->id)->update(['is_delivery_default' => false]);
+        }
+
+        $vehicleLocation->update($data);
 
         return back()->with('success', 'تم تحديث موقع السيارة.');
     }
@@ -49,6 +55,7 @@ class VehicleLocationController extends Controller
             'sort_order' => ['required', 'integer', 'min:0'], 'enabled' => ['nullable', 'boolean'],
         ]);
         $data['enabled'] = $request->boolean('enabled');
+        $data['is_delivery_default'] = $request->boolean('is_delivery_default');
 
         return $data;
     }
