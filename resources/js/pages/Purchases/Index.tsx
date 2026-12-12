@@ -148,7 +148,8 @@ export default function Purchases({ purchases, traders, companies, filters, dele
     const [activeTab, setActiveTab] = useState<'purchases' | 'delivery'>('purchases');
     const [deliveriesLoading, setDeliveriesLoading] = useState(false);
     const activeFilterCount = [filters.location, filters.source, filters.approval, filters.consignee].filter(Boolean).length;
-    const switchToDelivery = () => { setActiveTab('delivery'); if (propDeliveries == null) { setDeliveriesLoading(true); router.get('/purchases', { search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { only: ['deliveries'], preserveState: true, preserveScroll: false, replace: true, onFinish: () => setDeliveriesLoading(false) }); } };
+    const deliveryParams = () => ({ search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined, location: filters.location || undefined, source: filters.source || undefined, approval: filters.approval || undefined, consignee: filters.consignee || undefined });
+    const switchToDelivery = () => { setActiveTab('delivery'); setDeliveriesLoading(true); router.get('/purchases', deliveryParams(), { only: ['deliveries'], preserveState: true, preserveScroll: false, replace: true, onFinish: () => setDeliveriesLoading(false) }); };
     const [sendType, setSendType] = useState<'registration' | 'erbil_arrival'>('registration');
     const [sendLocale, setSendLocale] = useState<'ar' | 'en' | 'ckb' | 'all'>('ar');
     useEffect(() => {
@@ -157,11 +158,23 @@ export default function Purchases({ purchases, traders, companies, filters, dele
         const version = ++searchVersion.current;
         const timer = window.setTimeout(() => {
             searchCancel.current?.();
-            router.get('/purchases', { ...filters, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { only: ['purchases', 'filters'], reset: ['purchases'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
+            const params = { ...filters, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined };
+            if (activeTab === 'delivery') {
+                router.get('/purchases', params, { only: ['deliveries'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
+            } else {
+                router.get('/purchases', params, { only: ['purchases', 'filters'], reset: ['purchases'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true, onCancelToken: token => { searchCancel.current = token.cancel; }, onFinish: () => { if (searchVersion.current === version) searchCancel.current = null; } });
+            }
         }, 500);
         return () => { window.clearTimeout(timer); searchCancel.current?.(); };
-    }, [searchQuery, filters.search, filters.deleted, filters.location, filters.source, filters.approval, filters.consignee]);
-    const applyFilters = (next: Record<string, string | undefined>) => router.get('/purchases', { ...filters, ...next, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined }, { only: ['purchases', 'filters'], reset: ['purchases'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
+    }, [searchQuery, filters.search, filters.deleted, filters.location, filters.source, filters.approval, filters.consignee, activeTab]);
+    const applyFilters = (next: Record<string, string | undefined>) => {
+        const params = { ...filters, ...next, search: searchQuery || undefined, deleted: filters.deleted ? 1 : undefined };
+        if (activeTab === 'delivery') {
+            router.get('/purchases', params, { only: ['deliveries'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
+        } else {
+            router.get('/purchases', params, { only: ['purchases', 'filters'], reset: ['purchases'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true });
+        }
+    };
     const editApproval = (vehicle: Vehicle) => {
         setApprovalVehicle(vehicle);
         approvalForm.setData({ delivery_approved_at: vehicle.delivery_approved_at?.slice(0, 10) ?? '', delivery_approval_note: vehicle.delivery_approval_note ?? '' });
