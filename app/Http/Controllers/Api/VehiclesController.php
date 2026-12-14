@@ -28,8 +28,10 @@ class VehiclesController extends Controller
                 'trader_phone'     => $v->trader?->phone,
                 'consignee_name'   => $v->consigneeTrader?->name ?? $v->consignee_name,
                 'consignee_phone'  => $v->consigneeTrader?->phone,
-                'purchased_at'     => $v->purchased_at?->format('Y-m-d'),
-                'created_at'       => $v->created_at->format('Y-m-d H:i'),
+                'purchased_at'          => $v->purchased_at?->format('Y-m-d'),
+                'delivery_approved_at'  => $v->delivery_approved_at?->format('Y-m-d'),
+                'delivery_approval_note'=> $v->delivery_approval_note,
+                'created_at'            => $v->created_at->format('Y-m-d H:i'),
             ]);
 
         return response()->json([
