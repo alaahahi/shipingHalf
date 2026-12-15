@@ -40,3 +40,4 @@ class VehiclesController extends Controller
         ]);
     }
 }
+
