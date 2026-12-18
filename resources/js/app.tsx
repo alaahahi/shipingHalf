@@ -1,4 +1,8 @@
 import '../css/app.css';
+import '@fontsource/urbanist/400.css';
+import '@fontsource/urbanist/500.css';
+import '@fontsource/urbanist/600.css';
+import '@fontsource/urbanist/700.css';
 import '@fontsource/cairo/400.css';
 import '@fontsource/cairo/500.css';
 import '@fontsource/cairo/600.css';
@@ -24,5 +28,5 @@ createInertiaApp({
         if (!el) return;
         createRoot(el).render(<LocaleProvider><App {...props} /></LocaleProvider>);
     },
-    progress: { color: '#0f766e' },
+    progress: { color: '#0b6f75' },
 });

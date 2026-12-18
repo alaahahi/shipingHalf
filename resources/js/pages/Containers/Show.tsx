@@ -63,14 +63,14 @@ function VehicleAttachModal({ vehicle, open, onClose }: { vehicle: Vehicle; open
                                     <span className="truncate">{att.original_name}</span>
                                     <span className="shrink-0 text-xs font-normal text-slate-400">{(att.size / 1024 / 1024).toFixed(1)} MB</span>
                                 </a>
-                                <button onClick={() => confirm('حذف هذا المرفق نهائياً؟') && router.delete(`/vehicles/${vehicle.id}/attachments/${att.id}`, { preserveScroll: true })} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"><Trash2 size={15}/></button>
+                                <button onClick={() => confirm('حذف هذا المرفق نهائياً؟') && router.delete(`/vehicles/${vehicle.id}/attachments/${att.id}`, { preserveScroll: true })} className="ibtn ibtn-bad"><Trash2 size={15}/></button>
                             </div>
                         ))}
                     </div>
                     : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-400">لا توجد مرفقات بعد</div>
                 }
                 <div className="flex flex-wrap items-center gap-2 border-t pt-4 dark:border-slate-700">
-                    <label className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-slate-900">
+                    <label className="btn btn-ghost cursor-pointer">
                         <span className="flex items-center gap-2"><Paperclip size={16}/>{file?.name ?? 'اختيار ملف'}</span>
                         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,application/pdf,.doc,.docx,.xls,.xlsx" onChange={e => { setFile(e.target.files?.[0] ?? null); setErr(''); }} className="sr-only"/>
                     </label>
@@ -93,13 +93,13 @@ export default function ContainerShow({ container, availableVehicles, vehicleLoc
     const paid = Number(container.paid_amount ?? 0);
     const attachVehicle = attachVehicleId ? container.vehicles.find(v => v.id === attachVehicleId) : undefined;
 
-    return <AppLayout title={`الحاوية ${container.container_no}`} description={`${container.shipping_agent ?? 'بدون وكيل'} · ${container.bill_of_lading ? `BL ${container.bill_of_lading}` : 'بدون BL'}`} action={<div className="flex gap-2">{!locked&&<Button onClick={()=>setEditOpen(true)}><span className="flex items-center gap-2"><Pencil size={16}/>تعديل المعلومات</span></Button>}<Link href="/containers" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-slate-900"><ArrowRight size={17}/>رجوع</Link></div>}>
-        <Card className="mb-5 p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-black">معلومات الحاوية — حسب Excel</h2><span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">تسلسل #{container.sequence_no??'—'}</span></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"><Info label="التاريخ" value={container.shipment_date}/><Info label="الوكيل / ACENTA" value={container.shipping_agent}/><Info label="رقم BL" value={container.bill_of_lading}/><Info label="رقم الحاوية" value={container.container_no}/><Info label="تاريخ ARF" value={container.arf_date}/><Info label="أجور الوكيل" value={money(amount('agent'))}/><Info label="MIP" value={money(amount('mip'))}/><Info label="Demurrage" value={money(amount('demurrage'))}/><Info label="المخزن / DEPO" value={money(amount('depot'))}/><Info label="العمولة" value={money(amount('commission'))}/><Info label="مصروف الجمارك" value={money(amount('customs'))}/><Info label="المدفوع" value={money(paid)} tone="green"/><Info label="مجموع المصاريف" value={money(total)}/><Info label="المتبقي" value={money(total-paid)} tone="amber"/></div></Card>
+    return <AppLayout fullWidth title={`الحاوية ${container.container_no}`} description={`${container.shipping_agent ?? 'بدون وكيل'} · ${container.bill_of_lading ? `BL ${container.bill_of_lading}` : 'بدون BL'}`} action={<div className="flex gap-2">{!locked&&<Button onClick={()=>setEditOpen(true)}><span className="flex items-center gap-2"><Pencil size={16}/>تعديل المعلومات</span></Button>}<Link href="/containers" className="btn btn-ghost"><ArrowRight size={17} className="ltr:rotate-180"/>رجوع</Link></div>}>
+        <Card className="mb-5 p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-black">معلومات الحاوية — حسب Excel</h2><span className="pill pill-accent">تسلسل #{container.sequence_no??'—'}</span></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"><Info label="التاريخ" value={container.shipment_date}/><Info label="الوكيل / ACENTA" value={container.shipping_agent}/><Info label="رقم BL" value={container.bill_of_lading}/><Info label="رقم الحاوية" value={container.container_no}/><Info label="تاريخ ARF" value={container.arf_date}/><Info label="أجور الوكيل" value={money(amount('agent'))}/><Info label="MIP" value={money(amount('mip'))}/><Info label="Demurrage" value={money(amount('demurrage'))}/><Info label="المخزن / DEPO" value={money(amount('depot'))}/><Info label="العمولة" value={money(amount('commission'))}/><Info label="مصروف الجمارك" value={money(amount('customs'))}/><Info label="المدفوع" value={money(paid)} tone="green"/><Info label="مجموع المصاريف" value={money(total)}/><Info label="المتبقي" value={money(total-paid)} tone="amber"/></div></Card>
         <div className="grid gap-5 xl:grid-cols-3">
             <Card className="p-5 xl:col-span-2">
                 <div className="mb-4 flex items-center justify-between">
-                    <div><h2 className="font-black">سيارات الحاوية</h2><p className="text-xs text-slate-500 dark:text-slate-400">{container.vehicles.length} من 4 سيارات</p></div>
-                    {locked && <span className="flex items-center gap-1 text-sm font-bold text-emerald-600"><CheckCircle2 size={18}/>التوزيع معتمد</span>}
+                    <div><h2 className="font-black">سيارات الحاوية</h2><p className="text-xs text-slate-500 dark:text-slate-400">{container.vehicles.length} من 4 سيارات</p><span className="meter mt-2 w-40"><i style={{ width: `${Math.min(100, container.vehicles.length * 25)}%` }}/></span></div>
+                    {locked && <span className="pill pill-good"><CheckCircle2 size={15}/>التوزيع معتمد</span>}
                 </div>
                 {!locked && container.vehicles.length < 4 && <Form action={`/containers/${container.id}/vehicles`} method="post" className="mb-5 flex gap-2">{({ processing, errors }) => <><Select name="vehicle_id" required><option value="">اختر سيارة لإضافتها</option>{availableVehicles.filter(v => !container.vehicles.some(current => current.id === v.id)).map(v => <option key={v.id} value={v.id}>{v.stock_no} — {v.make} {v.model} — {v.trader?.name ?? 'بدون تاجر'}</option>)}</Select><Button disabled={processing}>إضافة</Button>{errors.vehicle_id && <span className="text-xs text-red-600">{errors.vehicle_id}</span>}</>}</Form>}
                 <div className="space-y-2">
@@ -111,7 +111,7 @@ export default function ContainerShow({ container, availableVehicles, vehicleLoc
                                 <select
                                     value={vehicle.vehicle_location_id ?? ''}
                                     onChange={e => { if (!e.target.value) return; router.put(`/vehicles/${vehicle.id}/location`, { vehicle_location_id: Number(e.target.value) }, { preserveScroll: true }); }}
-                                    className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800">
+                                    className="input input-sm mt-1.5 !w-auto">
                                     <option value="">— الموقع / الحالة —</option>
                                     {vehicleLocations.filter(loc => loc.enabled || loc.id === vehicle.vehicle_location_id).map(loc => (
                                         <option key={loc.id} value={loc.id}>{loc.name_ar}</option>
@@ -121,15 +121,15 @@ export default function ContainerShow({ container, availableVehicles, vehicleLoc
                             <div className="flex shrink-0 items-center gap-2">
                                 <button
                                     onClick={() => setAttachVehicleId(vehicle.id)}
-                                    className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-500 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700 dark:hover:text-indigo-400">
+                                    className="ibtn" title="المرفقات">
                                     <Paperclip size={13}/>
-                                    {(vehicle.attachments?.length ?? 0) > 0 && <span className="rounded-full bg-indigo-100 px-1.5 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300">{vehicle.attachments!.length}</span>}
+                                    {(vehicle.attachments?.length ?? 0) > 0 && <span className="pill pill-accent !h-5 !px-1.5">{vehicle.attachments!.length}</span>}
                                 </button>
                                 <div className="text-left">
                                     <div className="text-xs text-slate-500">حصة الحاوية</div>
                                     <div className="font-black">{money(locked ? vehicle.container_cost ?? 0 : preview)}</div>
                                 </div>
-                                {!locked && <button onClick={() => router.delete(`/containers/${container.id}/vehicles/${vehicle.id}`)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"><Trash2 size={17}/></button>}
+                                {!locked && <button onClick={() => router.delete(`/containers/${container.id}/vehicles/${vehicle.id}`)} className="ibtn ibtn-bad"><Trash2 size={17}/></button>}
                             </div>
                         </div>
                     ))}
@@ -139,7 +139,7 @@ export default function ContainerShow({ container, availableVehicles, vehicleLoc
             <Card className="p-5"><h2 className="font-black">ملخص التوزيع</h2><div className="mt-5 space-y-3"><div className="flex justify-between text-sm"><span className="text-slate-500">مجموع المصاريف</span><b>{money(total)}</b></div><div className="flex justify-between text-sm"><span className="text-slate-500">عدد السيارات</span><b>{container.vehicles.length}</b></div><div className="flex justify-between border-t pt-3"><span className="font-bold">حصة السيارة التقريبية</span><b className="text-lg text-indigo-600 dark:text-indigo-400">{money(preview)}</b></div></div>{!locked && <Button disabled={!container.vehicles.length} onClick={() => confirm('اعتماد التوزيع سيقفل السيارات والمصاريف. هل تريد المتابعة؟') && router.post(`/containers/${container.id}/allocate`)} className="mt-5 w-full">اعتماد التوزيع</Button>}</Card>
         </div>
         <ContainerAttachments containerId={container.id} attachments={container.attachments}/>
-        <Card className="mt-5 overflow-hidden"><div className="flex items-center justify-between border-b p-5"><div><h2 className="font-black">مصاريف الحاوية</h2><p className="text-xs text-slate-500">توزع بالتساوي عند الاعتماد</p></div>{!locked && <Button onClick={() => setExpenseOpen(true)}><span className="flex items-center gap-2"><Plus size={16}/>إضافة مصروف</span></Button>}</div><table className="w-full text-sm"><thead className="bg-slate-50 text-slate-500"><tr><th className="p-3 text-right">البند</th><th className="p-3 text-right">الوصف</th><th className="p-3 text-right">التاريخ</th><th className="p-3 text-right">المبلغ</th></tr></thead><tbody>{container.expenses.map(expense => <tr key={expense.id} className="border-t"><td className="p-3 font-bold">{expense.category}</td><td className="p-3">{expense.description ?? '—'}</td><td className="p-3">{expense.expense_date}</td><td className="p-3 font-black">{money(expense.amount)}</td></tr>)}{!container.expenses.length && <tr><td colSpan={4} className="p-10 text-center text-slate-400">لا توجد مصاريف بعد</td></tr>}</tbody></table></Card>
+        <Card className="mt-5 overflow-hidden"><div className="flex items-center justify-between border-b p-5"><div><h2 className="font-black">مصاريف الحاوية</h2><p className="text-xs text-slate-500">توزع بالتساوي عند الاعتماد</p></div>{!locked && <Button onClick={() => setExpenseOpen(true)}><span className="flex items-center gap-2"><Plus size={16}/>إضافة مصروف</span></Button>}</div><table className="w-full text-sm"><thead><tr><th className="p-3">البند</th><th className="p-3">الوصف</th><th className="p-3">التاريخ</th><th className="p-3">المبلغ</th></tr></thead><tbody>{container.expenses.map(expense => <tr key={expense.id}><td className="p-3 font-bold">{expense.category}</td><td className="p-3">{expense.description ?? '—'}</td><td className="p-3">{expense.expense_date}</td><td className="p-3 font-black">{money(expense.amount)}</td></tr>)}{!container.expenses.length && <tr><td colSpan={4} className="p-10 !text-center text-slate-400">لا توجد مصاريف بعد</td></tr>}</tbody></table></Card>
 
         {attachVehicle && <VehicleAttachModal vehicle={attachVehicle} open={Boolean(attachVehicleId)} onClose={() => setAttachVehicleId(null)}/>}
 

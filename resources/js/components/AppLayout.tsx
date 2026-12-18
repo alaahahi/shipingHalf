@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, Menu, Moon, PackageOpen, ReceiptText, Settings, ShoppingCart, Sun, Truck, UserCog, Users, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, LogOut, MapPin, Moon, MoreHorizontal, PackageOpen, ReceiptText, Search, Settings, ShoppingCart, Sun, Truck, UserCog, Users, X } from 'lucide-react';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import PageGuide from './PageGuide';
@@ -14,22 +14,56 @@ const moreItems = [
     ['المحاسبة', '/accounting', CircleDollarSign], ['دفتر الحسابات', '/ledger', BookOpen],
     ['التقارير', '/reports', FileBarChart], ['المستخدمون', '/users', UserCog], ['الإعدادات', '/settings', Settings],
 ] as const;
-type NavItem = (typeof primaryItems)[number] | (typeof moreItems)[number];
+const items = [...primaryItems, ...moreItems];
 
-export default function AppLayout({ children, title, description, action, fullWidth = false }: PropsWithChildren<{ title: string; description?: string; action?: React.ReactNode; fullWidth?: boolean }>) {
+// The layout is re-created on every visit; remembering the last position lets the rail pill slide.
+let lastRailIndex = -1;
+
+type Props = PropsWithChildren<{
+    title: string;
+    description?: string;
+    action?: React.ReactNode;
+    /** Wide tables: drop the side column and let the panel use the whole viewport. */
+    fullWidth?: boolean;
+    /** Replaces the default content of the side column. */
+    aside?: React.ReactNode;
+}>;
+
+export default function AppLayout({ children, title, description, action, fullWidth = false, aside }: Props) {
     const { url, props } = usePage<{ flash?: { success?: string }; branding?: { app_name?: string; logo_url?: string | null }; auth?: { user: { name: string; email: string } | null } }>();
     const appName = props.branding?.app_name || 'هاف أوتو';
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [moreOpen, setMoreOpen] = useState(false);
+    const user = props.auth?.user;
+    const [menu, setMenu] = useState<'me' | 'more' | null>(null);
     const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
-    const menuRef = useRef<HTMLDivElement>(null);
+    const [toast, setToast] = useState(props.flash?.success ?? '');
+    const meRef = useRef<HTMLDivElement>(null);
     const { locale, setLocale } = useLocale();
 
+    const path = url.split('?')[0];
+    const active = (href: string) => href === '/' ? path === '/' : path.startsWith(href);
+    const activeIndex = items.findIndex(([, href]) => active(href));
+    const [railIndex, setRailIndex] = useState(lastRailIndex < 0 ? activeIndex : lastRailIndex);
+
+    useEffect(() => setMenu(null), [path]);
+
     useEffect(() => {
-        const close = (event: MouseEvent) => !menuRef.current?.contains(event.target as Node) && setMoreOpen(false);
+        lastRailIndex = activeIndex;
+        const frame = requestAnimationFrame(() => setRailIndex(activeIndex));
+        return () => cancelAnimationFrame(frame);
+    }, [activeIndex]);
+
+    useEffect(() => {
+        const close = (event: MouseEvent) => !meRef.current?.contains(event.target as Node) && setMenu(current => current === 'me' ? null : current);
         document.addEventListener('mousedown', close);
         return () => document.removeEventListener('mousedown', close);
     }, []);
+
+    useEffect(() => {
+        setToast(props.flash?.success ?? '');
+        if (!props.flash?.success) return;
+        const timer = window.setTimeout(() => setToast(''), 6000);
+        return () => window.clearTimeout(timer);
+    }, [props.flash]);
 
     const toggleDark = () => {
         const next = !dark;
@@ -37,48 +71,105 @@ export default function AppLayout({ children, title, description, action, fullWi
         document.documentElement.classList.toggle('dark', next);
         localStorage.setItem('theme', next ? 'dark' : 'light');
     };
-    const active = (href: string) => href === '/' ? url === '/' : url.startsWith(href);
-    const navLink = ([label, href, Icon]: NavItem, mobile = false) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} className={clsx(
-        'inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition', mobile && 'w-full',
-        active(href) ? 'bg-indigo-600 text-white shadow-sm dark:bg-white dark:text-slate-950' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
-    )}><Icon size={17}/><span>{label}</span></Link>;
 
-    return <><Head title={`${title} - ${appName}`}/><div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#0b1220] dark:text-slate-100">
-        <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-            <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center justify-between gap-4 px-4 lg:px-6">
-                <div className="flex min-w-0 items-center gap-4">
-                    <Link href="/" className="flex min-h-11 shrink-0 items-center gap-3 rounded-2xl px-2 transition hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <div className="flex size-11 items-center justify-center overflow-hidden rounded-xl bg-indigo-600 text-white shadow-sm">{props.branding?.logo_url ? <img src={props.branding.logo_url} alt={`شعار ${appName}`} className="size-full object-contain"/> : <Boxes size={23}/>}</div>
-                        <div className="hidden leading-tight sm:block"><div className="font-black text-slate-950 dark:text-white">{appName}</div><div className="text-[11px] text-slate-500 dark:text-slate-400">إدارة السيارات والشحن</div></div>
-                    </Link>
-                    <div className="hidden items-center gap-1 lg:flex">
-                        {primaryItems.map(item => navLink(item))}
-                        <div ref={menuRef} className="relative">
-                            <button onClick={() => setMoreOpen(!moreOpen)} className={clsx('inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold transition', moreItems.some(([, href]) => active(href)) ? 'bg-indigo-600 text-white dark:bg-white dark:text-slate-950' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')}>
-                                المزيد <ChevronDown size={16} className={moreOpen ? 'rotate-180 transition' : 'transition'}/>
-                            </button>
-                            {moreOpen && <div className="absolute left-0 top-12 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">{moreItems.map(item => navLink(item, true))}</div>}
-                        </div>
+    return <><Head title={`${title} - ${appName}`}/>
+        <div className={clsx('stage', fullWidth && 'stage-wide')}>
+            <div className={clsx('panel', !fullWidth && 'panel-split')}>
+                <header className="tools">
+                    <div className="tools-lead">
+                        <Link href="/" className="brand">
+                            <span className="brand-mark">{props.branding?.logo_url ? <img src={props.branding.logo_url} alt={`شعار ${appName}`}/> : <Boxes size={20}/>}</span>
+                            <span className="truncate">{appName}</span>
+                        </Link>
+                        <span className="crumb">{items[activeIndex]?.[0] ?? title}</span>
                     </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')} className="flex h-11 min-w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-3 text-xs font-black text-indigo-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-slate-800" title={locale === 'ar' ? 'English' : 'العربية'}>{locale === 'ar' ? 'EN' : 'AR'}</button>
-                    <button type="button" onClick={toggleDark} title={dark ? 'الوضع النهاري' : 'الوضع الليلي'} className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800">{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
-                    {props.auth?.user && <div className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm sm:flex dark:border-slate-700 dark:bg-slate-900">
-                        <span className="flex size-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-black text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">{props.auth.user.name.charAt(0)}</span>
-                        <div className="leading-tight"><div className="text-sm font-bold">{props.auth.user.name}</div><div className="text-[11px] text-slate-500 dark:text-slate-400">{props.auth.user.email}</div></div>
-                        <button onClick={() => router.post('/logout')} className="rounded-lg px-2 py-1 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">خروج</button>
-                    </div>}
-                    <button onClick={() => setMobileOpen(!mobileOpen)} className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{mobileOpen ? <X/> : <Menu/>}</button>
-                </div>
+                    <div className="tools-row">
+                        <Link href="/?search=1" className="tool tools-search" title="بحث"><Search size={18}/></Link>
+                        <button type="button" onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')} className="tool" title={locale === 'ar' ? 'English' : 'العربية'}>{locale === 'ar' ? 'EN' : 'AR'}</button>
+                        <button type="button" onClick={toggleDark} title={dark ? 'الوضع النهاري' : 'الوضع الليلي'} className="tool">{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
+                        <Link href="/settings" className="tool" title="الإعدادات" aria-current={active('/settings') ? 'page' : undefined}><Settings size={18}/></Link>
+                        {user && <div ref={meRef} className="relative">
+                            <button type="button" className="me" onClick={() => setMenu(menu === 'me' ? null : 'me')} aria-expanded={menu === 'me'} aria-label={user.name}>
+                                <span className="me-av">{user.name.charAt(0)}</span><ChevronDown size={15}/>
+                            </button>
+                            {menu === 'me' && <div className="pop">
+                                <div className="border-b px-2.5 pb-2.5 pt-1.5"><div className="font-bold">{user.name}</div><div className="text-xs text-slate-500 dark:text-slate-400">{user.email}</div></div>
+                                <Link href="/users" className="menu-item mt-1"><UserCog size={18}/>المستخدمون</Link>
+                                <button type="button" onClick={() => router.post('/logout')} className="menu-item menu-item-danger"><LogOut size={18}/>خروج</button>
+                            </div>}
+                        </div>}
+                    </div>
+                </header>
+
+                <main className="main" scroll-region="">
+                    {/* keyed by path so the entrance only replays on real navigation */}
+                    <div key={path} className="page-enter">
+                        <div className="page-head">
+                            <div className="min-w-0 flex-[1_1_320px]"><h1 className="page-title">{title}</h1>{description && <p className="page-sub">{description}</p>}</div>
+                            {action}
+                        </div>
+                        {children}
+                    </div>
+                </main>
+
+                {!fullWidth && <aside className="side">{aside ?? <DefaultAside/>}</aside>}
             </div>
-            {mobileOpen && <div className="border-t border-slate-200 bg-white p-4 lg:hidden dark:border-slate-800 dark:bg-slate-900"><div className="grid gap-2 sm:grid-cols-2">{[...primaryItems, ...moreItems].map(item => navLink(item, true))}</div></div>}
+
+            <nav className="rail" aria-label="القائمة">
+                <div className="rail-list">
+                    {railIndex >= 0 && <span className="rail-pill" style={{ translate: `0 calc(${railIndex} * (var(--rail-size, 44px) + var(--rail-gap, 4px)))` }}/>}
+                    {items.map(([label, href, Icon]) => <Link key={href} href={href} className="rail-item" aria-current={active(href) ? 'page' : undefined} aria-label={label}>
+                        <Icon size={20} strokeWidth={1.8}/><span className="rail-tip">{label}</span>
+                    </Link>)}
+                </div>
+            </nav>
+        </div>
+
+        <nav className="tabbar">
+            {primaryItems.slice(0, 4).map(([label, href, Icon]) => <Link key={href} href={href} className="tabbar-item" aria-current={active(href) ? 'page' : undefined}><Icon size={19}/><span>{label}</span></Link>)}
+            <button type="button" className="tabbar-item" onClick={() => setMenu('more')} aria-current={activeIndex >= 4 ? 'page' : undefined}><MoreHorizontal size={19}/><span>المزيد</span></button>
         </nav>
-        <main className={clsx('mx-auto w-full p-4 sm:p-6 lg:p-8', !fullWidth && 'max-w-[1600px]')}>
-            {props.flash?.success && <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">{props.flash.success}</div>}
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-2xl font-black text-slate-950 dark:text-white">{title}</h1>{description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}</div>{action}</div>
-            {children}
-        </main>
+
+        {menu === 'more' && <div className="scrim" onClick={() => setMenu(null)}>
+            <div className="modal max-w-md p-3 pb-6" onClick={event => event.stopPropagation()}>
+                <div className="flex items-center justify-between px-2 py-2"><h2 className="modal-title">المزيد</h2><button type="button" className="ibtn" onClick={() => setMenu(null)} aria-label="إغلاق النافذة"><X size={20}/></button></div>
+                {items.slice(4).map(([label, href, Icon]) => <Link key={href} href={href} className="menu-item" aria-current={active(href) ? 'page' : undefined}><Icon size={18}/>{label}</Link>)}
+            </div>
+        </div>}
+
+        {toast && <div className="toast" role="status"><span className="flex-1">{toast}</span><button type="button" onClick={() => setToast('')} aria-label="إغلاق"><X size={16}/></button></div>}
         <PageGuide url={url}/>
-    </div></>;
+    </>;
+}
+
+const shortcuts = [
+    ['المشتريات', 'إضافة ومتابعة عمليات الشراء', '/purchases', PackageOpen, 1],
+    ['الحاويات', 'الحالات والمصاريف', '/containers', Container, 2],
+    ['النقل البري', 'النقلات والسائقين', '/road-shipments', Truck, 3],
+    ['التجار', 'الزبائن والشركات', '/traders', Users, 0],
+    ['المبيعات', 'الأقساط والأرباح', '/sales', ShoppingCart, 4],
+] as const;
+
+function DefaultAside() {
+    return <>
+        <div className="side-head"><div><h2 className="side-title">اختصارات</h2><p className="side-sub">وصول سريع لأقسام النظام</p></div></div>
+        <div className="mt-2.5 flex flex-col gap-0.5">
+            {shortcuts.map(([label, hint, href, Icon, tone]) => <Link key={href} href={href} className="person">
+                <span className={`mono mono-round mono-t${tone}`}><Icon size={18}/></span>
+                <span className="min-w-0"><b>{label}</b><small>{hint}</small></span>
+            </Link>)}
+        </div>
+        <TrackReminder/>
+    </>;
+}
+
+/** Gradient card pointing at the public tracking page. */
+export function TrackReminder() {
+    return <a href="/track" target="_blank" rel="noreferrer" className="remind">
+        <span className="remind-ico"><MapPin size={18}/></span>
+        <b>تتبع السيارات</b>
+        <small>صفحة عامة يرى فيها الزبون موقع سياراته</small>
+        <span className="remind-cta">افتح صفحة التتبع</span>
+        <span className="remind-go"><ArrowLeft size={19} className="ltr:rotate-180"/></span>
+    </a>;
 }

@@ -67,10 +67,10 @@ export default function PageGuide({ url }: { url: string }) {
     const current = steps[step];
 
     return <>
-        <button type="button" onClick={restart} className="fixed bottom-5 left-5 z-30 flex size-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg transition hover:scale-105 hover:bg-indigo-700" title="شرح هذه الصفحة" aria-label="شرح هذه الصفحة"><CircleHelp size={24}/></button>
-        {open && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-white shadow-2xl dark:bg-slate-900">
-                <div className="h-1.5 bg-slate-100 dark:bg-slate-800"><div className="h-full bg-indigo-600 transition-all" style={{ width: `${((step + 1) / steps.length) * 100}%` }}/></div>
+        <button type="button" onClick={restart} className="help-fab" title="شرح هذه الصفحة" aria-label="شرح هذه الصفحة"><CircleHelp size={24}/></button>
+        {open && <div className="scrim !z-[100]">
+            <div className="modal max-w-lg overflow-hidden">
+                <div className="h-1.5 bg-slate-100 dark:bg-slate-800"><div className="h-full bg-[var(--accent)] transition-all" style={{ width: `${((step + 1) / steps.length) * 100}%` }}/></div>
                 <div className="p-6 sm:p-8">
                     <div className="flex items-start justify-between gap-4"><div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 font-black text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">{step + 1}</div><button onClick={finish} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="إغلاق"><X size={20}/></button></div>
                     <div className="mt-5 text-xs font-bold text-indigo-600 dark:text-indigo-400">الخطوة {step + 1} من {steps.length}</div>
@@ -79,7 +79,7 @@ export default function PageGuide({ url }: { url: string }) {
                     {current.tip && <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs font-bold leading-6 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">ملاحظة: {current.tip}</div>}
                     <div className="mt-7 flex items-center justify-between gap-3">
                         <button onClick={finish} className="text-sm font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white">تخطي الشرح</button>
-                        <div className="flex gap-2">{step > 0 && <button onClick={() => setStep(step - 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold dark:border-slate-700"><ChevronRight size={17}/>السابق</button>}{step < steps.length - 1 ? <button onClick={() => setStep(step + 1)} className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">التالي <ChevronLeft size={17}/></button> : <button onClick={finish} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white"><Check size={17}/>فهمت</button>}</div>
+                        <div className="flex gap-2">{step > 0 && <button onClick={() => setStep(step - 1)} className="btn btn-ghost"><ChevronRight size={17} className="ltr:rotate-180"/>السابق</button>}{step < steps.length - 1 ? <button onClick={() => setStep(step + 1)} className="btn btn-primary">التالي <ChevronLeft size={17} className="ltr:rotate-180"/></button> : <button onClick={finish} className="btn btn-primary"><Check size={17}/>فهمت</button>}</div>
                     </div>
                 </div>
             </div>

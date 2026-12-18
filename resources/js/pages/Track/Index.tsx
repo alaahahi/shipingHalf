@@ -79,23 +79,23 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
     return (
         <>
             <Head title="تتبع سيارتك" />
-            <div className="min-h-screen bg-slate-50" dir="rtl">
+            <div className="mx-auto min-h-screen max-w-4xl px-3 py-3 sm:py-6" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
                 {/* Header */}
-                <div className="bg-white border-b shadow-sm">
-                    <div className="max-w-4xl mx-auto px-4 py-5 flex items-center gap-3">
-                        <div className="size-10 rounded-xl bg-indigo-600 flex items-center justify-center">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+                <div>
+                    <div className="px-4 pt-6 sm:px-6 flex items-center gap-3">
+                        <div className="size-11 shrink-0 rounded-[13px] bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
                         </div>
                         <div>
-                            <h1 className="text-lg font-black text-slate-900">تتبع سيارتك</h1>
+                            <h1 className="text-[26px] font-semibold leading-tight">تتبع سيارتك</h1>
                             <p className="text-xs text-slate-500">أدخل آخر 10 أرقام من رقم هاتفك لرؤية سياراتك</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="max-w-4xl mx-auto px-4 py-6">
+                <div className="px-4 py-5 sm:px-6">
                     {/* Search form */}
-                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-6">
+                    <div className="card p-5 mb-[18px]">
                         <form onSubmit={submit} className="flex gap-3 flex-wrap">
                             <input
                                 type="tel"
@@ -104,12 +104,12 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                                 placeholder="أدخل رقمك (10 أو 11 رقم)"
                                 maxLength={15}
                                 dir="ltr"
-                                className="flex-1 min-w-48 h-12 rounded-xl border border-slate-300 px-4 text-lg font-mono tracking-widest outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                                className="input flex-1 min-w-48 !h-12 !text-lg font-mono tracking-widest placeholder:font-sans placeholder:text-base placeholder:tracking-normal"
                             />
                             <button
                                 type="submit"
                                 disabled={processing || (data.phone_last10.replace(/\D/g, '').length < 10 || data.phone_last10.replace(/\D/g, '').length > 11)}
-                                className="h-12 px-6 rounded-xl bg-indigo-600 text-white font-black disabled:opacity-40 hover:bg-indigo-700 transition"
+                                className="btn btn-primary !min-h-12 !px-7"
                             >
                                 {processing ? 'جارٍ البحث...' : 'بحث'}
                             </button>
@@ -118,9 +118,9 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
 
                     {/* Not found */}
                     {searched && notFound && (
-                        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center mb-6">
-                            <p className="text-amber-800 font-bold">لم يتم العثور على سيارات مرتبطة بهذا الرقم</p>
-                            <p className="text-amber-600 text-sm mt-1">تأكد من إدخال آخر 10 أرقام بشكل صحيح</p>
+                        <div className="card p-6 text-center mb-[18px] !bg-[var(--warn-tint)]">
+                            <p className="text-[var(--warn)] font-bold">لم يتم العثور على سيارات مرتبطة بهذا الرقم</p>
+                            <p className="text-[var(--warn)] text-sm mt-1">تأكد من إدخال آخر 10 أرقام بشكل صحيح</p>
                         </div>
                     )}
 
@@ -128,18 +128,18 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                     {searched && !notFound && vehicles.length > 0 && (
                         <>
                             <div className="mb-3 flex items-center justify-between">
-                                <h2 className="font-black text-slate-800">سياراتك ({vehicles.length})</h2>
+                                <h2 className="card-title">سياراتك ({vehicles.length})</h2>
                             </div>
 
                             {/* Map */}
-                            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+                            <div className="card isolate overflow-hidden mb-[18px]">
                                 <div ref={mapRef} style={{ height: '360px', width: '100%' }} />
                             </div>
 
                             {/* Vehicle cards */}
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-[18px] sm:grid-cols-2">
                                 {vehicles.map(v => (
-                                    <div key={v.id} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                                    <div key={v.id} className="card overflow-hidden">
                                         {/* Location badge */}
                                         {v.location && (
                                             <div className="px-4 py-2 text-xs font-black text-white" style={{ backgroundColor: v.location.color }}>
@@ -149,11 +149,11 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                                         <div className="p-4">
                                             <div className="flex items-start justify-between gap-2">
                                                 <div>
-                                                    <h3 className="font-black text-slate-900">{v.make} {v.model} {v.year ?? ''}</h3>
+                                                    <h3 className="card-title">{v.make} {v.model} {v.year ?? ''}</h3>
                                                     {v.color && <p className="text-sm text-slate-500 mt-0.5">اللون: {v.color}</p>}
                                                 </div>
                                                 {v.stock_no && (
-                                                    <span className="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-1 rounded-lg shrink-0">{v.stock_no}</span>
+                                                    <span className="pill pill-accent font-mono shrink-0">{v.stock_no}</span>
                                                 )}
                                             </div>
                                             {v.vin && (
@@ -162,7 +162,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
 
                                             {/* Attachments */}
                                             {v.attachments.length > 0 && (
-                                                <div className="mt-3 pt-3 border-t border-slate-100">
+                                                <div className="mt-3 pt-3 border-t">
                                                     <p className="text-xs font-bold text-slate-500 mb-2">المرفقات ({v.attachments.length})</p>
                                                     <div className="flex flex-wrap gap-2">
                                                         {v.attachments.map(a => (
@@ -181,7 +181,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                                                                         className="size-16 rounded-lg object-cover border border-slate-200 hover:opacity-80 transition"
                                                                     />
                                                                 ) : (
-                                                                    <div className="size-16 rounded-lg border border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-1 hover:bg-slate-100 transition">
+                                                                    <div className="size-16 rounded-lg border bg-[var(--soft)] flex flex-col items-center justify-center gap-1 transition">
                                                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                                                                         <span className="text-[9px] text-slate-400 text-center px-1 leading-tight">{a.original_name.split('.').pop()?.toUpperCase()}</span>
                                                                     </div>
@@ -199,12 +199,12 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                     )}
 
                     {searched && !notFound && vehicles.length === 0 && !notFound && (
-                        <div className="bg-slate-100 rounded-2xl p-6 text-center">
+                        <div className="card p-6 text-center">
                             <p className="text-slate-600 font-bold">لا توجد سيارات مرتبطة بهذا الرقم حالياً</p>
                         </div>
                     )}
                 </div>
-            </div>
+            </div></div>
         </>
     );
 }

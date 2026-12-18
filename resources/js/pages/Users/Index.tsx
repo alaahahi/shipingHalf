@@ -2,6 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { Edit2, KeyRound, Plus, Trash2, UserCog, X } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '../../components/AppLayout';
+import { Button, Mono } from '../../components/UI';
 
 interface User {
     id: number;
@@ -44,34 +45,34 @@ function UserModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+        <div className="scrim" onClick={onClose}>
+            <div className="modal max-w-md p-6" onClick={e => e.stopPropagation()}>
                 <div className="mb-5 flex items-center justify-between">
-                    <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                    <h2 className="modal-title">
                         {mode === 'create' ? 'إضافة مستخدم جديد' : 'تعديل المستخدم'}
                     </h2>
-                    <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18}/></button>
+                    <button onClick={onClose} className="ibtn" aria-label="إغلاق النافذة"><X size={18}/></button>
                 </div>
 
-                <form onSubmit={submit} className="space-y-4" dir="rtl">
+                <form onSubmit={submit} className="space-y-4">
                     <div>
-                        <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">الاسم</label>
+                        <label className="field-label">الاسم</label>
                         <input
                             value={data.name}
                             onChange={e => setData('name', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="input"
                             placeholder="اسم المستخدم"
                         />
                         {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">البريد الإلكتروني</label>
+                        <label className="field-label">البريد الإلكتروني</label>
                         <input
                             type="email"
                             value={data.email}
                             onChange={e => setData('email', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="input"
                             placeholder="email@example.com"
                             dir="ltr"
                         />
@@ -79,7 +80,7 @@ function UserModal({
                     </div>
 
                     <div>
-                        <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-300">
+                        <label className="field-label !flex items-center gap-1.5">
                             <KeyRound size={14}/>
                             {mode === 'edit' ? 'كلمة مرور جديدة (اتركها فارغة للإبقاء)' : 'كلمة المرور'}
                         </label>
@@ -87,7 +88,7 @@ function UserModal({
                             type="password"
                             value={data.password}
                             onChange={e => setData('password', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="input"
                             placeholder="••••••••"
                             dir="ltr"
                         />
@@ -95,20 +96,20 @@ function UserModal({
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">تأكيد كلمة المرور</label>
+                        <label className="field-label">تأكيد كلمة المرور</label>
                         <input
                             type="password"
                             value={data.password_confirmation}
                             onChange={e => setData('password_confirmation', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="input"
                             placeholder="••••••••"
                             dir="ltr"
                         />
                     </div>
 
                     <div className="flex justify-end gap-3 pt-2">
-                        <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">إلغاء</button>
-                        <button type="submit" disabled={processing} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">
+                        <button type="button" onClick={onClose} className="btn btn-ghost">إلغاء</button>
+                        <button type="submit" disabled={processing} className="btn btn-primary">
                             {processing ? 'جارٍ الحفظ…' : mode === 'create' ? 'إنشاء' : 'حفظ'}
                         </button>
                     </div>
@@ -135,15 +136,10 @@ export default function UsersIndex({ users }: Props) {
             title="إدارة المستخدمين"
             description="إضافة وتعديل وحذف حسابات المستخدمين"
             action={
-                <button
-                    onClick={() => setModal({ mode: 'create' })}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700"
-                >
-                    <Plus size={16}/> مستخدم جديد
-                </button>
+                <Button type="button" onClick={() => setModal({ mode: 'create' })}><Plus size={17}/> مستخدم جديد</Button>
             }
         >
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="card overflow-hidden">
                 {users.length === 0 ? (
                     <div className="flex flex-col items-center gap-3 py-16 text-slate-400">
                         <UserCog size={40} className="opacity-30"/>
@@ -151,27 +147,25 @@ export default function UsersIndex({ users }: Props) {
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-sm" dir="rtl">
+                        <table className="w-full text-sm">
                             <thead>
-                                <tr className="border-b border-slate-100 dark:border-slate-800">
-                                    <th className="px-5 py-4 text-right font-bold text-slate-500 dark:text-slate-400">الاسم</th>
-                                    <th className="px-5 py-4 text-right font-bold text-slate-500 dark:text-slate-400">البريد الإلكتروني</th>
-                                    <th className="px-5 py-4 text-right font-bold text-slate-500 dark:text-slate-400">تاريخ الإنشاء</th>
-                                    <th className="px-5 py-4 text-left font-bold text-slate-500 dark:text-slate-400">إجراءات</th>
+                                <tr>
+                                    <th className="px-5 py-4">الاسم</th>
+                                    <th className="px-5 py-4">البريد الإلكتروني</th>
+                                    <th className="px-5 py-4">تاريخ الإنشاء</th>
+                                    <th className="px-5 py-4">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.map((user, i) => (
-                                    <tr key={user.id} className={`border-b border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${i === users.length - 1 ? 'border-0' : ''}`}>
+                                {users.map(user => (
+                                    <tr key={user.id}>
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
-                                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-black text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                                                    {user.name.charAt(0)}
-                                                </span>
-                                                <span className="font-bold text-slate-900 dark:text-white">
+                                                <Mono name={user.name} round/>
+                                                <span className="font-semibold">
                                                     {user.name}
                                                     {user.id === currentUserId && (
-                                                        <span className="mr-2 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-black text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">أنت</span>
+                                                        <span className="pill pill-accent ms-2">أنت</span>
                                                     )}
                                                 </span>
                                             </div>
@@ -182,7 +176,7 @@ export default function UsersIndex({ users }: Props) {
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
                                                     onClick={() => setModal({ mode: 'edit', user })}
-                                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                                                    className="ibtn ibtn-accent"
                                                     title="تعديل"
                                                 >
                                                     <Edit2 size={15}/>
@@ -190,7 +184,7 @@ export default function UsersIndex({ users }: Props) {
                                                 {user.id !== currentUserId && (
                                                     <button
                                                         onClick={() => deleteUser(user)}
-                                                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                                        className="ibtn ibtn-bad"
                                                         title="حذف"
                                                     >
                                                         <Trash2 size={15}/>

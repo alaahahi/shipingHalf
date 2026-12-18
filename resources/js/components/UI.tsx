@@ -1,7 +1,14 @@
 import { PropsWithChildren } from 'react';
 import { X } from 'lucide-react';
-export const Button = ({ children, ...props }: PropsWithChildren<React.ButtonHTMLAttributes<HTMLButtonElement>>) => <button {...props} className={`rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400 ${props.className ?? ''}`}>{children}</button>;
-export const Card = ({ children, className = '', style }: PropsWithChildren<{ className?: string; style?: React.CSSProperties }>) => <div style={style} className={`rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/80 dark:bg-slate-900/80 ${className}`}>{children}</div>;
+import { clsx } from 'clsx';
+
+type ButtonVariant = 'primary' | 'soft' | 'ghost' | 'danger';
+
+export const Button = ({ children, variant = 'primary', small = false, ...props }: PropsWithChildren<React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; small?: boolean }>) =>
+    <button {...props} className={clsx('btn', `btn-${variant}`, small && 'btn-sm', props.className)}>{children}</button>;
+
+export const Card = ({ children, className = '', style }: PropsWithChildren<{ className?: string; style?: React.CSSProperties }>) => <div style={style} className={`card ${className}`}>{children}</div>;
+
 function todayInBaghdad(): string {
     const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -14,11 +21,42 @@ export const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => {
     const automaticDate = props.type === 'date' && props.value === undefined && props.defaultValue === undefined
         ? todayInBaghdad()
         : props.defaultValue;
-    return <input {...props} defaultValue={automaticDate} className={`h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:ring-indigo-900 ${props.className ?? ''}`}/>;
+    return <input {...props} defaultValue={automaticDate} className={clsx('input', props.className)}/>;
 };
-export const Select = (props: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={`h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white ${props.className ?? ''}`}/>;
-export const Field = ({ label, children }: PropsWithChildren<{ label: string }>) => <label className="block"><span className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">{label}</span>{children}</label>;
-export function Modal({ open, onClose, title, children, wide = false }: PropsWithChildren<{ open: boolean; onClose: () => void; title: string; wide?: boolean }>) { if (!open) return null; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true"><Card className={`max-h-[92dvh] w-full overscroll-contain overflow-auto bg-white dark:bg-slate-900 ${wide ? 'max-w-[1500px]' : 'max-w-2xl'}`}><div><div className="flex items-center justify-between border-b border-slate-200 p-5 dark:border-slate-700"><h2 className="text-lg font-black">{title}</h2><button type="button" onClick={onClose} aria-label="إغلاق النافذة"><X/></button></div>{children}</div></Card></div>; }
+export const Select = (props: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={clsx('input', props.className)}/>;
+export const Field = ({ label, children }: PropsWithChildren<{ label: string }>) => <label className="block"><span className="field-label">{label}</span>{children}</label>;
+
+export function Modal({ open, onClose, title, children, wide = false }: PropsWithChildren<{ open: boolean; onClose: () => void; title: string; wide?: boolean }>) {
+    if (!open) return null;
+    return <div className="scrim" role="dialog" aria-modal="true">
+        <div className={clsx('modal', wide ? 'max-w-[1500px]' : 'max-w-2xl')}>
+            <div className="modal-head"><h2 className="modal-title">{title}</h2><button type="button" className="ibtn" onClick={onClose} aria-label="إغلاق النافذة"><X size={20}/></button></div>
+            {children}
+        </div>
+    </div>;
+}
+
+const tones = ['mono-t0', 'mono-t1', 'mono-t2', 'mono-t3', 'mono-t4', 'mono-t5'];
+
+/** Initials tile; the tone is derived from the name so a record keeps its colour. */
+export function Mono({ name, round = false }: { name: string; round?: boolean }) {
+    const words = name.trim().split(/\s+/);
+    const initials = (words.length > 1 ? words[0][0] + words[1][0] : name.trim().slice(0, 2)).toUpperCase();
+    const tone = tones[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % tones.length];
+    return <span className={clsx('mono', tone, round && 'mono-round')} aria-hidden="true">{initials}</span>;
+}
+
+/** KPI tile: small muted label over a large figure, with a tonal icon. */
+export function Stat({ label, value, icon, tone = 0 }: { label: string; value: React.ReactNode; icon?: React.ReactNode; tone?: number }) {
+    return <Card className="flex items-center justify-between gap-3 p-5">
+        <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
+            <p className="mt-1 truncate text-[22px] font-semibold leading-tight text-slate-900 dark:text-white">{value}</p>
+        </div>
+        {icon && <span className={`mono mono-t${tone}`}>{icon}</span>}
+    </Card>;
+}
+
 export const money = (value: string | number) => new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2,
 }).format(Number(value || 0));

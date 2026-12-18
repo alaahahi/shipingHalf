@@ -13,16 +13,16 @@ export default function TransportReceiptShow({ receipt }: { receipt: Receipt }) 
 
     return <>
         <Head title={`إيصال نقل ${vehicle.stock_no} - ${appName}`} />
-        <main dir="rtl" className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 print:bg-white print:p-0">
-            <div className="mx-auto mb-4 flex max-w-3xl items-center justify-between print:hidden">
-                <Link href="/purchases" className="inline-flex items-center gap-2 text-sm font-bold text-slate-600"><ArrowRight size={17}/>العودة للمشتريات</Link>
+        <main dir="rtl" className="min-h-screen px-4 py-8 text-slate-900 print:bg-white print:p-0">
+            <div className="mx-auto mb-4 flex max-w-3xl items-center justify-between rounded-[20px] bg-[var(--card)] p-2.5 shadow-[var(--shadow)] print:hidden">
+                <Link href="/purchases" className="btn btn-ghost"><ArrowRight size={17} className="ltr:rotate-180"/>العودة للمشتريات</Link>
                 <Button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2"><Printer size={17}/>طباعة الإيصال</Button>
             </div>
-            <article className="mx-auto max-w-3xl overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200 print:rounded-none print:shadow-none print:ring-0">
-                <header className="relative overflow-hidden bg-slate-950 px-8 py-9 text-white sm:px-12">
-                    <div className="absolute -left-12 -top-20 size-64 rounded-full border-[32px] border-indigo-500/20"/>
+            <article className="mx-auto max-w-3xl overflow-hidden rounded-3xl bg-white shadow-xl print:rounded-none print:shadow-none">
+                <header className="relative overflow-hidden bg-[#12686e] px-8 py-9 text-white [print-color-adjust:exact] sm:px-12 [&_h1]:text-white">
+                    <div className="absolute -left-12 -top-20 size-64 rounded-full border-[32px] border-white/10"/>
                     <div className="relative flex flex-wrap items-start justify-between gap-6">
-                        <div><div className="mb-3 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-indigo-200">إيصال استلام</div><h1 className="text-3xl font-black sm:text-4xl">دفع أجرة النقل</h1><p className="mt-2 text-sm text-slate-300">إيصال نقل داخلي لسيارة</p></div>
+                        <div><div className="mb-3 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white/85">إيصال استلام</div><h1 className="text-3xl font-black sm:text-4xl">دفع أجرة النقل</h1><p className="mt-2 text-sm text-slate-300">إيصال نقل داخلي لسيارة</p></div>
                         <div className="text-left" dir="ltr"><div className="text-xs font-bold uppercase tracking-widest text-slate-400">Receipt No.</div><div className="mt-1 font-mono text-lg font-black">TR-{String(receipt.id).padStart(7, '0')}</div><div className="mt-3 text-xs text-slate-300">{date}</div></div>
                     </div>
                 </header>
