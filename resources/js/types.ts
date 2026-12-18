@@ -1,4 +1,4 @@
-export type Trader = { id: number; name: string; type?: 'trader' | 'company'; phone?: string; email?: string; opening_balance?: string; vehicles_count?: number; consignee_vehicles_count?: number };
+export type Trader = { aliases?: {id:number;name:string}[]; id: number; name: string; type?: 'trader' | 'company'; phone?: string; email?: string; opening_balance?: string; vehicles_count?: number; consignee_vehicles_count?: number };
 export type VehicleMessageLog = { id: number; template_type: 'registration' | 'erbil_arrival'; locale: 'ar' | 'en' | 'ckb' | 'all'; phone?: string; message: string; status: 'sent' | 'failed'; sent_at?: string; reply?: string; replied_at?: string };
 export type VehicleLocation = { id: number; name_ar: string; name_en: string; name_ckb: string; color: string; sort_order: number; enabled: boolean; is_delivery_default: boolean; latitude?: number | null; longitude?: number | null };
 export type ContainerStatus = { id: number; name_ar: string; name_en: string; name_ckb: string; color: string; sort_order: number; enabled: boolean };

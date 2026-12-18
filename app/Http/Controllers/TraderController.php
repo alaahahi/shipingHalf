@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Trader;
+use App\Models\TraderAlias;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,14 +16,15 @@ class TraderController extends Controller
         $search = trim((string) $request->search);
 
         return Inertia::render('Traders/Index', [
-            'traders' => Inertia::scroll(fn () => Trader::withCount(['vehicles', 'consigneeVehicles'])
+            'traders' => Trader::with('aliases:id,trader_id,name')->withCount(['vehicles', 'consigneeVehicles'])
                 ->when($search, fn ($query) => $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhereHas('aliases', fn ($q) => $q->where('normalized_name', 'like', '%'.TraderAlias::keyFor($search).'%'));
                 }))
-                ->latest()->paginate(15)->withQueryString()),
-            'mergeTargets' => Trader::query()->orderBy('name')->get(['id', 'name', 'type']),
+                ->orderByDesc('id')->paginate(25)->withQueryString(),
+            'mergeTargets' => Trader::query()->orderBy('name')->get(['id', 'name', 'type', 'phone']),
             'filters' => ['search' => $search],
         ]);
     }
@@ -35,8 +37,12 @@ class TraderController extends Controller
         $target = Trader::query()->where('type', $trader->type)->findOrFail($data['target_id']);
 
         DB::transaction(function () use ($trader, $target) {
+            $trader->aliases()->update(['trader_id' => $target->id]);
+            if ($trader->name !== 'غير محدد') {
+                TraderAlias::remember($target, $trader->name);
+            }
             DB::table('vehicles')->where('trader_id', $trader->id)->update(['trader_id' => $target->id]);
-            DB::table('vehicles')->where('consignee_trader_id', $trader->id)->update(['consignee_trader_id' => $target->id]);
+            DB::table('vehicles')->where('consignee_trader_id', $trader->id)->update(['consignee_trader_id' => $target->id, 'consignee_name' => $target->name]);
             DB::table('vehicle_message_logs')->where('trader_id', $trader->id)->update(['trader_id' => $target->id]);
 
             $target->update([
@@ -48,6 +54,18 @@ class TraderController extends Controller
         });
 
         return back()->with('success', 'تم دمج التاجر ونقل السيارات وسجل الرسائل والرصيد إلى السجل المختار، ثم حذف السجل المكرر.');
+    }
+
+    public function destroy(Trader $trader)
+    {
+        if ($trader->name === 'غير محدد' || $trader->aliases()->exists() || (float) $trader->opening_balance !== 0.0 ||
+            $trader->vehicles()->withTrashed()->exists() || $trader->consigneeVehicles()->withTrashed()->exists() ||
+            DB::table('vehicle_message_logs')->where('trader_id', $trader->id)->exists()) {
+            return back()->withErrors(['delete' => 'السجل محمي أو مرتبط بسيارات أو رسائل أو رصيد. استخدم الدمج لنقل البيانات.']);
+        }
+        $trader->delete();
+
+        return back()->with('success', 'تم حذف السجل');
     }
 
     public function store(Request $request)
@@ -63,7 +81,21 @@ class TraderController extends Controller
         if ($data['type'] === 'trader' && $trader->consigneeVehicles()->exists()) {
             return back()->withErrors(['type' => 'لا يمكن تغيير النوع إلى تاجر ما دامت الشركة مرتبطة بسيارات كمستلم.']);
         }
-        $trader->update($data);
+        $alias = $request->validate(['alias' => ['nullable', 'string', 'max:255']])['alias'] ?? null;
+        if (filled($alias) && Trader::where('type', $data['type'])->whereKeyNot($trader->id)->where('name', $alias)->exists()) {
+            return back()->withErrors(['alias' => 'هذا الاسم موجود حالياً. استخدم الدمج لنقل بياناته.']);
+        }
+        DB::transaction(function () use ($trader, $data, $alias) {
+            if ($trader->type !== $data['type']) {
+                $keys = $trader->aliases()->pluck('normalized_name');
+                if (TraderAlias::where('type', $data['type'])->whereIn('normalized_name', $keys)->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['type' => 'أحد الأسماء القديمة مرتبط بسجل من النوع الجديد.']);
+                }
+                $trader->aliases()->update(['type' => $data['type']]);
+            }
+            $trader->update($data);
+            if (filled($alias)) TraderAlias::remember($trader, $alias);
+        });
 
         return back()->with('success', 'تم تحديث بيانات التاجر بنجاح');
     }

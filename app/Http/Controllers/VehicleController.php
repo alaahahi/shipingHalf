@@ -31,12 +31,14 @@ class VehicleController extends Controller
     {
         $data = $request->validate(['vehicle_ids' => ['required', 'array', 'min:1'], 'vehicle_ids.*' => ['required', 'integer', 'distinct', 'exists:vehicles,id'], 'vehicle_location_id' => ['required', 'exists:vehicle_locations,id']]);
         $vehicles = Vehicle::whereIn('id', $data['vehicle_ids'])->get();
+        $changedIds = [];
         foreach ($vehicles as $vehicle) {
             if ((int) $vehicle->vehicle_location_id === (int) $data['vehicle_location_id']) continue;
+            $changedIds[] = $vehicle->id;
             $vehicle->locationHistory()->create(['from_location_id' => $vehicle->vehicle_location_id, 'to_location_id' => $data['vehicle_location_id'], 'note' => 'تحديث موقع جماعي', 'changed_at' => now()]);
             $vehicle->update(['vehicle_location_id' => $data['vehicle_location_id']]);
         }
-        return back()->with('success', 'تم تحديث موقع السيارات المحددة.');
+        return back()->with('location_changes', $changedIds)->with('success', 'تم تحديث موقع السيارات المحددة.');
     }
 
     public function store(Request $request)

@@ -22,7 +22,11 @@ class HandleInertiaRequests extends Middleware
 
                 return $logo ? route('branding.logo').'?v='.filemtime(Storage::disk('local')->path($logo)) : null;
             },
-        ], 'flash' => [
+        ], 'locationChanges' => function () use ($request) {
+            $ids = $request->session()->get('location_changes', []);
+            return $ids ? \App\Models\Vehicle::with(['trader:id,name,phone', 'consigneeTrader:id,name,phone', 'location:id,name_ar'])
+                ->whereIn('id', $ids)->get(['id','vin','make','model','vehicle_location_id','trader_id','consignee_trader_id','crossing_point']) : [];
+        }, 'flash' => [
             'success' => fn () => $request->session()->get('success'),
             'import_preview' => fn () => $request->session()->get('import_preview'),
             'google_sheet_sync_report' => fn () => $request->session()->get('google_sheet_sync_report'),
