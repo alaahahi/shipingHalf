@@ -1,3 +1,4 @@
+import LocationMessage from '../../components/LocationMessage';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardCheck, LoaderCircle, Plus, Search } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
@@ -17,7 +18,7 @@ const vehicleColumns = [
     ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
 type VehicleColumn = typeof vehicleColumns[number][0];
-const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'source', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'transport', 'road_cost', 'total_cost'];
+const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'source', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'status', 'transport', 'road_cost', 'total_cost'];
 
 export default function Vehicles({ vehicles, traders, companies, vehicleLocations, sources, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; vehicleLocations: { id:number; name_ar:string; name_en:string }[]; sources: string[]; filters: { search?: string; location?:string; source?:string; approval?:string; status?:string } }) {
     const { locale } = useLocale();
@@ -118,7 +119,9 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
             case 'road_cost': return <span className="font-bold">{money(vehicle.road_cost ?? 0)}</span>;
             case 'total_cost': return <span className="font-black">{money(vehicle.total_cost)}</span>;
             case 'lot_no': return vehicle.lot_no || '—';
-            case 'status': return vehicle.status || '—';
+            case 'status': return <><div>{vehicle.status}</div><Select aria-label="موقع السيارة" value={vehicle.vehicle_location_id ?? ''} onChange={event => router.put('/vehicles/' + vehicle.id + '/location', {vehicle_location_id:event.target.value}, {preserveScroll:true})}>
+                <option disabled value="">اختر الموقع</option>{vehicleLocations.map(loc => <option key={loc.id} value={loc.id}>{loc.name_ar}</option>)}
+            </Select></>;
             case 'created_at': return vehicle.created_at || '—';
         }
     };
@@ -158,5 +161,6 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
                 <div className="flex justify-end border-t pt-4"><Button disabled={approvalForm.processing}>{approvalForm.processing ? 'جارٍ الحفظ...' : 'حفظ الموافقة'}</Button></div>
             </form>
         </Modal>
+        <LocationMessage/>
     </AppLayout>;
 }

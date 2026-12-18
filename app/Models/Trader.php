@@ -17,6 +17,11 @@ class Trader extends Model
         return ['opening_balance' => 'decimal:2'];
     }
 
+    public function aliases()
+    {
+        return $this->hasMany(TraderAlias::class);
+    }
+
     public function vehicles()
     {
         return $this->hasMany(Vehicle::class);

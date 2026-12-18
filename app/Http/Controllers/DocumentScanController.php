@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Trader;
+use App\Models\TraderAlias;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,7 @@ class DocumentScanController extends Controller
         $summary = DB::transaction(function () use ($data) {
             $trader = filled($data['trader_id'] ?? null)
                 ? Trader::findOrFail($data['trader_id'])
-                : Trader::firstOrCreate(['name' => trim($data['company_name'])], ['opening_balance' => 0]);
+                : (TraderAlias::resolve($data['company_name']) ?? Trader::firstOrCreate(['name' => trim($data['company_name'])], ['opening_balance' => 0]));
             $created = 0;
             $updated = 0;
 
@@ -210,6 +211,9 @@ class DocumentScanController extends Controller
 
     private function bestTraderMatch(string $company, $traders): ?array
     {
+        if ($target = TraderAlias::resolve($company)) {
+            return $target->only(['id', 'name', 'phone']) + ['score' => 100];
+        }
         $needle = $this->normaliseCompany($company);
         $best = $traders->map(function (Trader $trader) use ($needle) {
             similar_text($needle, $this->normaliseCompany($trader->name), $score);

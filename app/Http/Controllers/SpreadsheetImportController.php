@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Container;
 use App\Models\ContainerStatus;
 use App\Models\Trader;
+use App\Models\TraderAlias;
 use App\Models\Vehicle;
 use App\Services\SpreadsheetReader;
 use App\Services\GoogleSheetsService;
@@ -105,16 +106,20 @@ class SpreadsheetImportController extends Controller
         }
         $duplicateVins = 0;
         $identifierKeys = [];
+        $owners = [];
         $duplicateLabel = $type === 'vehicles' ? 'رقم الشاصي (VIN)' : 'رقم الحاوية';
         $existingMatchLabel = $type === 'vehicles' ? 'شاصي موجود بالنظام' : 'حاوية موجودة بالنظام';
         $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
         foreach ($dataRows as $row) {
             $data = $this->map($headers, $row);
             $identifier = $type === 'vehicles'
-                ? strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['vin', 'رقمالشاصي']) ?? ''))
+                ? strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''))
                 : strtoupper(trim($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteyner']) ?? ''));
             if ($identifier === '') continue;
             if (isset($identifierKeys[$identifier])) $duplicateVins++;
+            if ($type === 'vehicles' && strlen($identifier) >= 11 && !isset($identifierKeys[$identifier])) {
+                $owners[$identifier] = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
+            }
             $identifierKeys[$identifier] = true;
         }
         $existingMatches = [];
@@ -246,7 +251,25 @@ class SpreadsheetImportController extends Controller
             'documents' => $documents,
         ]);
 
+        $assigned = [];
+        foreach (array_chunk(array_keys($owners), 400) as $chunk) {
+            $assigned += Vehicle::whereIn('vin', $chunk)->pluck('trader_id', 'vin')->all();
+        }
+        $resolvedOwners = [];
+        $aliasIds = [];
+        foreach ($owners as $vin => $name) {
+            if (!$name || isset($assigned[$vin])) continue;
+            $key = TraderAlias::keyFor($name);
+            if (!array_key_exists($key, $aliasIds)) {
+                $aliasIds[$key] = TraderAlias::resolve($name)?->id;
+            }
+            if ($aliasIds[$key]) $resolvedOwners[$vin] = $aliasIds[$key];
+        }
         $preview = [
+            'resolvedOwners' => $resolvedOwners,
+            'owners' => $owners,
+            'assigned' => $assigned,
+            'traders' => $owners ? Trader::orderBy('name')->get(['id','name','phone']) : [],
             'token' => $token,
             'type' => $type,
             'name' => $validated['file']->getClientOriginalName(),
@@ -425,7 +448,11 @@ class SpreadsheetImportController extends Controller
             $message = 'انتهت صلاحية المعاينة. ارفع الملف مرة أخرى.';
             return $request->expectsJson() ? response()->json(['message' => $message], 422) : back()->withErrors(['file' => $message]);
         }
-        $unknown = Trader::firstOrCreate(['name' => 'غير محدد'], ['opening_balance' => 0]);
+        $choices = $request->validate(['owners' => ['sometimes', 'array'], 'owners.*' => ['integer', 'min:1']])['owners'] ?? [];
+        $selected = Trader::whereIntegerInRaw('id', array_values($choices))->get()->keyBy('id');
+        if (array_diff($choices, $selected->keys()->all())) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['owners' => 'تغيّر أحد التجار. أعد المعاينة.']);
+        }
         $imported = 0;
         $updated = 0;
         $skipped = 0;
@@ -452,10 +479,13 @@ class SpreadsheetImportController extends Controller
             $stockConflict = $stock ? Vehicle::withTrashed()->where('stock_no', $stock)->when($existingVehicle, fn ($query) => $query->where('id', '!=', $existingVehicle->id))->exists() : false;
             if ($stockConflict || ($existingVehicle && $existingVehicle->trashed())) { $skipped++; if ($isGoogleSheet) $syncSkipped[] = ['stock_no' => $stock, 'vin' => $vin, 'vehicle' => $description ?: 'سيارة غير محددة', 'reason' => $existingVehicle?->trashed() ? 'السيارة محذوفة من النظام.' : 'رقم المخزون مستخدم لسيارة أخرى.']; continue; }
             $traderName = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
-            $trader = $traderName ? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]) : $unknown;
+            $trader = isset($choices[$vin]) ? $selected[$choices[$vin]] : $existingVehicle?->trader;
+            $fromFile = !$trader;
+            if (!$trader && $traderName) $trader = TraderAlias::resolve($traderName);
+            $trader ??= Trader::firstOrCreate(['name' => $traderName ?: 'غير محدد'], ['opening_balance' => 0]);
             $relatedChanges = [];
             $traderPhone = $this->value($data, ['هاتفالتاجر', 'رقمالهاتف', 'traderphone', 'phone']);
-            if ($traderPhone && ! $trader->phone) {
+            if ($fromFile && $traderName && $traderPhone && ! $trader->phone) {
                 $previousPhone = $trader->phone;
                 $trader->update(['phone' => $traderPhone]);
                 if ($isGoogleSheet) $relatedChanges[] = ['field' => 'trader_phone', 'label' => 'هاتف الشركة المصدرة', 'old' => $previousPhone, 'new' => $trader->phone];
@@ -498,7 +528,10 @@ class SpreadsheetImportController extends Controller
                 'delivery_approval_note' => $deliveryApproved ? ($existingVehicle?->delivery_approval_note ?: ($isGoogleSheet ? 'موافقة من Google Sheets - Discharge' : 'موافقة من Excel النجوم')) : null,
             ];
             $consignee = $vehicleData['consignee_name'];
-            if ($consignee) {
+            if ($existingVehicle?->consigneeTrader) {
+                $consigneeTrader = $existingVehicle->consigneeTrader;
+                $vehicleData['consignee_name'] = $consigneeTrader->name;
+            } elseif ($consignee) {
                 $phone = $this->value($data, ['رقمهاتفالمستلم', 'هاتفالمستلم', 'consigneephone', 'recipientphone', 'companyphone2', 'companyphone']);
                 if (preg_match('/(?:\\+?\\d[\\d\\s().-]{6,}\\d)/u', $consignee, $match)) {
                     $phone ??= preg_replace('/[^0-9+]/', '', $match[0]);
@@ -506,15 +539,16 @@ class SpreadsheetImportController extends Controller
                 }
                 $phone = $phone ? preg_replace('/[^0-9+]/', '', $phone) : null;
                 if ($consignee !== '') {
-                    $consigneeTrader = Trader::firstOrCreate(['name' => $consignee], ['opening_balance' => 0, 'phone' => $phone, 'type' => 'company']);
+                    $consigneeTrader = TraderAlias::resolve($consignee, true)
+                        ?? Trader::firstOrCreate(['name' => $consignee, 'type' => 'company'], ['opening_balance' => 0, 'phone' => $phone]);
                     $previousConsigneePhone = $consigneeTrader->phone;
                     $traderUpdates = [];
                     if ($consigneeTrader->type !== 'company') $traderUpdates['type'] = 'company';
-                    if ($phone && $consigneeTrader->phone !== $phone) $traderUpdates['phone'] = $phone;
+                    if ($phone && !$consigneeTrader->phone) $traderUpdates['phone'] = $phone;
                     if ($traderUpdates) $consigneeTrader->update($traderUpdates);
                     if ($isGoogleSheet && $previousConsigneePhone !== $consigneeTrader->phone) $relatedChanges[] = ['field' => 'consignee_phone', 'label' => 'هاتف الشركة المستلمة', 'old' => $previousConsigneePhone, 'new' => $consigneeTrader->phone];
                     $vehicleData['consignee_trader_id'] = $consigneeTrader->id;
-                    $vehicleData['consignee_name'] = $consignee;
+                    $vehicleData['consignee_name'] = $consigneeTrader->name;
                 } else {
                     $consigneeTrader = null;
                 }

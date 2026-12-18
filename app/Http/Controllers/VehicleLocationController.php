@@ -44,7 +44,7 @@ class VehicleLocationController extends Controller
             $vehicle->update(['vehicle_location_id' => $data['vehicle_location_id']]);
         });
 
-        return back()->with('success', 'تم تحديث موقع السيارة وحفظه في السجل.');
+        return back()->with('location_changes', [$vehicle->id])->with('success', 'تم تحديث موقع السيارة وحفظه في السجل.');
     }
 
     private function validated(Request $request): array

@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/traders', [TraderController::class, 'index'])->name('traders.index');
     Route::post('/traders', [TraderController::class, 'store'])->name('traders.store');
+    Route::delete('/traders/{trader}', [TraderController::class, 'destroy'])->name('traders.destroy');
     Route::put('/traders/{trader}', [TraderController::class, 'update'])->name('traders.update');
     Route::post('/traders/{trader}/merge', [TraderController::class, 'merge'])->name('traders.merge');
 
