@@ -50,7 +50,7 @@ class PurchaseController extends Controller
             'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'),
             'deliveries' => in_array('deliveries', array_map('trim', explode(',', $request->header('X-Inertia-Partial-Data', ''))))
                 ? Vehicle::query()
-                    ->with(['trader', 'consigneeTrader', 'location', 'attachments'])
+                    ->with(['trader', 'consigneeTrader', 'location', 'attachments', 'container:id,container_no'])
                     ->where('status', 'purchased')
                     ->whereHas('location', fn ($q) => $q->where('is_delivery_default', true))
                     ->when($extraFilters['location'] ?? null, fn ($q, $loc) => $q->where('vehicle_location_id', $loc))
@@ -61,7 +61,7 @@ class PurchaseController extends Controller
                     ->when($search, fn ($q) => $q->matchingSearch($search))
                     ->orderByRaw('CASE WHEN delivery_approved_at IS NULL THEN 0 ELSE 1 END')
                     ->orderByDesc('id')
-                    ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
+                    ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'container_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
                 : null,
         ]);
     }

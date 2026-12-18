@@ -10,7 +10,7 @@ class VehiclesController extends Controller
 {
     public function index(Request $request)
     {
-        $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location'])
+        $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location', 'container:id,container_no'])
             ->whereNull('deleted_at')
             ->orderByDesc('created_at')
             ->get()
@@ -18,6 +18,7 @@ class VehiclesController extends Controller
                 'id'               => $v->id,
                 'stock_no'         => $v->stock_no,
                 'vin'              => $v->vin,
+                'container_no'     => $v->container?->container_no,
                 'make'             => $v->make,
                 'model'            => $v->model,
                 'year'             => $v->year,

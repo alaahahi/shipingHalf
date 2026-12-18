@@ -10,7 +10,7 @@ class ReleaseApprovalsController extends Controller
 {
     public function index(Request $request)
     {
-        $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'attachments'])
+        $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'attachments', 'container:id,container_no'])
             ->whereNotNull('delivery_approved_at')
             ->whereNull('deleted_at')
             ->orderByDesc('delivery_approved_at')
@@ -29,6 +29,7 @@ class ReleaseApprovalsController extends Controller
 
                 return [
                     'vin'                    => $v->vin,
+                    'container_no'           => $v->container?->container_no,
                     'make'                   => $v->make,
                     'model'                  => $v->model,
                     'year'                   => $v->year,
