@@ -36,6 +36,7 @@ class PurchaseDeliveryTabTest extends TestCase
             'make'     => 'Toyota',
             'model'    => 'Camry',
             'status'   => 'purchased',
+            'vehicle_location_id' => VehicleLocation::where('is_delivery_default', true)->value('id'),
         ], $attributes));
     }
 
@@ -64,25 +65,36 @@ class PurchaseDeliveryTabTest extends TestCase
         $this->assertNull($response->original->getData()['page']['props']['deliveries']);
     }
 
-    public function test_deliveries_returns_only_pending_by_default(): void
+    private function delivered(): VehicleLocation
+    {
+        return VehicleLocation::where('is_delivery_default', true)->firstOrFail();
+    }
+
+    public function test_deliveries_returns_only_vehicles_in_the_delivered_stage(): void
     {
         $this->actingAs($this->user());
-        $this->vehicle(['delivery_approved_at' => null]);
-        $this->vehicle(['delivery_approved_at' => null]);
-        $this->vehicle(['delivery_approved_at' => now()]); // approved — excluded
-        $this->vehicle(['status' => 'sold']);               // sold — excluded
+        $port = $this->location('الميناء')->id;
+
+        $expected = [
+            $this->vehicle()->id,
+            $this->vehicle(['delivery_approved_at' => now()])->id,
+        ];
+        $this->vehicle(['vehicle_location_id' => $port]);
+        $this->vehicle(['vehicle_location_id' => $port, 'delivery_approved_at' => now()]);
+        $this->vehicle(['vehicle_location_id' => null]);
+        $this->vehicle(['status' => 'sold']);
 
         $data = $this->get('/purchases', $this->partialHeaders())
             ->assertOk()
             ->json('props.deliveries');
 
-        $this->assertCount(2, $data);
+        $this->assertEqualsCanonicalizing($expected, array_column($data, 'id'));
     }
 
     public function test_deliveries_filters_by_location(): void
     {
         $this->actingAs($this->user());
-        $port      = $this->location('الميناء');
+        $port      = $this->delivered();
         $warehouse = $this->location('المستودع');
 
         $this->vehicle(['vehicle_location_id' => $port->id]);

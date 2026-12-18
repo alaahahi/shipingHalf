@@ -1,370 +1,370 @@
 {
-  "_AppLayout-C6Y7Pkrj.js": {
-    "file": "assets/AppLayout-C6Y7Pkrj.js",
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff": {
+    "file": "assets/cairo-arabic-400-normal-CAYwymWN.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2": {
+    "file": "assets/cairo-arabic-400-normal-DN15VWMM.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff": {
+    "file": "assets/cairo-arabic-500-normal-BADfnM6v.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff2": {
+    "file": "assets/cairo-arabic-500-normal-DDl0i4Xv.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff": {
+    "file": "assets/cairo-arabic-600-normal-B3EOalmC.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff2": {
+    "file": "assets/cairo-arabic-600-normal-rkrvveqO.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff": {
+    "file": "assets/cairo-arabic-700-normal-CyOqhaeK.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2": {
+    "file": "assets/cairo-arabic-700-normal-D3nDedWX.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff": {
+    "file": "assets/cairo-arabic-800-normal-CVTPwINa.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff2": {
+    "file": "assets/cairo-arabic-800-normal-G1qvPr6G.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff": {
+    "file": "assets/cairo-arabic-900-normal-dTOb6H7Y.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2": {
+    "file": "assets/cairo-arabic-900-normal-DNm2WYV7.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff": {
+    "file": "assets/cairo-latin-400-normal-b1R3q6Pf.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff2": {
+    "file": "assets/cairo-latin-400-normal-Dh7otpdh.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff": {
+    "file": "assets/cairo-latin-500-normal-DkdkMETP.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff2": {
+    "file": "assets/cairo-latin-500-normal-D-WQsSKQ.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff": {
+    "file": "assets/cairo-latin-600-normal-buYOP1M3.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff2": {
+    "file": "assets/cairo-latin-600-normal-mGS0uvCM.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff": {
+    "file": "assets/cairo-latin-700-normal-6fcUy4Rc.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff2": {
+    "file": "assets/cairo-latin-700-normal-C3GYtKbV.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff": {
+    "file": "assets/cairo-latin-800-normal-ReWrxM5E.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff2": {
+    "file": "assets/cairo-latin-800-normal-BBdTpBXf.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff": {
+    "file": "assets/cairo-latin-900-normal-YbAqUPRv.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff2": {
+    "file": "assets/cairo-latin-900-normal-CZYZHNME.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff": {
+    "file": "assets/cairo-latin-ext-400-normal-C_BIE9Qe.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff2": {
+    "file": "assets/cairo-latin-ext-400-normal-xCL67Y2R.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff": {
+    "file": "assets/cairo-latin-ext-500-normal-De4OTi8O.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff2": {
+    "file": "assets/cairo-latin-ext-500-normal-DxXN6Mb5.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff": {
+    "file": "assets/cairo-latin-ext-600-normal-DAfLYaOC.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff2": {
+    "file": "assets/cairo-latin-ext-600-normal-DuRnqffh.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff": {
+    "file": "assets/cairo-latin-ext-700-normal-htXca11Z.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff2": {
+    "file": "assets/cairo-latin-ext-700-normal-Cscux539.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff": {
+    "file": "assets/cairo-latin-ext-800-normal-RObK5hVW.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff2": {
+    "file": "assets/cairo-latin-ext-800-normal-ChnkP8hn.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff": {
+    "file": "assets/cairo-latin-ext-900-normal-BVFDAocv.woff",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff"
+  },
+  "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff2": {
+    "file": "assets/cairo-latin-ext-900-normal-B_6SsW4a.woff2",
+    "src": "../../../node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff": {
+    "file": "assets/urbanist-latin-400-normal-BHTGe-Vj.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff2": {
+    "file": "assets/urbanist-latin-400-normal-ClbGNxcV.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff": {
+    "file": "assets/urbanist-latin-500-normal-DpQ4Tjrd.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff2": {
+    "file": "assets/urbanist-latin-500-normal-CTXUkCRo.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff": {
+    "file": "assets/urbanist-latin-600-normal-cDQtY_pk.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff2": {
+    "file": "assets/urbanist-latin-600-normal-BuXRW95m.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff": {
+    "file": "assets/urbanist-latin-700-normal-Zdugn5sa.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff2": {
+    "file": "assets/urbanist-latin-700-normal-BtsT2zLv.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff": {
+    "file": "assets/urbanist-latin-ext-400-normal-AR80KGOc.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff2": {
+    "file": "assets/urbanist-latin-ext-400-normal-DZynuzUy.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff": {
+    "file": "assets/urbanist-latin-ext-500-normal-DU_MVRy-.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff2": {
+    "file": "assets/urbanist-latin-ext-500-normal-DjtxgPdH.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff": {
+    "file": "assets/urbanist-latin-ext-600-normal-D22gvnSM.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff2": {
+    "file": "assets/urbanist-latin-ext-600-normal-Edu9tcYw.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff2"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff": {
+    "file": "assets/urbanist-latin-ext-700-normal-LzPfOSk1.woff",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff"
+  },
+  "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff2": {
+    "file": "assets/urbanist-latin-ext-700-normal-B8Y3NOrp.woff2",
+    "src": "../../../node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff2"
+  },
+  "../../../node_modules/leaflet/dist/images/layers-2x.png": {
+    "file": "assets/layers-2x-Bpkbi35X.png",
+    "src": "../../../node_modules/leaflet/dist/images/layers-2x.png"
+  },
+  "../../../node_modules/leaflet/dist/images/layers.png": {
+    "file": "assets/layers-BWBAp2CZ.png",
+    "src": "../../../node_modules/leaflet/dist/images/layers.png"
+  },
+  "../../../node_modules/leaflet/dist/images/marker-icon.png": {
+    "file": "assets/marker-icon-hN30_KVU.png",
+    "src": "../../../node_modules/leaflet/dist/images/marker-icon.png"
+  },
+  "../../../node_modules/pdfjs-dist/build/pdf.mjs": {
+    "file": "assets/pdf-DnloWjiT.js",
+    "name": "pdf",
+    "src": "../../../node_modules/pdfjs-dist/build/pdf.mjs",
+    "isDynamicEntry": true
+  },
+  "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs": {
+    "file": "assets/pdf.worker.min-CIqJB0yW.mjs",
+    "src": "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
+  },
+  "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url": {
+    "file": "assets/pdf.worker.min-CXRAt8b1.js",
+    "name": "pdf.worker.min",
+    "src": "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
+    "isDynamicEntry": true,
+    "assets": [
+      "assets/pdf.worker.min-CIqJB0yW.mjs"
+    ]
+  },
+  "_AppLayout-ONHhNLB8.js": {
+    "file": "assets/AppLayout-ONHhNLB8.js",
     "name": "AppLayout",
     "imports": [
       "resources/js/app.tsx",
-      "_UI-hVDX3z9L.js",
-      "_boxes-h8d148Rf.js"
+      "_UI-DmboxB-t.js",
+      "_boxes-Dxu7xCt7.js"
     ]
   },
-  "_GoogleSheetSyncReportModal-C44CfLFe.js": {
-    "file": "assets/GoogleSheetSyncReportModal-C44CfLFe.js",
+  "_GoogleSheetSyncReportModal-Bve7StgJ.js": {
+    "file": "assets/GoogleSheetSyncReportModal-Bve7StgJ.js",
     "name": "GoogleSheetSyncReportModal",
     "imports": [
-      "_UI-hVDX3z9L.js",
+      "_UI-DmboxB-t.js",
       "resources/js/app.tsx",
-      "_plus-h1ukmtO3.js",
-      "_circle-check-DSKkm-Bb.js"
+      "_plus-DtfZ_68b.js",
+      "_circle-check-CEQqPOYL.js"
     ]
   },
-  "_LocationMessage-DEDAiVYT.js": {
-    "file": "assets/LocationMessage-DEDAiVYT.js",
+  "_LocationMessage-CoslwpMB.js": {
+    "file": "assets/LocationMessage-CoslwpMB.js",
     "name": "LocationMessage",
     "imports": [
-      "_UI-hVDX3z9L.js",
+      "_UI-DmboxB-t.js",
       "resources/js/app.tsx"
     ]
   },
-  "_SpreadsheetImport-BM7B10Np.js": {
-    "file": "assets/SpreadsheetImport-BM7B10Np.js",
+  "_SpreadsheetImport-CPBv9zK0.js": {
+    "file": "assets/SpreadsheetImport-CPBv9zK0.js",
     "name": "SpreadsheetImport",
     "imports": [
-      "_UI-hVDX3z9L.js",
+      "_UI-DmboxB-t.js",
       "resources/js/app.tsx",
-      "_GoogleSheetSyncReportModal-C44CfLFe.js",
-      "_file-text-BlqdDBxY.js"
+      "_GoogleSheetSyncReportModal-Bve7StgJ.js",
+      "_file-text-glkPLVLS.js"
     ]
   },
-  "_UI-hVDX3z9L.js": {
-    "file": "assets/UI-hVDX3z9L.js",
+  "_UI-DmboxB-t.js": {
+    "file": "assets/UI-DmboxB-t.js",
     "name": "UI",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_VehicleSaleModal-BZ-WbH0r.js": {
-    "file": "assets/VehicleSaleModal-BZ-WbH0r.js",
+  "_VehicleSaleModal-D6FcauZ9.js": {
+    "file": "assets/VehicleSaleModal-D6FcauZ9.js",
     "name": "VehicleSaleModal",
     "imports": [
       "resources/js/app.tsx",
-      "_UI-hVDX3z9L.js",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_circle-check-DSKkm-Bb.js"
+      "_UI-DmboxB-t.js",
+      "_AppLayout-ONHhNLB8.js",
+      "_circle-check-CEQqPOYL.js"
     ]
   },
-  "_arrow-right-D2QoUuYF.js": {
-    "file": "assets/arrow-right-D2QoUuYF.js",
+  "_arrow-right-DxKAEo50.js": {
+    "file": "assets/arrow-right-DxKAEo50.js",
     "name": "arrow-right",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_boxes-h8d148Rf.js": {
-    "file": "assets/boxes-h8d148Rf.js",
+  "_boxes-Dxu7xCt7.js": {
+    "file": "assets/boxes-Dxu7xCt7.js",
     "name": "boxes",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_circle-check-DSKkm-Bb.js": {
-    "file": "assets/circle-check-DSKkm-Bb.js",
+  "_circle-check-CEQqPOYL.js": {
+    "file": "assets/circle-check-CEQqPOYL.js",
     "name": "circle-check",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_file-text-BlqdDBxY.js": {
-    "file": "assets/file-text-BlqdDBxY.js",
+  "_file-text-glkPLVLS.js": {
+    "file": "assets/file-text-glkPLVLS.js",
     "name": "file-text",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_index-BTsfYS0M.js": {
-    "file": "assets/index-BTsfYS0M.js",
+  "_index-1dDf8WMC.js": {
+    "file": "assets/index-1dDf8WMC.js",
     "name": "index",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_message-circle-B8U1Lp1d.js": {
-    "file": "assets/message-circle-B8U1Lp1d.js",
+  "_message-circle-BdSWuhWU.js": {
+    "file": "assets/message-circle-BdSWuhWU.js",
     "name": "message-circle",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_paperclip--dSSyfFA.js": {
-    "file": "assets/paperclip--dSSyfFA.js",
+  "_paperclip-DsdFqTuw.js": {
+    "file": "assets/paperclip-DsdFqTuw.js",
     "name": "paperclip",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_pencil-Coi93-3I.js": {
-    "file": "assets/pencil-Coi93-3I.js",
+  "_pencil-CN_daeTz.js": {
+    "file": "assets/pencil-CN_daeTz.js",
     "name": "pencil",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_plus-h1ukmtO3.js": {
-    "file": "assets/plus-h1ukmtO3.js",
+  "_plus-DtfZ_68b.js": {
+    "file": "assets/plus-DtfZ_68b.js",
     "name": "plus",
     "imports": [
-      "_UI-hVDX3z9L.js"
+      "_UI-DmboxB-t.js"
     ]
   },
-  "_trash-CZYgcAtB.js": {
-    "file": "assets/trash-CZYgcAtB.js",
+  "_trash-B1Qge7d_.js": {
+    "file": "assets/trash-B1Qge7d_.js",
     "name": "trash",
     "imports": [
-      "_UI-hVDX3z9L.js"
-    ]
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff": {
-    "file": "assets/cairo-arabic-400-normal-CAYwymWN.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2": {
-    "file": "assets/cairo-arabic-400-normal-DN15VWMM.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff": {
-    "file": "assets/cairo-arabic-500-normal-BADfnM6v.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff2": {
-    "file": "assets/cairo-arabic-500-normal-DDl0i4Xv.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff": {
-    "file": "assets/cairo-arabic-600-normal-B3EOalmC.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff2": {
-    "file": "assets/cairo-arabic-600-normal-rkrvveqO.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff": {
-    "file": "assets/cairo-arabic-700-normal-CyOqhaeK.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2": {
-    "file": "assets/cairo-arabic-700-normal-D3nDedWX.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff": {
-    "file": "assets/cairo-arabic-800-normal-CVTPwINa.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff2": {
-    "file": "assets/cairo-arabic-800-normal-G1qvPr6G.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff": {
-    "file": "assets/cairo-arabic-900-normal-dTOb6H7Y.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2": {
-    "file": "assets/cairo-arabic-900-normal-DNm2WYV7.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff": {
-    "file": "assets/cairo-latin-400-normal-b1R3q6Pf.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff2": {
-    "file": "assets/cairo-latin-400-normal-Dh7otpdh.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-400-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff": {
-    "file": "assets/cairo-latin-500-normal-DkdkMETP.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff2": {
-    "file": "assets/cairo-latin-500-normal-D-WQsSKQ.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-500-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff": {
-    "file": "assets/cairo-latin-600-normal-buYOP1M3.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff2": {
-    "file": "assets/cairo-latin-600-normal-mGS0uvCM.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-600-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff": {
-    "file": "assets/cairo-latin-700-normal-6fcUy4Rc.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff2": {
-    "file": "assets/cairo-latin-700-normal-C3GYtKbV.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff": {
-    "file": "assets/cairo-latin-800-normal-ReWrxM5E.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff2": {
-    "file": "assets/cairo-latin-800-normal-BBdTpBXf.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff": {
-    "file": "assets/cairo-latin-900-normal-YbAqUPRv.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff2": {
-    "file": "assets/cairo-latin-900-normal-CZYZHNME.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff": {
-    "file": "assets/cairo-latin-ext-400-normal-C_BIE9Qe.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff2": {
-    "file": "assets/cairo-latin-ext-400-normal-xCL67Y2R.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-400-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff": {
-    "file": "assets/cairo-latin-ext-500-normal-De4OTi8O.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff2": {
-    "file": "assets/cairo-latin-ext-500-normal-DxXN6Mb5.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-500-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff": {
-    "file": "assets/cairo-latin-ext-600-normal-DAfLYaOC.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff2": {
-    "file": "assets/cairo-latin-ext-600-normal-DuRnqffh.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-600-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff": {
-    "file": "assets/cairo-latin-ext-700-normal-htXca11Z.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff2": {
-    "file": "assets/cairo-latin-ext-700-normal-Cscux539.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-700-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff": {
-    "file": "assets/cairo-latin-ext-800-normal-RObK5hVW.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff2": {
-    "file": "assets/cairo-latin-ext-800-normal-ChnkP8hn.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-800-normal.woff2"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff": {
-    "file": "assets/cairo-latin-ext-900-normal-BVFDAocv.woff",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff"
-  },
-  "node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff2": {
-    "file": "assets/cairo-latin-ext-900-normal-B_6SsW4a.woff2",
-    "src": "node_modules/@fontsource/cairo/files/cairo-latin-ext-900-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff": {
-    "file": "assets/urbanist-latin-400-normal-BHTGe-Vj.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff2": {
-    "file": "assets/urbanist-latin-400-normal-ClbGNxcV.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-400-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff": {
-    "file": "assets/urbanist-latin-500-normal-DpQ4Tjrd.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff2": {
-    "file": "assets/urbanist-latin-500-normal-CTXUkCRo.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-500-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff": {
-    "file": "assets/urbanist-latin-600-normal-cDQtY_pk.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff2": {
-    "file": "assets/urbanist-latin-600-normal-BuXRW95m.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-600-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff": {
-    "file": "assets/urbanist-latin-700-normal-Zdugn5sa.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff2": {
-    "file": "assets/urbanist-latin-700-normal-BtsT2zLv.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-700-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff": {
-    "file": "assets/urbanist-latin-ext-400-normal-AR80KGOc.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff2": {
-    "file": "assets/urbanist-latin-ext-400-normal-DZynuzUy.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-400-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff": {
-    "file": "assets/urbanist-latin-ext-500-normal-DU_MVRy-.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff2": {
-    "file": "assets/urbanist-latin-ext-500-normal-DjtxgPdH.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-500-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff": {
-    "file": "assets/urbanist-latin-ext-600-normal-D22gvnSM.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff2": {
-    "file": "assets/urbanist-latin-ext-600-normal-Edu9tcYw.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-600-normal.woff2"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff": {
-    "file": "assets/urbanist-latin-ext-700-normal-LzPfOSk1.woff",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff"
-  },
-  "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff2": {
-    "file": "assets/urbanist-latin-ext-700-normal-B8Y3NOrp.woff2",
-    "src": "node_modules/@fontsource/urbanist/files/urbanist-latin-ext-700-normal.woff2"
-  },
-  "node_modules/leaflet/dist/images/layers-2x.png": {
-    "file": "assets/layers-2x-Bpkbi35X.png",
-    "src": "node_modules/leaflet/dist/images/layers-2x.png"
-  },
-  "node_modules/leaflet/dist/images/layers.png": {
-    "file": "assets/layers-BWBAp2CZ.png",
-    "src": "node_modules/leaflet/dist/images/layers.png"
-  },
-  "node_modules/leaflet/dist/images/marker-icon.png": {
-    "file": "assets/marker-icon-hN30_KVU.png",
-    "src": "node_modules/leaflet/dist/images/marker-icon.png"
-  },
-  "node_modules/pdfjs-dist/build/pdf.mjs": {
-    "file": "assets/pdf-DnloWjiT.js",
-    "name": "pdf",
-    "src": "node_modules/pdfjs-dist/build/pdf.mjs",
-    "isDynamicEntry": true
-  },
-  "node_modules/pdfjs-dist/build/pdf.worker.min.mjs": {
-    "file": "assets/pdf.worker.min-CIqJB0yW.mjs",
-    "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
-  },
-  "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url": {
-    "file": "assets/pdf.worker.min-CXRAt8b1.js",
-    "name": "pdf.worker.min",
-    "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
-    "isDynamicEntry": true,
-    "assets": [
-      "assets/pdf.worker.min-CIqJB0yW.mjs"
+      "_UI-DmboxB-t.js"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BrIxPfSi.css",
+    "file": "assets/app-CivCjRwf.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -373,7 +373,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-C67ttLj7.js",
+    "file": "assets/app-pVjuwisC.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -396,7 +396,7 @@
     ],
     "css": [
       "assets/app-iZUHA6WF.css",
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ],
     "assets": [
       "assets/urbanist-latin-ext-400-normal-DZynuzUy.woff2",
@@ -454,199 +454,199 @@
     ]
   },
   "resources/js/pages/Auth/Login.tsx": {
-    "file": "assets/Login-BlZfdivL.js",
+    "file": "assets/Login-DokNdVMh.js",
     "name": "Login",
     "src": "resources/js/pages/Auth/Login.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UI-hVDX3z9L.js",
-      "_boxes-h8d148Rf.js"
+      "_UI-DmboxB-t.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Containers/Index.tsx": {
-    "file": "assets/Index-CFWnEoGY.js",
+    "file": "assets/Index-CUL_FA_k.js",
     "name": "Index",
     "src": "resources/js/pages/Containers/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_SpreadsheetImport-BM7B10Np.js",
-      "_UI-hVDX3z9L.js",
-      "_paperclip--dSSyfFA.js",
-      "_file-text-BlqdDBxY.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js",
-      "_GoogleSheetSyncReportModal-C44CfLFe.js",
-      "_circle-check-DSKkm-Bb.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_SpreadsheetImport-CPBv9zK0.js",
+      "_UI-DmboxB-t.js",
+      "_paperclip-DsdFqTuw.js",
+      "_file-text-glkPLVLS.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js",
+      "_GoogleSheetSyncReportModal-Bve7StgJ.js",
+      "_circle-check-CEQqPOYL.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Containers/Show.tsx": {
-    "file": "assets/Show-CN4r5koQ.js",
+    "file": "assets/Show-DIE_k_dt.js",
     "name": "Show",
     "src": "resources/js/pages/Containers/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_paperclip--dSSyfFA.js",
-      "_file-text-BlqdDBxY.js",
-      "_trash-CZYgcAtB.js",
-      "_circle-check-DSKkm-Bb.js",
-      "_plus-h1ukmtO3.js",
-      "_pencil-Coi93-3I.js",
-      "_arrow-right-D2QoUuYF.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_paperclip-DsdFqTuw.js",
+      "_file-text-glkPLVLS.js",
+      "_trash-B1Qge7d_.js",
+      "_circle-check-CEQqPOYL.js",
+      "_plus-DtfZ_68b.js",
+      "_pencil-CN_daeTz.js",
+      "_arrow-right-DxKAEo50.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Dashboard.tsx": {
-    "file": "assets/Dashboard-DXZf3IWr.js",
+    "file": "assets/Dashboard-DH9cgDzH.js",
     "name": "Dashboard",
     "src": "resources/js/pages/Dashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Placeholder.tsx": {
-    "file": "assets/Placeholder-Bx9P-sNr.js",
+    "file": "assets/Placeholder-tlmHq09o.js",
     "name": "Placeholder",
     "src": "resources/js/pages/Placeholder.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Purchases/Index.tsx": {
-    "file": "assets/Index-4Eup13Ca.js",
+    "file": "assets/Index-BSN_Kcmd.js",
     "name": "Index",
     "src": "resources/js/pages/Purchases/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_LocationMessage-DEDAiVYT.js",
-      "_UI-hVDX3z9L.js",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_SpreadsheetImport-BM7B10Np.js",
-      "_GoogleSheetSyncReportModal-C44CfLFe.js",
-      "_circle-check-DSKkm-Bb.js",
-      "_VehicleSaleModal-BZ-WbH0r.js",
-      "_paperclip--dSSyfFA.js",
-      "_pencil-Coi93-3I.js",
-      "_message-circle-B8U1Lp1d.js",
-      "_trash-CZYgcAtB.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js",
-      "_file-text-BlqdDBxY.js"
+      "_LocationMessage-CoslwpMB.js",
+      "_UI-DmboxB-t.js",
+      "_AppLayout-ONHhNLB8.js",
+      "_SpreadsheetImport-CPBv9zK0.js",
+      "_GoogleSheetSyncReportModal-Bve7StgJ.js",
+      "_circle-check-CEQqPOYL.js",
+      "_VehicleSaleModal-D6FcauZ9.js",
+      "_paperclip-DsdFqTuw.js",
+      "_pencil-CN_daeTz.js",
+      "_message-circle-BdSWuhWU.js",
+      "_trash-B1Qge7d_.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js",
+      "_file-text-glkPLVLS.js"
     ],
     "dynamicImports": [
-      "_index-BTsfYS0M.js",
-      "node_modules/pdfjs-dist/build/pdf.mjs",
-      "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url"
+      "_index-1dDf8WMC.js",
+      "../../../node_modules/pdfjs-dist/build/pdf.mjs",
+      "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/RoadShipments/Index.tsx": {
-    "file": "assets/Index-U0-2a66j.js",
+    "file": "assets/Index-bzDV9Vuj.js",
     "name": "Index",
     "src": "resources/js/pages/RoadShipments/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/RoadShipments/Show.tsx": {
-    "file": "assets/Show-DJS9cjzX.js",
+    "file": "assets/Show-CWOHTuUR.js",
     "name": "Show",
     "src": "resources/js/pages/RoadShipments/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_circle-check-DSKkm-Bb.js",
-      "_trash-CZYgcAtB.js",
-      "_plus-h1ukmtO3.js",
-      "_pencil-Coi93-3I.js",
-      "_arrow-right-D2QoUuYF.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_circle-check-CEQqPOYL.js",
+      "_trash-B1Qge7d_.js",
+      "_plus-DtfZ_68b.js",
+      "_pencil-CN_daeTz.js",
+      "_arrow-right-DxKAEo50.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Sales/Index.tsx": {
-    "file": "assets/Index-CWwvIt5r.js",
+    "file": "assets/Index-BNIuATip.js",
     "name": "Index",
     "src": "resources/js/pages/Sales/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_VehicleSaleModal-BZ-WbH0r.js",
-      "_UI-hVDX3z9L.js",
-      "_boxes-h8d148Rf.js",
-      "_circle-check-DSKkm-Bb.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_VehicleSaleModal-D6FcauZ9.js",
+      "_UI-DmboxB-t.js",
+      "_boxes-Dxu7xCt7.js",
+      "_circle-check-CEQqPOYL.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Settings/Index.tsx": {
-    "file": "assets/Index-DDg2t6we.js",
+    "file": "assets/Index-tkV_0CpN.js",
     "name": "Index",
     "src": "resources/js/pages/Settings/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_GoogleSheetSyncReportModal-C44CfLFe.js",
-      "_UI-hVDX3z9L.js",
-      "_message-circle-B8U1Lp1d.js",
-      "_trash-CZYgcAtB.js",
-      "_boxes-h8d148Rf.js",
-      "_plus-h1ukmtO3.js",
-      "_circle-check-DSKkm-Bb.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_GoogleSheetSyncReportModal-Bve7StgJ.js",
+      "_UI-DmboxB-t.js",
+      "_message-circle-BdSWuhWU.js",
+      "_trash-B1Qge7d_.js",
+      "_boxes-Dxu7xCt7.js",
+      "_plus-DtfZ_68b.js",
+      "_circle-check-CEQqPOYL.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Track/Index.tsx": {
-    "file": "assets/Index-DgovWpWJ.js",
+    "file": "assets/Index-BlYjtF5N.js",
     "name": "Index",
     "src": "resources/js/pages/Track/Index.tsx",
     "isDynamicEntry": true,
@@ -655,7 +655,7 @@
     ],
     "css": [
       "assets/Index-CLLlcC51.css",
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ],
     "assets": [
       "assets/layers-BWBAp2CZ.png",
@@ -664,75 +664,75 @@
     ]
   },
   "resources/js/pages/Traders/Index.tsx": {
-    "file": "assets/Index-Cu4VHW2H.js",
+    "file": "assets/Index-Bno-W9tu.js",
     "name": "Index",
     "src": "resources/js/pages/Traders/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_message-circle-B8U1Lp1d.js",
-      "_pencil-Coi93-3I.js",
-      "_trash-CZYgcAtB.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_message-circle-BdSWuhWU.js",
+      "_pencil-CN_daeTz.js",
+      "_trash-B1Qge7d_.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/TransportReceipts/Show.tsx": {
-    "file": "assets/Show-dkgUKS8h.js",
+    "file": "assets/Show-B57Q3hGT.js",
     "name": "Show",
     "src": "resources/js/pages/TransportReceipts/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UI-hVDX3z9L.js",
-      "_arrow-right-D2QoUuYF.js"
+      "_UI-DmboxB-t.js",
+      "_arrow-right-DxKAEo50.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Users/Index.tsx": {
-    "file": "assets/Index-C9KKys-f.js",
+    "file": "assets/Index-B5MKAiuB.js",
     "name": "Index",
     "src": "resources/js/pages/Users/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_UI-hVDX3z9L.js",
-      "_trash-CZYgcAtB.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js"
+      "_AppLayout-ONHhNLB8.js",
+      "_UI-DmboxB-t.js",
+      "_trash-B1Qge7d_.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   },
   "resources/js/pages/Vehicles/Index.tsx": {
-    "file": "assets/Index-BbsycHjp.js",
+    "file": "assets/Index-pw93NURt.js",
     "name": "Index",
     "src": "resources/js/pages/Vehicles/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_LocationMessage-DEDAiVYT.js",
-      "_AppLayout-C6Y7Pkrj.js",
-      "_SpreadsheetImport-BM7B10Np.js",
-      "_UI-hVDX3z9L.js",
-      "_pencil-Coi93-3I.js",
-      "_circle-check-DSKkm-Bb.js",
-      "_GoogleSheetSyncReportModal-C44CfLFe.js",
-      "_plus-h1ukmtO3.js",
-      "_boxes-h8d148Rf.js",
-      "_file-text-BlqdDBxY.js"
+      "_LocationMessage-CoslwpMB.js",
+      "_AppLayout-ONHhNLB8.js",
+      "_SpreadsheetImport-CPBv9zK0.js",
+      "_UI-DmboxB-t.js",
+      "_pencil-CN_daeTz.js",
+      "_circle-check-CEQqPOYL.js",
+      "_GoogleSheetSyncReportModal-Bve7StgJ.js",
+      "_plus-DtfZ_68b.js",
+      "_boxes-Dxu7xCt7.js",
+      "_file-text-glkPLVLS.js"
     ],
     "css": [
-      "assets/app-BrIxPfSi.css"
+      "assets/app-CivCjRwf.css"
     ]
   }
 }
