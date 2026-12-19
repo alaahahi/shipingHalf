@@ -15,7 +15,7 @@ const vehicleColumns = [
     ['consignee', 'الشركة المستلمة'], ['approval', 'موافقة التسليم'], ['container', 'الحاوية / BL'],
     ['crossing', 'المعبر والإفراج'], ['destination', 'الوجهة'], ['dates', 'التنزيل / الوصول'], ['transport', 'النقل الداخلي'],
     ['road_cost', 'تكلفة النقل'], ['total_cost', 'التكلفة النهائية'],
-    ['lot_no', 'رقم اللوت'], ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
+    ['status', 'الحالة'], ['created_at', 'تاريخ الإدخال'],
 ] as const;
 type VehicleColumn = typeof vehicleColumns[number][0];
 const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'source', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'status', 'transport', 'road_cost', 'total_cost'];
@@ -118,7 +118,6 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
             case 'transport': return vehicle.road_shipment ? <Link href={`/road-shipments/${vehicle.road_shipment.id}`} className="font-bold text-teal-700 dark:text-teal-300">{vehicle.road_shipment.carrier_name || vehicle.road_shipment.reference}<div className="text-xs font-normal">{vehicle.road_shipment.driver_name}</div></Link> : vehicle.location ? (locale === 'en' ? vehicle.location.name_en : vehicle.location.name_ar) : '—';
             case 'road_cost': return <span className="font-bold">{money(vehicle.road_cost ?? 0)}</span>;
             case 'total_cost': return <span className="font-black">{money(vehicle.total_cost)}</span>;
-            case 'lot_no': return vehicle.lot_no || '—';
             case 'status': return <><div>{vehicle.status}</div><Select aria-label="موقع السيارة" value={vehicle.vehicle_location_id ?? ''} onChange={event => router.put('/vehicles/' + vehicle.id + '/location', {vehicle_location_id:event.target.value}, {preserveScroll:true})}>
                 <option disabled value="">اختر الموقع</option>{vehicleLocations.map(loc => <option key={loc.id} value={loc.id}>{loc.name_ar}</option>)}
             </Select></>;

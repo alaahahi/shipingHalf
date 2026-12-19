@@ -3,7 +3,7 @@ import { createContext, PropsWithChildren, useContext, useEffect, useRef, useSta
 export type Locale = 'ar' | 'en';
 
 const english: Record<string, string> = {
-    'بحث ذكي بالـ VIN أو المخزون أو اللوت أو السيارة أو التاجر أو الموقع...': 'Smart search by VIN, stock, lot, vehicle, trader or location...',
+    'بحث ذكي بالـ VIN أو المخزون أو السيارة أو التاجر أو الموقع...': 'Smart search by VIN, stock, vehicle, trader or location...',
     'لا توجد تكاليف مسجلة بعد': 'No costs recorded yet',
     'بحث': 'Search',
     'آخر السيارات المسجلة وتكلفتها الحالية': 'Recently registered vehicles and their current cost',
@@ -72,7 +72,7 @@ const english: Record<string, string> = {
     'اسم جديد بالعربية': 'New Arabic Name', 'من:': 'From:',
     'التكلفة الحالية': 'Current Cost', 'اختر التاجر': 'Select Trader', 'حفظ عملية الشراء': 'Save Purchase',
     'يرجى مراجعة بيانات عملية الشراء.': 'Please review the purchase information.', 'لا توجد مشتريات': 'No purchases',
-    'بحث بـ VIN أو المخزون أو اللوت أو التاجر...': 'Search by VIN, stock, lot, or trader...',
+    'بحث بـ VIN أو المخزون أو التاجر...': 'Search by VIN, stock, or trader...',
     'المرفقات': 'Attachments', 'المحذوفات': 'Trash', 'عرض السيارات': 'Show Vehicles',
     'استرجاع': 'Restore', 'حذف': 'Delete', 'لا توجد سيارات محذوفة': 'No deleted vehicles',
     'اختيار صورة أو PDF': 'Choose Image or PDF', 'إرفاق الملف': 'Attach File', 'جارٍ الرفع...': 'Uploading...',

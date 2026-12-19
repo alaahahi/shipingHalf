@@ -32,7 +32,7 @@ function MessageTemplateEditor({ title, description, endpoint, templates }: { ti
         <div className="flex items-start gap-3 border-b p-5 dark:border-slate-700"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><MessageCircle size={20}/></div><div><h2 className="font-black">{title}</h2><p className="text-sm leading-6 text-slate-500">{description}</p></div></div>
         <Form action={endpoint} method="put" className="p-5">{({ processing, errors }) => <>
             <div className="grid gap-5 xl:grid-cols-3">{languages.map(language => <label key={language.key} className="block"><span className="mb-2 block text-sm font-black">{language.label}</span><textarea name={language.key} defaultValue={templates[language.key]} dir={language.dir} rows={18} required className="input resize-y leading-7"/>{errors[language.key] && <p className="mt-1 text-xs font-bold text-red-600">{errors[language.key]}</p>}</label>)}</div>
-            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>متغيرات معلومات السيارة:</b> {'{stock_no}'}، {'{vin}'}، {'{lot_no}'}، {'{year}'}، {'{make}'}، {'{model}'}، {'{color}'}، {'{trader}'}</div>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>متغيرات معلومات السيارة:</b> {'{stock_no}'}، {'{vin}'}، {'{year}'}، {'{make}'}، {'{model}'}، {'{color}'}، {'{trader}'}</div>
             <div className="mt-4 flex justify-end"><Button disabled={processing}>حفظ القالب باللغات الثلاث</Button></div>
         </>}</Form>
     </Card>;

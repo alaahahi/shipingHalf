@@ -55,7 +55,7 @@ export default function Dashboard({ stats, recentVehicles }: { stats: Stats; rec
         <div className="relative z-10 mb-[18px]">
             <div className="search">
                 <Search size={18}/>
-                <input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder="بحث ذكي بالـ VIN أو المخزون أو اللوت أو السيارة أو التاجر أو الموقع..." className="!h-12 !border-[var(--line)] !bg-[var(--card)]"/>
+                <input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder="بحث ذكي بالـ VIN أو المخزون أو السيارة أو التاجر أو الموقع..." className="!h-12 !border-[var(--line)] !bg-[var(--card)]"/>
             </div>
             {query.trim().length >= 2 && <div className="pop !start-0 max-h-96 overflow-auto">
                 {loading ? <div className="p-3 text-sm text-slate-500">جارٍ البحث...</div> : results.length ? results.map(vehicle => <Link key={vehicle.id} href={`/purchases?search=${encodeURIComponent(vehicle.vin || vehicle.stock_no)}`} className="menu-item">
