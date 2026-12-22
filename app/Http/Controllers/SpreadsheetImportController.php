@@ -481,6 +481,10 @@ class SpreadsheetImportController extends Controller
             $traderName = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
             $trader = isset($choices[$vin]) ? $selected[$choices[$vin]] : $existingVehicle?->trader;
             $fromFile = !$trader;
+            if ($existingVehicle && $trader && !isset($choices[$vin]) && $traderName && $this->sheetTraderChanged($existingVehicle, $trader, $traderName)) {
+                $trader = TraderAlias::resolve($traderName) ?? Trader::firstOrCreate(['name' => $traderName], ['opening_balance' => 0]);
+                $fromFile = true;
+            }
             if (!$trader && $traderName) $trader = TraderAlias::resolve($traderName);
             $trader ??= Trader::firstOrCreate(['name' => $traderName ?: 'غير محدد'], ['opening_balance' => 0]);
             $relatedChanges = [];
@@ -571,6 +575,7 @@ class SpreadsheetImportController extends Controller
                     ];
                 }
             }
+            if ($traderName) $persistedData['sheet_trader_name'] = trim($traderName);
             if ($existingVehicle) {
                 $existingVehicle->update($persistedData);
                 $updated++;
@@ -597,6 +602,14 @@ class SpreadsheetImportController extends Controller
         if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped, 'report' => $syncReport]);
 
         return back()->with('success', $message);
+    }
+
+    private function sheetTraderChanged(Vehicle $vehicle, Trader $current, string $sheetName): bool
+    {
+        $key = TraderAlias::keyFor($sheetName);
+        if ($vehicle->sheet_trader_name !== null) return TraderAlias::keyFor($vehicle->sheet_trader_name) !== $key;
+
+        return $key !== TraderAlias::keyFor($current->name) && TraderAlias::resolve($sheetName)?->id !== $current->id;
     }
 
     private function containerSyncFieldLabel(string $field): string
