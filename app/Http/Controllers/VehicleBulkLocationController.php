@@ -23,7 +23,10 @@ class VehicleBulkLocationController extends Controller
         $request->validate([
             'file' => ['nullable', 'file', 'max:10240', 'extensions:pdf,xlsx,csv,txt'],
             'text' => ['nullable', 'string', 'max:200000'],
+            'forced_crossing' => ['nullable', 'string', 'max:100'],
         ]);
+        $forced = $this->forced($request, $resolver);
+        if ($forced instanceof JsonResponse) return $forced;
         try {
             $vins = array_values(array_unique(array_merge(
                 $request->hasFile('file') ? $extractor->fromFile($request->file('file')) : [],
@@ -35,13 +38,13 @@ class VehicleBulkLocationController extends Controller
         if (! $vins) return $this->failure('لم أجد أي رقم VIN في الملف أو النص.');
 
         $vehicles = $this->vehicles(Vehicle::whereIn('vin', $vins));
-        $plan = $this->plan($vehicles, $resolver);
+        $plan = $this->plan($vehicles, $resolver, $forced);
         $row = fn (array $entry) => [
             'id' => $entry['vehicle']->id, 'vin' => $entry['vehicle']->vin,
             'vehicle' => trim($entry['vehicle']->make.' '.$entry['vehicle']->model.' '.$entry['vehicle']->year),
             'trader' => $entry['vehicle']->trader?->name, 'trader_has_phone' => filled($entry['vehicle']->trader?->phone),
             'crossing' => $entry['vehicle']->crossing_point, 'from' => $entry['vehicle']->location?->name_ar, 'to' => $entry['to']?->name_ar,
-            'reason' => $entry['reason'],
+            'reason' => $entry['reason'], 'note' => $entry['note'], 'location_changes' => $entry['location_changes'],
         ];
         $by = fn (string $kind) => collect($plan)->where('kind', $kind)->map($row)->values();
 
@@ -53,18 +56,29 @@ class VehicleBulkLocationController extends Controller
 
     public function apply(Request $request, CrossingLocationResolver $resolver): JsonResponse
     {
-        $data = $request->validate(['vehicle_ids' => ['required', 'array', 'min:1', 'max:2000'], 'vehicle_ids.*' => ['integer']]);
-        $moves = collect($this->plan($this->vehicles(Vehicle::whereIn('id', $data['vehicle_ids'])), $resolver))->where('kind', 'move');
+        $data = $request->validate(['vehicle_ids' => ['required', 'array', 'min:1', 'max:2000'], 'vehicle_ids.*' => ['integer'], 'forced_crossing' => ['nullable', 'string', 'max:100']]);
+        $forced = $this->forced($request, $resolver);
+        if ($forced instanceof JsonResponse) return $forced;
+        $moves = collect($this->plan($this->vehicles(Vehicle::whereIn('id', $data['vehicle_ids'])), $resolver, $forced))->where('kind', 'move');
 
         DB::transaction(function () use ($moves) {
             foreach ($moves as $move) {
                 $vehicle = $move['vehicle'];
-                $vehicle->locationHistory()->create(['from_location_id' => $vehicle->vehicle_location_id, 'to_location_id' => $move['to']->id, 'note' => 'تحديث جماعي من ملف', 'changed_at' => now()]);
-                $vehicle->update(['vehicle_location_id' => $move['to']->id]);
+                $changes = [];
+                if ($move['location_changes']) {
+                    $vehicle->locationHistory()->create(['from_location_id' => $vehicle->vehicle_location_id, 'to_location_id' => $move['to']->id, 'note' => 'تحديث جماعي من ملف', 'changed_at' => now()]);
+                    $changes['vehicle_location_id'] = $move['to']->id;
+                }
+                if ($move['note']) {
+                    $changes['crossing_point'] = $move['crossing'];
+                    $changes['notes'] = trim($vehicle->notes."\n".$move['note']);
+                }
+                if ($changes) $vehicle->update($changes);
             }
         });
 
-        $traders = $moves->groupBy(fn ($move) => $move['vehicle']->trader_id)->map(function ($group) {
+        $located = $moves->where('location_changes', true);
+        $traders = $located->groupBy(fn ($move) => $move['vehicle']->trader_id)->map(function ($group) {
             $trader = $group->first()['vehicle']->trader;
 
             return [
@@ -76,7 +90,7 @@ class VehicleBulkLocationController extends Controller
             ];
         })->values();
 
-        return response()->json(['moved' => $moves->count(), 'traders' => $traders]);
+        return response()->json(['moved' => $located->count(), 'updated' => $moves->count(), 'traders' => $traders]);
     }
 
     /** One message for one trader, listing all of their cars grouped by new location. */
@@ -113,23 +127,45 @@ class VehicleBulkLocationController extends Controller
         return $query->with(['trader:id,name,phone', 'location:id,name_ar,sort_order'])->get();
     }
 
-    /** @return list<array{vehicle: Vehicle, kind: string, to: ?\App\Models\VehicleLocation, reason: ?string}> */
-    private function plan(Collection $vehicles, CrossingLocationResolver $resolver): array
+    /** The crossing the user forced for the whole file, or null to follow each car's own crossing. */
+    private function forced(Request $request, CrossingLocationResolver $resolver): JsonResponse|array|null
     {
-        return $vehicles->map(function (Vehicle $vehicle) use ($resolver) {
-            $entry = fn (string $kind, $to = null, ?string $reason = null) => ['vehicle' => $vehicle, 'kind' => $kind, 'to' => $to, 'reason' => $reason];
-            if (! filled($vehicle->crossing_point)) return $entry('skip', null, 'لا يوجد معبر مسجّل لهذه السيارة.');
-            $to = $resolver->resolve($vehicle->crossing_point);
-            if (! $to) return $entry('skip', null, 'لا يوجد موقع باسم «في الطريق '.trim($vehicle->crossing_point).'».');
-            if ((int) $vehicle->vehicle_location_id === (int) $to->id) return $entry('already', $to);
-            if ($vehicle->location && $vehicle->location->sort_order >= $to->sort_order) {
-                return $entry('skip', $to, 'موقعها الحالي ('.$vehicle->location->name_ar.') أبعد من «'.$to->name_ar.'».');
-            }
+        $name = trim((string) $request->input('forced_crossing'));
+        if ($name === '') return null;
+        $location = $resolver->resolve($name);
+        if (! $location) return $this->failure('لا يوجد موقع باسم «في الطريق '.$name.'». أضفه من إعدادات المواقع أولاً.');
 
-            return $entry('move', $to);
-        })->all();
+        return ['location' => $location, 'name' => trim(preg_replace('/^\s*في\s+الطريق\s*/u', '', $location->name_ar))];
     }
 
+    /** @return list<array{vehicle: Vehicle, kind: string, to: ?\App\Models\VehicleLocation, reason: ?string, note: ?string, crossing: ?string, location_changes: bool}> */
+    private function plan(Collection $vehicles, CrossingLocationResolver $resolver, ?array $forced = null): array
+    {
+        return $vehicles->map(function (Vehicle $vehicle) use ($resolver, $forced) {
+            $entry = fn (string $kind, $to = null, ?string $reason = null, ?string $note = null, bool $locationChanges = false) => [
+                'vehicle' => $vehicle, 'kind' => $kind, 'to' => $to, 'reason' => $reason, 'note' => $note,
+                'crossing' => $note ? $forced['name'] : null, 'location_changes' => $locationChanges,
+            ];
+            if (! $forced && ! filled($vehicle->crossing_point)) return $entry('skip', null, 'لا يوجد معبر مسجّل لهذه السيارة.');
+            $to = $forced['location'] ?? $resolver->resolve($vehicle->crossing_point);
+            if (! $to) return $entry('skip', null, 'لا يوجد موقع باسم «في الطريق '.trim($vehicle->crossing_point).'».');
+
+            $sameLocation = (int) $vehicle->vehicle_location_id === (int) $to->id;
+            if (! $sameLocation && $vehicle->location && $vehicle->location->sort_order >= $to->sort_order) {
+                return $entry('skip', $to, 'موقعها الحالي ('.$vehicle->location->name_ar.') أبعد من «'.$to->name_ar.'».');
+            }
+            $note = null;
+            if ($forced && ! $resolver->same($vehicle->crossing_point, $forced['name'])) {
+                $date = now()->toDateString();
+                $note = filled($vehicle->crossing_point)
+                    ? 'تم تغيير المعبر من '.trim($vehicle->crossing_point).' إلى '.$forced['name']." (تحديث من ملف {$date})"
+                    : 'تم تحديد المعبر '.$forced['name']." (تحديث من ملف {$date})";
+            }
+            if ($sameLocation && ! $note) return $entry('already', $to);
+
+            return $entry('move', $to, null, $note, ! $sameLocation);
+        })->all();
+    }
     private function failure(string $message): JsonResponse
     {
         return response()->json(['message' => $message, 'errors' => ['file' => [$message]]], 422);

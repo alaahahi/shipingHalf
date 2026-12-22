@@ -26,7 +26,7 @@ class VehicleBulkLocationTest extends TestCase
 
     private const VINS = [
         'ibrahim' => 'JTDKN3DU5A0111111', 'bazarkan' => 'WBA53FJ08VCX78967', 'hajji' => '1N4AL3AP8FC222222',
-        'further' => '2T1BURHE0FC333333', 'already' => '3N1AB8CV5SY216748', 'nocrossing' => 'KNAG64J75S5353272', 'other' => '5XYP34GC1SG601735',
+        'further' => '2T1BURHE0FC333333', 'already' => '3N1AB8CV5SY216748', 'nocrossing' => 'KNAG64J75S5353272', 'other' => '5XYP34GC1SG601735', 'roadhajji' => '4T1BF1FK5GU444444',
     ];
 
     protected function setUp(): void
@@ -162,4 +162,71 @@ class VehicleBulkLocationTest extends TestCase
         $this->send('/vehicles/bulk-location/notify', ['trader_id' => $this->amin->id, 'vehicle_ids' => [$other]])->assertStatus(422);
         $this->assertNotNull($mine);
     }
-}
+
+    // ---- forced crossing: every listed car goes via the chosen crossing, with a note when its crossing changes ----
+
+    public function test_forced_crossing_preview_moves_every_listed_car_and_notes_the_crossing_changes(): void
+    {
+        $this->car('roadhajji', 'حاج عمران', $this->roadIbrahim, $this->noPhone);
+        $text = $this->text(['ibrahim', 'bazarkan', 'hajji', 'further', 'already', 'nocrossing', 'roadhajji']);
+
+        $data = $this->send('/vehicles/bulk-location/preview', ['text' => $text, 'forced_crossing' => 'ابراهيم خليل'])->assertOk()->json();
+
+        $moves = collect($data['will_move'])->keyBy('vin');
+        $this->assertEqualsCanonicalizing([self::VINS['ibrahim'], self::VINS['bazarkan'], self::VINS['hajji'], self::VINS['nocrossing'], self::VINS['roadhajji']], $moves->keys()->all());
+        $this->assertSame('في الطريق ابراهيم خليل', $moves[self::VINS['bazarkan']]['to']);
+        $this->assertNull($moves[self::VINS['ibrahim']]['note'], 'same crossing: no note');
+        $this->assertStringContainsString('من بازركان إلى ابراهيم خليل', $moves[self::VINS['bazarkan']]['note']);
+        $this->assertStringContainsString('من حاج عمران إلى ابراهيم خليل', $moves[self::VINS['hajji']]['note']);
+        $this->assertStringContainsString('ابراهيم خليل', $moves[self::VINS['nocrossing']]['note']);
+        $this->assertFalse($moves[self::VINS['roadhajji']]['location_changes'], 'already on that road: only the crossing and note change');
+        $this->assertTrue($moves[self::VINS['hajji']]['location_changes']);
+        $this->assertSame([self::VINS['already']], array_column($data['already'], 'vin'));
+        $this->assertSame([self::VINS['further']], array_column($data['skipped'], 'vin'));
+        $this->assertSame('حاج عمران', $this->vehicle('hajji')->crossing_point, 'preview must not change anything');
+    }
+
+    public function test_forced_crossing_apply_updates_the_crossing_and_writes_the_note_only_when_it_changed(): void
+    {
+        $this->car('roadhajji', 'حاج عمران', $this->roadIbrahim, $this->noPhone);
+        $ids = Vehicle::whereIn('vin', array_merge(array_values(self::VINS), [self::VINS['roadhajji']]))->pluck('id')->all();
+
+        $data = $this->send('/vehicles/bulk-location', ['vehicle_ids' => $ids, 'forced_crossing' => 'ابراهيم خليل'])->assertOk()->json();
+
+        $hajji = $this->vehicle('hajji');
+        $this->assertSame('ابراهيم خليل', $hajji->crossing_point);
+        $this->assertSame('في الطريق ابراهيم خليل', $hajji->location->name_ar);
+        $this->assertStringContainsString('من حاج عمران إلى ابراهيم خليل', $hajji->notes);
+        $this->assertNull($this->vehicle('ibrahim')->notes);
+        $this->assertNull($this->vehicle('already')->notes);
+        $roadHajji = $this->vehicle('roadhajji');
+        $this->assertSame('ابراهيم خليل', $roadHajji->crossing_point);
+        $this->assertNotNull($roadHajji->notes);
+        $this->assertSame(0, $roadHajji->locationHistory()->count(), 'location did not change, so no history row');
+        $this->assertSame('ابراهيم خليل', $this->vehicle('further')->location->name_ar);
+        $this->assertSame('ابراهيم خليل', $this->vehicle('further')->crossing_point);
+        $this->assertNull($this->vehicle('further')->notes);
+
+        $listed = collect($data['traders'])->flatMap(fn ($group) => $group['vehicles'])->pluck('vin');
+        $this->assertFalse($listed->contains(self::VINS['roadhajji']), 'cars whose location did not change are not part of the WhatsApp message');
+        $this->assertTrue($listed->contains(self::VINS['hajji']));
+    }
+
+    public function test_a_second_note_is_added_below_the_first(): void
+    {
+        $car = $this->vehicle('hajji');
+        $car->update(['notes' => 'ملاحظة قديمة']);
+
+        $this->send('/vehicles/bulk-location', ['vehicle_ids' => [$car->id], 'forced_crossing' => 'بازركان'])->assertOk();
+
+        $notes = $this->vehicle('hajji')->notes;
+        $this->assertStringStartsWith('ملاحظة قديمة', $notes);
+        $this->assertStringContainsString('إلى بازركان', $notes);
+    }
+
+    public function test_a_forced_crossing_without_a_matching_road_location_is_rejected(): void
+    {
+        $this->send('/vehicles/bulk-location/preview', ['text' => $this->text(['hajji']), 'forced_crossing' => 'حاج عمران'])->assertStatus(422);
+        $this->send('/vehicles/bulk-location', ['vehicle_ids' => [$this->vehicle('hajji')->id], 'forced_crossing' => 'حاج عمران'])->assertStatus(422);
+        $this->assertSame('حاج عمران', $this->vehicle('hajji')->crossing_point);
+    }}

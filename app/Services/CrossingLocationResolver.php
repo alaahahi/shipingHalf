@@ -23,6 +23,11 @@ class CrossingLocationResolver
         return $crossing === '' ? null : $this->roads->get($this->key('في الطريق '.$crossing));
     }
 
+    public function same(?string $a, ?string $b): bool
+    {
+        return $this->key((string) $a) === $this->key((string) $b);
+    }
+
     /** Spelling-insensitive key: "إبراهيم الخليل" and "ابراهيم خليل" give the same one. */
     private function key(string $name): string
     {
