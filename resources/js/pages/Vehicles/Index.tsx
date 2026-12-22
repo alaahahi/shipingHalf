@@ -3,6 +3,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardCheck, LoaderCircle, Plus, Search } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
+import BulkVehicleLocation from '../../components/BulkVehicleLocation';
 import { VehicleSpreadsheetImport } from '../../components/SpreadsheetImport';
 import VehicleOwnerButton from '../../components/VehicleOwnerButton';
 import { useLocale } from '../../components/Locale';
@@ -125,7 +126,7 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
         }
     };
 
-    return <AppLayout fullWidth title="السيارات" description={`${vehicles.total} سيارة مسجلة`} action={<div className="flex flex-wrap gap-2"><VehicleSpreadsheetImport/><Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة سيارة</span></Button></div>}>
+    return <AppLayout fullWidth title="السيارات" description={`${vehicles.total} سيارة مسجلة`} action={<div className="flex flex-wrap gap-2"><BulkVehicleLocation/><VehicleSpreadsheetImport/><Button onClick={() => setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة سيارة</span></Button></div>}>
         <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                 <div className="search max-w-md flex-1"><Search size={18}/>

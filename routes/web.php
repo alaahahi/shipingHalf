@@ -13,6 +13,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpreadsheetImportController;
 use App\Http\Controllers\TraderController;
 use App\Http\Controllers\TransportReceiptController;
+use App\Http\Controllers\VehicleBulkLocationController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleAttachmentController;
 use App\Http\Controllers\ImageKitController;
@@ -42,6 +43,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/imagekit/upload-auth', [ImageKitController::class, 'uploadAuth'])->middleware('throttle:30,1')->name('api.imagekit.upload-auth');
 
     Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+    Route::post('/vehicles/bulk-location/preview', [VehicleBulkLocationController::class, 'preview'])->name('vehicles.bulk-location.preview');
+    Route::post('/vehicles/bulk-location/notify', [VehicleBulkLocationController::class, 'notify'])->name('vehicles.bulk-location.notify');
+    Route::post('/vehicles/bulk-location', [VehicleBulkLocationController::class, 'apply'])->name('vehicles.bulk-location');
     Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
     Route::put('/vehicles/bulk-location', [VehicleController::class, 'bulkUpdateLocation'])->name('vehicles.bulk-location');
     Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
