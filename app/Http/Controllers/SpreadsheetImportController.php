@@ -107,6 +107,7 @@ class SpreadsheetImportController extends Controller
         $duplicateVins = 0;
         $identifierKeys = [];
         $owners = [];
+        $sheetConsignees = [];
         $duplicateLabel = $type === 'vehicles' ? 'رقم الشاصي (VIN)' : 'رقم الحاوية';
         $existingMatchLabel = $type === 'vehicles' ? 'شاصي موجود بالنظام' : 'حاوية موجودة بالنظام';
         $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
@@ -119,6 +120,7 @@ class SpreadsheetImportController extends Controller
             if (isset($identifierKeys[$identifier])) $duplicateVins++;
             if ($type === 'vehicles' && strlen($identifier) >= 11 && !isset($identifierKeys[$identifier])) {
                 $owners[$identifier] = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
+                $sheetConsignees[$identifier] = $this->value($data, ['الشركة المستلمة', 'companyname2', 'consignee', 'المستلم']);
             }
             $identifierKeys[$identifier] = true;
         }
@@ -254,8 +256,13 @@ class SpreadsheetImportController extends Controller
         // For cars already in the system the trader is kept, unless the sheet now names a different one.
         $assigned = [];
         $changedOwners = [];
+        $changedConsignees = [];
         foreach (array_chunk(array_keys($owners), 400) as $chunk) {
-            foreach (Vehicle::with('trader')->whereIn('vin', $chunk)->get() as $existing) {
+            foreach (Vehicle::with(['trader', 'consigneeTrader'])->whereIn('vin', $chunk)->get() as $existing) {
+                $sheetConsignee = trim((string) ($sheetConsignees[$existing->vin] ?? ''));
+                if ($existing->consigneeTrader && $sheetConsignee !== '' && $this->sheetConsigneeChanged($existing, $existing->consigneeTrader, $sheetConsignee)) {
+                    $changedConsignees[$existing->vin] = ['old' => $existing->consigneeTrader->name, 'new' => $sheetConsignee];
+                }
                 $sheetName = $owners[$existing->vin] ?? null;
                 if ($existing->trader && $sheetName && $this->sheetTraderChanged($existing, $existing->trader, $sheetName)) {
                     $changedOwners[$existing->vin] = $existing->trader->name;
@@ -279,6 +286,7 @@ class SpreadsheetImportController extends Controller
             'owners' => $owners,
             'assigned' => $assigned,
             'changedOwners' => $changedOwners,
+            'changedConsignees' => $changedConsignees,
             'traders' => $owners ? Trader::orderBy('name')->get(['id','name','phone']) : [],
             'token' => $token,
             'type' => $type,
@@ -542,7 +550,10 @@ class SpreadsheetImportController extends Controller
                 'delivery_approval_note' => $deliveryApproved ? ($existingVehicle?->delivery_approval_note ?: ($isGoogleSheet ? 'موافقة من Google Sheets - Discharge' : 'موافقة من Excel النجوم')) : null,
             ];
             $consignee = $vehicleData['consignee_name'];
-            if ($existingVehicle?->consigneeTrader) {
+            $sheetConsignee = $consignee ? trim($consignee) : null;
+            $keepConsignee = $existingVehicle?->consigneeTrader
+                && ! ($sheetConsignee && $this->sheetConsigneeChanged($existingVehicle, $existingVehicle->consigneeTrader, $sheetConsignee));
+            if ($keepConsignee) {
                 $consigneeTrader = $existingVehicle->consigneeTrader;
                 $vehicleData['consignee_name'] = $consigneeTrader->name;
             } elseif ($consignee) {
@@ -586,6 +597,7 @@ class SpreadsheetImportController extends Controller
                 }
             }
             if ($traderName) $persistedData['sheet_trader_name'] = trim($traderName);
+            if ($sheetConsignee) $persistedData['sheet_consignee_name'] = $sheetConsignee;
             if ($existingVehicle) {
                 $existingVehicle->update($persistedData);
                 $updated++;
@@ -616,10 +628,21 @@ class SpreadsheetImportController extends Controller
 
     private function sheetTraderChanged(Vehicle $vehicle, Trader $current, string $sheetName): bool
     {
-        $key = TraderAlias::keyFor($sheetName);
-        if ($vehicle->sheet_trader_name !== null) return TraderAlias::keyFor($vehicle->sheet_trader_name) !== $key;
+        return $this->sheetNameChanged($vehicle->sheet_trader_name, $current, $sheetName);
+    }
 
-        return $key !== TraderAlias::keyFor($current->name) && TraderAlias::resolve($sheetName)?->id !== $current->id;
+    private function sheetConsigneeChanged(Vehicle $vehicle, Trader $current, string $sheetName): bool
+    {
+        return $this->sheetNameChanged($vehicle->sheet_consignee_name, $current, $sheetName, true);
+    }
+
+    /** Whether the sheet now names someone else than the last time (or, for old rows, than the current account). */
+    private function sheetNameChanged(?string $lastSeen, Trader $current, string $sheetName, bool $companyOnly = false): bool
+    {
+        $key = TraderAlias::keyFor($sheetName);
+        if ($lastSeen !== null) return TraderAlias::keyFor($lastSeen) !== $key;
+
+        return $key !== TraderAlias::keyFor($current->name) && TraderAlias::resolve($sheetName, $companyOnly)?->id !== $current->id;
     }
 
     private function containerSyncFieldLabel(string $field): string
