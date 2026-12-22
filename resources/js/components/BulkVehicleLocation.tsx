@@ -19,10 +19,12 @@ export default function BulkVehicleLocation() {
     const [sent, setSent] = useState<Record<number, Sent>>({});
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [phoneInputs, setPhoneInputs] = useState<Record<number, string>>({});
+    const [phoneErrors, setPhoneErrors] = useState<Record<number, string>>({});
 
     const close = () => {
         const moved = groups !== null;
-        setOpen(false); setText(''); setFile(null); setPreview(null); setGroups(null); setSent({}); setError('');
+        setOpen(false); setText(''); setFile(null); setPreview(null); setGroups(null); setSent({}); setError(''); setPhoneInputs({}); setPhoneErrors({});
         if (moved) router.reload();
     };
     const messageOf = (failure: unknown) => {
@@ -51,6 +53,15 @@ export default function BulkVehicleLocation() {
         } catch (failure) { setError(messageOf(failure)); } finally { setBusy(false); }
     };
 
+    const savePhone = async (group: TraderGroup) => {
+        const id = group.trader_id as number;
+        setPhoneErrors(state => ({ ...state, [id]: '' }));
+        try {
+            const response = await axios.put<{ phone: string }>('/traders/' + id + '/phone', { phone: phoneInputs[id] ?? '' }, { headers: { Accept: 'application/json' } });
+            setGroups(list => (list ?? []).map(item => item.trader_id === id ? { ...item, phone: response.data.phone, has_phone: true } : item));
+            setPhoneInputs(state => { const next = { ...state }; delete next[id]; return next; });
+        } catch (failure) { setPhoneErrors(state => ({ ...state, [id]: messageOf(failure) })); }
+    };
     const notify = async (group: TraderGroup) => {
         if (group.trader_id === null) return;
         setSent(state => ({ ...state, [group.trader_id as number]: 'sending' }));
@@ -73,8 +84,8 @@ export default function BulkVehicleLocation() {
                 {groups ? <>
                     <div className="rounded-xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">تم نقل <b>{groups.reduce((sum, group) => sum + group.vehicles.length, 0)}</b> سيارة. رسالة واحدة لكل تاجر فيها كل سياراته.</div>
                     {groups.map(group => <div key={group.trader_id ?? 'none'} className="rounded-xl border p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2"><div><b>{group.name}</b> <span dir="ltr" className="text-sm text-slate-500">{group.phone ?? 'لا يوجد هاتف'}</span></div>
-                            {group.has_phone ? <Button type="button" variant={sent[group.trader_id as number] === 'sent' ? 'soft' : undefined} disabled={sent[group.trader_id as number] === 'sending' || sent[group.trader_id as number] === 'sent'} onClick={() => notify(group)}>{sent[group.trader_id as number] === 'sent' ? 'تم الإرسال ✓' : sent[group.trader_id as number] === 'sending' ? 'جارٍ الإرسال...' : 'إرسال واتساب'}</Button> : <span className="text-sm font-bold text-amber-700">أضف رقم الهاتف في صفحة التجار</span>}</div>
+                        <div className="flex flex-wrap items-center justify-between gap-2"><div><b>{group.name}</b> {group.trader_id !== null && (group.has_phone && phoneInputs[group.trader_id] === undefined ? <><span dir="ltr" className="text-sm text-slate-500">{group.phone}</span> <button type="button" className="text-xs font-bold text-sky-700 underline" onClick={() => setPhoneInputs(state => ({ ...state, [group.trader_id as number]: group.phone ?? '' }))}>تعديل الرقم</button></> : <span className="inline-flex flex-wrap items-center gap-2"><input dir="ltr" inputMode="tel" autoFocus={group.has_phone} aria-label={'هاتف ' + group.name} className="input input-sm w-44" placeholder="مثال: 07501234567" value={phoneInputs[group.trader_id] ?? ''} onChange={event => setPhoneInputs(state => ({ ...state, [group.trader_id as number]: event.target.value }))} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); savePhone(group); } }} /><Button type="button" variant="soft" onClick={() => savePhone(group)}>حفظ الرقم</Button></span>)}{!!phoneErrors[group.trader_id ?? -1] && <p role="alert" className="text-sm font-bold text-red-700">{phoneErrors[group.trader_id ?? -1]}</p>}</div>
+                            {group.has_phone ? <Button type="button" variant={sent[group.trader_id as number] === 'sent' ? 'soft' : undefined} disabled={sent[group.trader_id as number] === 'sending' || sent[group.trader_id as number] === 'sent'} onClick={() => notify(group)}>{sent[group.trader_id as number] === 'sent' ? 'تم الإرسال ✓' : sent[group.trader_id as number] === 'sending' ? 'جارٍ الإرسال...' : 'إرسال واتساب'}</Button> : <span className="text-sm font-bold text-amber-700">أدخل رقم الهاتف ثم احفظه</span>}</div>
                         {!['sent', 'sending', undefined].includes(sent[group.trader_id as number]) && <p role="alert" className="mt-2 text-sm font-bold text-red-700">{sent[group.trader_id as number]}</p>}
                         <ul className="mt-2 space-y-1 text-sm">{group.vehicles.map(vehicle => <li key={vehicle.id}>{vehicle.vehicle} · <span dir="ltr">{vehicle.vin}</span> ← <b>{vehicle.location}</b></li>)}</ul>
                     </div>)}

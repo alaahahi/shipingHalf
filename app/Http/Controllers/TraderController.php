@@ -100,6 +100,20 @@ class TraderController extends Controller
         return back()->with('success', 'تم تحديث بيانات التاجر بنجاح');
     }
 
+    /** Saves only the phone, so it can be entered from anywhere (e.g. before sending a WhatsApp message). */
+    public function updatePhone(Request $request, Trader $trader)
+    {
+        $digits = strtr((string) $request->input('phone'), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+        $request->merge(['phone' => preg_replace('/[^0-9+]/', '', $digits)]);
+        $data = $request->validate(
+            ['phone' => ['required', 'string', 'max:30', 'regex:/^\+?[0-9]{7,20}$/']],
+            ['phone.regex' => 'أدخل رقم الهاتف بالأرقام فقط، ويمكن أن يبدأ بعلامة +.', 'phone.required' => 'أدخل رقم الهاتف.'],
+        );
+        $trader->update(['phone' => $data['phone']]);
+
+        return response()->json(['phone' => $trader->phone]);
+    }
+
     private function validated(Request $request): array
     {
         if ($request->has('phone')) {
