@@ -70,6 +70,7 @@ class VehicleBulkLocationController extends Controller
                     $changes['vehicle_location_id'] = $move['to']->id;
                 }
                 if ($move['note']) {
+                    $changes['sheet_crossing_name'] = $vehicle->sheet_crossing_name ?? $vehicle->crossing_point;
                     $changes['crossing_point'] = $move['crossing'];
                     $changes['notes'] = trim($vehicle->notes."\n".$move['note']);
                 }

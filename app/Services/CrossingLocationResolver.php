@@ -23,13 +23,23 @@ class CrossingLocationResolver
         return $crossing === '' ? null : $this->roads->get($this->key('في الطريق '.$crossing));
     }
 
+    public static function sameName(?string $a, ?string $b): bool
+    {
+        return self::keyFor((string) $a) === self::keyFor((string) $b);
+    }
+
     public function same(?string $a, ?string $b): bool
     {
-        return $this->key((string) $a) === $this->key((string) $b);
+        return self::keyFor((string) $a) === self::keyFor((string) $b);
+    }
+
+    private function key(string $name): string
+    {
+        return self::keyFor($name);
     }
 
     /** Spelling-insensitive key: "إبراهيم الخليل" and "ابراهيم خليل" give the same one. */
-    private function key(string $name): string
+    public static function keyFor(string $name): string
     {
         $words = array_filter(explode(' ', VehicleSearch::normalize($name)));
 

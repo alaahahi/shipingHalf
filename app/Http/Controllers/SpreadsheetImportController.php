@@ -7,6 +7,7 @@ use App\Models\ContainerStatus;
 use App\Models\Trader;
 use App\Models\TraderAlias;
 use App\Models\Vehicle;
+use App\Services\CrossingLocationResolver;
 use App\Services\SpreadsheetReader;
 use App\Services\GoogleSheetsService;
 use Carbon\Carbon;
@@ -108,6 +109,7 @@ class SpreadsheetImportController extends Controller
         $identifierKeys = [];
         $owners = [];
         $sheetConsignees = [];
+        $sheetCrossings = [];
         $duplicateLabel = $type === 'vehicles' ? 'رقم الشاصي (VIN)' : 'رقم الحاوية';
         $existingMatchLabel = $type === 'vehicles' ? 'شاصي موجود بالنظام' : 'حاوية موجودة بالنظام';
         $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
@@ -121,6 +123,7 @@ class SpreadsheetImportController extends Controller
             if ($type === 'vehicles' && strlen($identifier) >= 11 && !isset($identifierKeys[$identifier])) {
                 $owners[$identifier] = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
                 $sheetConsignees[$identifier] = $this->value($data, ['الشركة المستلمة', 'companyname2', 'consignee', 'المستلم']);
+                $sheetCrossings[$identifier] = $this->value($data, ['crosser', 'crossingpoint', 'المعبر']);
             }
             $identifierKeys[$identifier] = true;
         }
@@ -257,11 +260,16 @@ class SpreadsheetImportController extends Controller
         $assigned = [];
         $changedOwners = [];
         $changedConsignees = [];
+        $changedCrossings = [];
         foreach (array_chunk(array_keys($owners), 400) as $chunk) {
             foreach (Vehicle::with(['trader', 'consigneeTrader'])->whereIn('vin', $chunk)->get() as $existing) {
                 $sheetConsignee = trim((string) ($sheetConsignees[$existing->vin] ?? ''));
                 if ($existing->consigneeTrader && $sheetConsignee !== '' && $this->sheetConsigneeChanged($existing, $existing->consigneeTrader, $sheetConsignee)) {
                     $changedConsignees[$existing->vin] = ['old' => $existing->consigneeTrader->name, 'new' => $sheetConsignee];
+                }
+                $sheetCrossing = trim((string) ($sheetCrossings[$existing->vin] ?? ''));
+                if ($sheetCrossing !== '' && filled($existing->crossing_point) && ! CrossingLocationResolver::sameName($existing->crossing_point, $sheetCrossing)) {
+                    $changedCrossings[$existing->vin] = ['system' => $existing->crossing_point, 'sheet' => $sheetCrossing, 'kept' => $this->crossingKept($existing, $sheetCrossing)];
                 }
                 $sheetName = $owners[$existing->vin] ?? null;
                 if ($existing->trader && $sheetName && $this->sheetTraderChanged($existing, $existing->trader, $sheetName)) {
@@ -287,6 +295,7 @@ class SpreadsheetImportController extends Controller
             'assigned' => $assigned,
             'changedOwners' => $changedOwners,
             'changedConsignees' => $changedConsignees,
+            'changedCrossings' => $changedCrossings,
             'traders' => $owners ? Trader::orderBy('name')->get(['id','name','phone']) : [],
             'token' => $token,
             'type' => $type,
@@ -580,6 +589,8 @@ class SpreadsheetImportController extends Controller
             } else {
                 $consigneeTrader = null;
             }
+            $sheetCrossing = trim((string) ($vehicleData['crossing_point'] ?? ''));
+            if ($existingVehicle && $sheetCrossing !== '' && $this->crossingKept($existingVehicle, $sheetCrossing)) unset($vehicleData['crossing_point']);
             $persistedData = collect($vehicleData)->filter(fn ($value) => $value !== null && $value !== '')->all();
             if ($isGoogleSheet) {
                 $fieldChanges = $relatedChanges;
@@ -598,6 +609,7 @@ class SpreadsheetImportController extends Controller
             }
             if ($traderName) $persistedData['sheet_trader_name'] = trim($traderName);
             if ($sheetConsignee) $persistedData['sheet_consignee_name'] = $sheetConsignee;
+            if ($sheetCrossing !== '') $persistedData['sheet_crossing_name'] = $sheetCrossing;
             if ($existingVehicle) {
                 $existingVehicle->update($persistedData);
                 $updated++;
@@ -624,6 +636,14 @@ class SpreadsheetImportController extends Controller
         if ($request->expectsJson()) return response()->json(['message' => $message, 'imported' => $imported, 'updated' => $updated, 'skipped' => $skipped, 'report' => $syncReport]);
 
         return back()->with('success', $message);
+    }
+
+    /** The crossing was set here (e.g. forced from a file) and the sheet still says what it said last time, so the system's value stays. */
+    private function crossingKept(Vehicle $vehicle, string $sheetCrossing): bool
+    {
+        return filled($vehicle->crossing_point) && $vehicle->sheet_crossing_name !== null
+            && CrossingLocationResolver::sameName($vehicle->sheet_crossing_name, $sheetCrossing)
+            && ! CrossingLocationResolver::sameName($vehicle->crossing_point, $sheetCrossing);
     }
 
     private function sheetTraderChanged(Vehicle $vehicle, Trader $current, string $sheetName): bool
