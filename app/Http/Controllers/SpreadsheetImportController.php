@@ -251,9 +251,18 @@ class SpreadsheetImportController extends Controller
             'documents' => $documents,
         ]);
 
+        // For cars already in the system the trader is kept, unless the sheet now names a different one.
         $assigned = [];
+        $changedOwners = [];
         foreach (array_chunk(array_keys($owners), 400) as $chunk) {
-            $assigned += Vehicle::whereIn('vin', $chunk)->pluck('trader_id', 'vin')->all();
+            foreach (Vehicle::with('trader')->whereIn('vin', $chunk)->get() as $existing) {
+                $sheetName = $owners[$existing->vin] ?? null;
+                if ($existing->trader && $sheetName && $this->sheetTraderChanged($existing, $existing->trader, $sheetName)) {
+                    $changedOwners[$existing->vin] = $existing->trader->name;
+                } else {
+                    $assigned[$existing->vin] = $existing->trader_id;
+                }
+            }
         }
         $resolvedOwners = [];
         $aliasIds = [];
@@ -269,6 +278,7 @@ class SpreadsheetImportController extends Controller
             'resolvedOwners' => $resolvedOwners,
             'owners' => $owners,
             'assigned' => $assigned,
+            'changedOwners' => $changedOwners,
             'traders' => $owners ? Trader::orderBy('name')->get(['id','name','phone']) : [],
             'token' => $token,
             'type' => $type,
@@ -689,10 +699,14 @@ class SpreadsheetImportController extends Controller
             }
         }
         $request->session()->forget($key);
-        foreach (array_diff_key($request->session()->get('spreadsheet-import', []), [$token => true]) as $oldPreview) {
-            Storage::disk('local')->delete($oldPreview['path'] ?? '');
-            Storage::disk('local')->deleteDirectory('import-previews/'.basename(dirname($oldPreview['path'] ?? '')));
+        // Drop the files of previews that were never confirmed. The "last-confirmed" record is not a
+        // preview (it has no file), and must never be mistaken for one.
+        foreach (array_diff_key($request->session()->get('spreadsheet-import', []), [$token => true, 'last-confirmed' => true]) as $oldPreview) {
+            if (! is_array($oldPreview) || ! is_string($oldPreview['path'] ?? null) || ! str_starts_with($oldPreview['path'], 'import-previews/')) continue;
+            Storage::disk('local')->delete($oldPreview['path']);
+            foreach ($oldPreview['documents'] ?? [] as $document) Storage::disk('local')->delete($document['path'] ?? '');
         }
+        if (! is_file(Storage::disk('local')->path($preview['path']))) return [null, [], [], []];
         $file = new \Illuminate\Http\UploadedFile(Storage::disk('local')->path($preview['path']), $preview['name'], null, null, true);
         $rows = $reader->rows($file->getRealPath(), $preview['extension']);
         [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);

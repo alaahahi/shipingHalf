@@ -5,7 +5,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './UI';
 import GoogleSheetSyncReportModal, { GoogleSheetSyncReport } from './GoogleSheetSyncReportModal';
 
-type Preview = { resolvedOwners?: Record<string,number>; owners: Record<string,string>; assigned: Record<string,number>; traders: {id:number;name:string;phone?:string}[]; token: string; type: string; name: string; headers: string[]; rows: string[][]; total: number; documents: number; duplicates?: number; duplicate_label?: string; existing_matches?: number; existing_match_label?: string; comparison?: {new:number;changed:number;removed:number;unchanged:number;details:{kind:string;key:string;changes:{field:string;old:string;new:string}[]}[]} };
+type Preview = { resolvedOwners?: Record<string,number>; changedOwners?: Record<string,string>; owners: Record<string,string>; assigned: Record<string,number>; traders: {id:number;name:string;phone?:string}[]; token: string; type: string; name: string; headers: string[]; rows: string[][]; total: number; documents: number; duplicates?: number; duplicate_label?: string; existing_matches?: number; existing_match_label?: string; comparison?: {new:number;changed:number;removed:number;unchanged:number;details:{kind:string;key:string;changes:{field:string;old:string;new:string}[]}[]} };
 export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachment = false, buttonLabel = 'استيراد Excel', googleSheet = false, googleSheetName = 'Discharge' }: { endpoint: string; title: string; columns: string; pdfAttachment?: boolean; buttonLabel?: string; googleSheet?: boolean; googleSheetName?: string }) {
     const [choices, setChoices] = useState<Record<string,string>>({});
     const [vinFilter, setVinFilter] = useState('');
@@ -115,12 +115,12 @@ export default function SpreadsheetImport({ endpoint, title, columns, pdfAttachm
         <Modal open={open} onClose={reset} title={preview ? `معاينة استيراد ${preview.name}` : title} wide>
             {preview ? <div className="space-y-4 p-5">
                 {!!Object.keys(preview.owners ?? {}).length && <details className="rounded-xl border p-3">
-                    <summary className="cursor-pointer font-bold">تعديل التاجر لكل سيارة · نحتفظ بالتاجر الحالي ما لم تغيّره</summary>
+                    <summary className="cursor-pointer font-bold">تعديل التاجر لكل سيارة · {Object.keys(preview.changedOwners ?? {}).length ? Object.keys(preview.changedOwners ?? {}).length + ' سيارة سيتغير تاجرها حسب الشيت' : 'نحتفظ بالتاجر الحالي ما لم يتغيّر اسمه بالشيت'}</summary>
                     <input placeholder="بحث بالشانصي" className="input my-2 max-w-xs" value={vinFilter} onChange={event => setVinFilter(event.target.value)} />
                     <div className="max-h-64 overflow-auto">{Object.entries(preview.owners).filter(([vin]) => vin.includes(vinFilter.trim().toUpperCase())).map(([vin,name]) =>
                         <div key={vin} className="grid gap-2 border-t py-2 sm:grid-cols-3"><b dir="ltr">{vin}</b><span>بالملف · {name || 'غير محدد'}</span>
                             <select aria-label={'تاجر ' + vin} className="input input-sm" value={choices[vin] ?? ''} onChange={event => setChoices({...choices,[vin]:event.target.value})}>
-                                <option value="">{preview.assigned[vin] ? 'الحالي · ' + preview.traders.find(t => t.id === preview.assigned[vin])?.name : preview.resolvedOwners?.[vin] ? 'بعد الدمج · ' + preview.traders.find(t => t.id === preview.resolvedOwners?.[vin])?.name : 'من الملف'}</option>
+                                <option value="">{preview.changedOwners?.[vin] ? 'سيتغير من ' + preview.changedOwners[vin] + ' ← ' + (preview.resolvedOwners?.[vin] ? preview.traders.find(t => t.id === preview.resolvedOwners?.[vin])?.name : name) : preview.assigned[vin] ? 'الحالي · ' + preview.traders.find(t => t.id === preview.assigned[vin])?.name : preview.resolvedOwners?.[vin] ? 'بعد الدمج · ' + preview.traders.find(t => t.id === preview.resolvedOwners?.[vin])?.name : 'من الملف'}</option>
                                 {preview.traders.map(t => <option key={t.id} value={t.id}>{t.name} · {t.phone} #{t.id}</option>)}
                             </select>
                         </div>)}</div>
