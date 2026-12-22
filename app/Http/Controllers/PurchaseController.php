@@ -6,36 +6,39 @@ use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Models\VehicleLocation;
 use App\Services\VehicleMessageTemplateService;
+use App\Services\VehicleSearch;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Color;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Entity\SheetView;
+use OpenSpout\Writer\XLSX\Options;
+use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PurchaseController extends Controller
 {
-    public function index(Request $request, VehicleMessageTemplateService $messageTemplates)
+    public function index(Request $request, VehicleMessageTemplateService $messageTemplates, VehicleSearch $searcher)
     {
         $search = trim((string) $request->search);
-
         $showDeleted = $request->boolean('deleted');
-        $extraFilters = $request->validate(['location' => ['nullable', 'integer', 'exists:vehicle_locations,id'], 'source' => ['nullable', 'string', 'max:150'], 'approval' => ['nullable', 'in:approved,pending'], 'consignee' => ['nullable', 'integer', 'exists:traders,id']]);
+        $extraFilters = $this->filters($request);
 
-        return Inertia::render('Purchases/Index', [
-            'purchases' => Inertia::scroll(fn () => Vehicle::query()
-                ->when($showDeleted, fn ($query) => $query->onlyTrashed())
+        $purchases = function () use ($extraFilters, $showDeleted, $search, $searcher) {
+            return $this->searched($this->purchaseScope($extraFilters, $showDeleted), $search, $searcher)
                 ->with([
                     'trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'transportReceipts', 'attachments' => fn ($files) => $files->latest(), 'messageLogs' => fn ($logs) => $logs->latest('sent_at')->latest('id'),
                     'locationHistory' => fn ($history) => $history->with(['fromLocation', 'toLocation'])->latest('changed_at')->latest('id')->limit(20),
                 ])
-                ->where('status', 'purchased')
-                ->when($extraFilters['location'] ?? null, fn ($query, $location) => $query->where('vehicle_location_id', $location))
-                ->when($extraFilters['source'] ?? null, fn ($query, $source) => $query->where('source', $source))
-                ->when(($extraFilters['approval'] ?? null) === 'approved', fn ($query) => $query->whereNotNull('delivery_approved_at'))
-                ->when(($extraFilters['approval'] ?? null) === 'pending', fn ($query) => $query->whereNull('delivery_approved_at'))
-                ->when($extraFilters['consignee'] ?? null, fn ($query, $consignee) => $query->where('consignee_trader_id', $consignee))
-                ->when($search, fn ($query) => $query->matchingSearch($search))
-                ->orderByDesc('id')
                 ->paginate(50)
-                ->withQueryString()),
+                ->withQueryString();
+        };
+
+        return Inertia::render('Purchases/Index', [
+            'purchases' => Inertia::scroll($purchases),
             'traders' => Trader::query()->orderBy('name')->get(['id', 'name', 'phone']),
             'companies' => Trader::query()->where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']),
             'filters' => ['search' => $search, 'deleted' => $showDeleted] + $extraFilters,
@@ -49,20 +52,101 @@ class PurchaseController extends Controller
                 : [],
             'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'),
             'deliveries' => in_array('deliveries', array_map('trim', explode(',', $request->header('X-Inertia-Partial-Data', ''))))
-                ? Vehicle::query()
+                ? $this->searched($this->deliveryScope($extraFilters)->orderByRaw('CASE WHEN delivery_approved_at IS NULL THEN 0 ELSE 1 END'), $search, $searcher)
                     ->with(['trader', 'consigneeTrader', 'location', 'attachments', 'container:id,container_no'])
-                    ->where('status', 'purchased')
-                    ->whereHas('location', fn ($q) => $q->where('is_delivery_default', true))
-                    ->when($extraFilters['location'] ?? null, fn ($q, $loc) => $q->where('vehicle_location_id', $loc))
-                    ->when($extraFilters['source'] ?? null, fn ($q, $src) => $q->where('source', $src))
-                    ->when(($extraFilters['approval'] ?? null) === 'pending', fn ($q) => $q->whereNull('delivery_approved_at'))
-                    ->when(($extraFilters['approval'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('delivery_approved_at'))
-                    ->when($extraFilters['consignee'] ?? null, fn ($q, $con) => $q->where('consignee_trader_id', $con))
-                    ->when($search, fn ($q) => $q->matchingSearch($search))
-                    ->orderByRaw('CASE WHEN delivery_approved_at IS NULL THEN 0 ELSE 1 END')
-                    ->orderByDesc('id')
                     ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'container_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
                 : null,
         ]);
+    }
+
+    public function export(Request $request, VehicleSearch $searcher): BinaryFileResponse
+    {
+        $search = trim((string) $request->search);
+        $filters = $this->filters($request);
+        $delivered = $request->query('tab') === 'delivery';
+        $scope = $delivered ? $this->deliveryScope($filters) : $this->purchaseScope($filters, $request->boolean('deleted'));
+
+        $vehicles = $this->searched($scope, $search, $searcher)
+            ->with(['trader:id,name,phone', 'consigneeTrader:id,name', 'location:id,name_ar', 'container:id,container_no,bill_of_lading'])
+            ->get();
+
+        $columns = [
+            'المخزون' => 16, 'VIN' => 22, 'الماركة' => 14, 'الموديل' => 18, 'السنة' => 8, 'اللون' => 12,
+            'رقم الحاوية' => 16, 'رقم BL' => 16, 'مصدر السيارة' => 16, 'المعبر' => 14, 'الوجهة' => 14,
+            'الشركة المستلمة' => 24, 'موافقة التسليم' => 14, 'ملاحظة الموافقة' => 26,
+            'الزبون / التاجر' => 24, 'رقم الهاتف' => 18, 'موقع السيارة' => 16, 'تاريخ الإدخال' => 14, 'التكلفة الحالية' => 14,
+        ];
+
+        $folder = storage_path('app/exports');
+        if (! is_dir($folder)) mkdir($folder, 0775, true);
+        $path = $folder.DIRECTORY_SEPARATOR.'purchases-'.bin2hex(random_bytes(6)).'.xlsx';
+        $options = new Options(tempFolder: $folder);
+        $options->setColumnWidth(6, 1);
+        foreach (array_values($columns) as $index => $width) $options->setColumnWidth($width, $index + 1);
+        $writer = new Writer($options);
+        $writer->openToFile($path);
+        $writer->getCurrentSheet()
+            ->setName($delivered ? 'تم التسليم' : 'المشتريات')
+            ->setSheetView((new SheetView)->withRightToLeft(true)->withFreezeRow(2));
+
+        $header = (new Style)->withFontBold(true)->withFontColor(Color::WHITE)->withBackgroundColor('1F2937');
+        $writer->addRow(Row::fromValuesWithStyle(array_keys($columns), $header));
+        foreach ($vehicles as $vehicle) {
+            $writer->addRow(Row::fromValues([
+                $vehicle->stock_no, $vehicle->vin, $vehicle->make, $vehicle->model, $vehicle->year, $vehicle->color,
+                $vehicle->container?->container_no, $vehicle->bill_of_lading ?? $vehicle->container?->bill_of_lading, $vehicle->source,
+                $vehicle->crossing_point, $vehicle->destination,
+                $vehicle->consigneeTrader?->name ?? $vehicle->consignee_name,
+                $vehicle->delivery_approved_at?->format('Y-m-d'), $vehicle->delivery_approval_note,
+                $vehicle->trader?->name, $vehicle->trader?->phone, $vehicle->location?->name_ar,
+                $vehicle->created_at?->format('Y-m-d'), (float) $vehicle->total_cost,
+            ]));
+        }
+        $writer->close();
+
+        return response()->download($path, ($delivered ? 'delivered-' : 'purchases-').now()->format('Y-m-d').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function filters(Request $request): array
+    {
+        return $request->validate([
+            'location' => ['nullable', 'integer', 'exists:vehicle_locations,id'],
+            'source' => ['nullable', 'string', 'max:150'],
+            'approval' => ['nullable', 'in:approved,pending'],
+            'consignee' => ['nullable', 'integer', 'exists:traders,id'],
+        ]);
+    }
+
+    private function purchaseScope(array $filters, bool $deleted): Builder
+    {
+        return $this->withFilters(Vehicle::query()->when($deleted, fn ($query) => $query->onlyTrashed())->where('status', 'purchased'), $filters);
+    }
+
+    private function deliveryScope(array $filters): Builder
+    {
+        return $this->withFilters(
+            Vehicle::query()->where('status', 'purchased')->whereHas('location', fn ($location) => $location->where('is_delivery_default', true)),
+            $filters,
+        );
+    }
+
+    private function withFilters(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when($filters['location'] ?? null, fn ($q, $location) => $q->where('vehicle_location_id', $location))
+            ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
+            ->when(($filters['approval'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('delivery_approved_at'))
+            ->when(($filters['approval'] ?? null) === 'pending', fn ($q) => $q->whereNull('delivery_approved_at'))
+            ->when($filters['consignee'] ?? null, fn ($q, $consignee) => $q->where('consignee_trader_id', $consignee));
+    }
+
+    private function searched(Builder $query, string $search, VehicleSearch $searcher): Builder
+    {
+        $query->orderByDesc('vehicles.id');
+        $ids = $searcher->ids($search, $query);
+
+        return $ids === null ? $query : $searcher->constrain($query, $ids);
     }
 }

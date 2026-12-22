@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/traders/{trader}/merge', [TraderController::class, 'merge'])->name('traders.merge');
 
     Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+    Route::get('/purchases/export', [PurchaseController::class, 'export'])->name('purchases.export');
 
     Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
     Route::put('/vehicles/{vehicle}/sale', [SaleController::class, 'sell'])->name('vehicles.sale.update');
