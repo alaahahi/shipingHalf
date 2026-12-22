@@ -116,6 +116,8 @@ class PurchaseController extends Controller
             'source' => ['nullable', 'string', 'max:150'],
             'approval' => ['nullable', 'in:approved,pending'],
             'consignee' => ['nullable', 'integer', 'exists:traders,id'],
+            'moved_from' => ['nullable', 'date_format:Y-m-d'],
+            'moved_to' => ['nullable', 'date_format:Y-m-d'],
         ]);
     }
 
@@ -139,7 +141,8 @@ class PurchaseController extends Controller
             ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
             ->when(($filters['approval'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('delivery_approved_at'))
             ->when(($filters['approval'] ?? null) === 'pending', fn ($q) => $q->whereNull('delivery_approved_at'))
-            ->when($filters['consignee'] ?? null, fn ($q, $consignee) => $q->where('consignee_trader_id', $consignee));
+            ->when($filters['consignee'] ?? null, fn ($q, $consignee) => $q->where('consignee_trader_id', $consignee))
+            ->locationChangedBetween($filters['moved_from'] ?? null, $filters['moved_to'] ?? null);
     }
 
     private function searched(Builder $query, string $search, VehicleSearch $searcher): Builder

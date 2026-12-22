@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 class Vehicle extends Model
@@ -14,6 +15,17 @@ class Vehicle extends Model
     protected $guarded = [];
 
     protected $appends = ['total_cost'];
+
+    /** Cars whose location was changed at least once between two dates (inclusive, whole days); either end may be open. */
+    public function scopeLocationChangedBetween(Builder $query, ?string $from, ?string $to): Builder
+    {
+        if (! filled($from) && ! filled($to)) return $query;
+
+        return $query->whereHas('locationHistory', function (Builder $history) use ($from, $to) {
+            if (filled($from)) $history->where('changed_at', '>=', Carbon::parse($from)->startOfDay());
+            if (filled($to)) $history->where('changed_at', '<=', Carbon::parse($to)->endOfDay());
+        });
+    }
 
     public function scopeMatchingSearch(Builder $query, string $term): Builder
     {

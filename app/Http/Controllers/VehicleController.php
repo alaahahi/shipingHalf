@@ -14,7 +14,7 @@ class VehicleController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['search' => ['nullable', 'string', 'max:150'], 'location' => ['nullable', 'integer', 'exists:vehicle_locations,id'], 'source' => ['nullable', 'string', 'max:150'], 'approval' => ['nullable', 'in:approved,pending'], 'status' => ['nullable', 'string', 'max:50']]);
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:150'], 'location' => ['nullable', 'integer', 'exists:vehicle_locations,id'], 'source' => ['nullable', 'string', 'max:150'], 'approval' => ['nullable', 'in:approved,pending'], 'status' => ['nullable', 'string', 'max:50'], 'moved_from' => ['nullable', 'date_format:Y-m-d'], 'moved_to' => ['nullable', 'date_format:Y-m-d']]);
         $vehicles = Vehicle::with(['trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'roadShipment:id,reference,carrier_name,truck_plate,driver_name,driver_phone'])
             ->when($filters['search'] ?? null, fn ($q, $search) => $q->matchingSearch($search))
             ->when($filters['location'] ?? null, fn ($q, $location) => $q->where('vehicle_location_id', $location))
@@ -22,6 +22,7 @@ class VehicleController extends Controller
             ->when(($filters['approval'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('delivery_approved_at'))
             ->when(($filters['approval'] ?? null) === 'pending', fn ($q) => $q->whereNull('delivery_approved_at'))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->locationChangedBetween($filters['moved_from'] ?? null, $filters['moved_to'] ?? null)
             ->latest()->paginate(15)->withQueryString();
 
         return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'companies' => Trader::where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']), 'vehicleLocations' => VehicleLocation::where('enabled', true)->orderBy('sort_order')->get(), 'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'), 'filters' => $filters]);
