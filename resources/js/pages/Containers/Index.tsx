@@ -2,6 +2,7 @@ import { Form, InfiniteScroll, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Container as ContainerIcon, LayoutGrid, List, LoaderCircle, Plus, Search } from 'lucide-react';
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
+import BulkContainerStatus from '../../components/BulkContainerStatus';
 import SpreadsheetImport from '../../components/SpreadsheetImport';
 import { useLocale } from '../../components/Locale';
 import ContainerAttachmentPreview, { ContainerAttachment } from '../../components/ContainerAttachmentPreview';
@@ -63,7 +64,7 @@ export default function Containers({ containers, containerStatuses, statusFilter
     }, [search]);
     const filterStatus = (value: string) => router.get('/containers', buildParams(search, value ? Number(value) : undefined), { preserveState: true, preserveScroll: true, replace: true });
 
-    return <AppLayout fullWidth title="الحاويات" description="تابع الحاويات وحالاتها ومصاريفها" action={<div className="flex flex-wrap gap-2"><SpreadsheetImport endpoint="/containers/import" title="استيراد الحاويات من Excel" columns="Booking Number، Container Number، Consignee، BL STATUS، Bill of Lading file Links، ETA" pdfAttachment googleSheet googleSheetName="ورقة الحاويات"/><div className="seg"><button type="button" onClick={()=>changeView('grid')} title="بطاقات" className="seg-btn" aria-pressed={view==='grid'}><LayoutGrid size={18}/></button><button type="button" onClick={()=>changeView('list')} title="قائمة" className="seg-btn" aria-pressed={view==='list'}><List size={18}/></button></div><Button onClick={()=>setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة حاوية</span></Button></div>}>
+    return <AppLayout fullWidth title="الحاويات" description="تابع الحاويات وحالاتها ومصاريفها" action={<div className="flex flex-wrap gap-2"><BulkContainerStatus/><SpreadsheetImport endpoint="/containers/import" title="استيراد الحاويات من Excel" columns="Booking Number، Container Number، Consignee، BL STATUS، Bill of Lading file Links، ETA" pdfAttachment googleSheet googleSheetName="ورقة الحاويات"/><div className="seg"><button type="button" onClick={()=>changeView('grid')} title="بطاقات" className="seg-btn" aria-pressed={view==='grid'}><LayoutGrid size={18}/></button><button type="button" onClick={()=>changeView('list')} title="قائمة" className="seg-btn" aria-pressed={view==='list'}><List size={18}/></button></div><Button onClick={()=>setOpen(true)}><span className="flex items-center gap-2"><Plus size={17}/>إضافة حاوية</span></Button></div>}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-2 text-sm font-semibold"><span>فلترة حسب الحالة</span><select value={statusFilter ?? ''} onChange={event => filterStatus(event.target.value)} className="input !w-auto min-w-48 font-medium"><option value="">كل الحالات</option>{containerStatuses.map(status => <option key={status.id} value={status.id}>{statusName(status, locale)}{status.enabled ? '' : ' (غير مفعّل)'}</option>)}</select></label>

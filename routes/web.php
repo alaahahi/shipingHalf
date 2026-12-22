@@ -85,6 +85,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/containers/import', [SpreadsheetImportController::class, 'containers'])->name('containers.import');
     Route::post('/containers/import/preview', [SpreadsheetImportController::class, 'previewContainers'])->name('containers.import.preview');
     Route::post('/containers/import/google-preview', [SpreadsheetImportController::class, 'previewGoogleContainers'])->name('containers.import.google-preview');
+    Route::post('/containers/bulk-status/preview', [ContainerController::class, 'previewBulkStatus'])->name('containers.bulk-status.preview');
+    Route::post('/containers/bulk-status', [ContainerController::class, 'applyBulkStatus'])->name('containers.bulk-status');
     Route::put('/containers/{container}', [ContainerController::class, 'update'])->name('containers.update');
     Route::put('/containers/{container}/operational-status', [ContainerController::class, 'updateOperationalStatus'])->name('containers.operational-status');
     Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');

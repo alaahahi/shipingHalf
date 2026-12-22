@@ -7,6 +7,7 @@ use App\Models\ContainerAttachment;
 use App\Models\ContainerStatus;
 use App\Models\Vehicle;
 use App\Models\VehicleLocation;
+use App\Services\ContainerNumberExtractor;
 use App\Services\CostAllocationService;
 use App\Services\ImageKitService;
 use Illuminate\Http\Request;
@@ -86,6 +87,63 @@ class ContainerController extends Controller
         $container->update(['container_status_id' => $status->id]);
 
         return back()->with('success', 'تم تحديث حالة الحاوية.');
+    }
+
+    /** Reads container numbers from a file or pasted text and says what would change. Saves nothing. */
+    public function previewBulkStatus(Request $request, ContainerNumberExtractor $extractor)
+    {
+        $request->validate([
+            'file' => ['nullable', 'file', 'max:10240', 'extensions:pdf,xlsx,csv,txt'],
+            'text' => ['nullable', 'string', 'max:200000'],
+        ]);
+        try {
+            $numbers = array_values(array_unique(array_merge(
+                $request->hasFile('file') ? $extractor->fromFile($request->file('file')) : [],
+                $extractor->fromText((string) $request->input('text')),
+            )));
+        } catch (\Throwable $exception) {
+            return response()->json(['message' => $exception->getMessage(), 'errors' => ['file' => [$exception->getMessage()]]], 422);
+        }
+        if (! $numbers) {
+            $message = 'لم أجد أي رقم حاوية في الملف أو النص.';
+
+            return response()->json(['message' => $message, 'errors' => ['file' => [$message]]], 422);
+        }
+
+        $target = ContainerStatus::where('enabled', true)->where('name_ar', 'تم الفتح')->first()
+            ?? ContainerStatus::where('enabled', true)->orderByDesc('sort_order')->orderByDesc('id')->first();
+        $found = Container::with('containerStatus')->withCount('vehicles')->whereIn('container_no', $numbers)->get()->keyBy(fn ($container) => strtoupper($container->container_no));
+        $row = fn (Container $container) => [
+            'container_no' => $container->container_no, 'status' => $container->containerStatus?->name_ar, 'vehicles' => $container->vehicles_count,
+        ];
+        $willChange = $found->filter(fn ($container) => (int) $container->container_status_id !== (int) $target?->id)->map($row)->values();
+        $already = $found->filter(fn ($container) => (int) $container->container_status_id === (int) $target?->id)->map($row)->values();
+
+        return response()->json([
+            'target_status_id' => $target?->id, 'target_status' => $target?->name_ar,
+            'statuses' => ContainerStatus::where('enabled', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar']),
+            'will_change' => $willChange, 'already' => $already,
+            'missing' => array_values(array_diff($numbers, $found->keys()->all())),
+        ]);
+    }
+
+    public function applyBulkStatus(Request $request)
+    {
+        $data = $request->validate([
+            'container_status_id' => ['required', 'integer', 'exists:container_statuses,id'],
+            'container_nos' => ['required', 'array', 'max:2000'],
+            'container_nos.*' => ['string', 'max:50'],
+        ]);
+        $status = ContainerStatus::findOrFail($data['container_status_id']);
+        abort_unless($status->enabled, 422, 'هذه الحالة غير مفعّلة.');
+        $numbers = array_map('strtoupper', $data['container_nos']);
+        $containers = Container::whereIn('container_no', $numbers)->get();
+        $updated = Container::whereIn('id', $containers->pluck('id'))->update(['container_status_id' => $status->id, 'updated_at' => now()]);
+
+        return response()->json([
+            'updated' => $updated, 'status' => $status->name_ar,
+            'missing' => array_values(array_diff($numbers, $containers->map(fn ($container) => strtoupper($container->container_no))->all())),
+        ]);
     }
 
     public function show(Container $container)
