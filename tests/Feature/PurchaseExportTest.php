@@ -82,12 +82,12 @@ class PurchaseExportTest extends TestCase
     {
         $this->assertSame(['S1'], $this->stocks($this->download('tab=delivery&approval=approved')));
         $this->assertSame(['S2'], $this->stocks($this->download('tab=delivery&search=bmw')));
-        $this->assertSame(['S1'], $this->stocks($this->download('search=toyota')));
+        $this->assertSame(['S1', 'S4'], $this->stocks($this->download('search=toyota')), 'a search covers every status, like the list on screen');
     }
 
     public function test_rows_carry_the_vehicle_details(): void
     {
-        $row = $this->download('search=toyota')[1];
+        $row = $this->download('search=skiu9056918')[1];
 
         $this->assertContains('SKIU9056918', $row);
         $this->assertContains('SALAM JALAL', $row);

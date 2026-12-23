@@ -28,7 +28,7 @@ class PurchaseController extends Controller
         $extraFilters = $this->filters($request);
 
         $purchases = function () use ($extraFilters, $showDeleted, $search, $searcher) {
-            return $this->searched($this->purchaseScope($extraFilters, $showDeleted), $search, $searcher)
+            return $this->searched($this->purchaseScope($extraFilters, $showDeleted, $search !== ''), $search, $searcher)
                 ->with([
                     'trader', 'consigneeTrader', 'location', 'container:id,container_no,bill_of_lading', 'transportReceipts', 'attachments' => fn ($files) => $files->latest(), 'messageLogs' => fn ($logs) => $logs->latest('sent_at')->latest('id'),
                     'locationHistory' => fn ($history) => $history->with(['fromLocation', 'toLocation'])->latest('changed_at')->latest('id')->limit(20),
@@ -64,7 +64,7 @@ class PurchaseController extends Controller
         $search = trim((string) $request->search);
         $filters = $this->filters($request);
         $delivered = $request->query('tab') === 'delivery';
-        $scope = $delivered ? $this->deliveryScope($filters) : $this->purchaseScope($filters, $request->boolean('deleted'));
+        $scope = $delivered ? $this->deliveryScope($filters) : $this->purchaseScope($filters, $request->boolean('deleted'), $search !== '');
 
         $vehicles = $this->searched($scope, $search, $searcher)
             ->with(['trader:id,name,phone', 'consigneeTrader:id,name', 'location:id,name_ar', 'container:id,container_no,bill_of_lading'])
@@ -121,9 +121,9 @@ class PurchaseController extends Controller
         ]);
     }
 
-    private function purchaseScope(array $filters, bool $deleted): Builder
+    private function purchaseScope(array $filters, bool $deleted, bool $searching): Builder
     {
-        return $this->withFilters(Vehicle::query()->when($deleted, fn ($query) => $query->onlyTrashed())->where('status', 'purchased'), $filters);
+        return $this->withFilters(Vehicle::query()->when($deleted, fn ($query) => $query->onlyTrashed())->when(! $searching, fn ($query) => $query->where('status', 'purchased')), $filters);
     }
 
     private function deliveryScope(array $filters): Builder

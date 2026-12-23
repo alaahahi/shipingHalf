@@ -41,6 +41,8 @@ class VehicleSearch
         if (! $tokens) return null;
 
         $records = $this->records($scope);
+        if ($this->isIdentifierList($tokens)) return $this->idsFromList($tokens, $records);
+
         $forms = $this->expandTokens($tokens, $records);
 
         $scored = [];
@@ -66,6 +68,37 @@ class VehicleSearch
         uksort($scored, fn ($a, $b) => $scored[$b] <=> $scored[$a] ?: $b <=> $a);
 
         return array_keys($scored);
+    }
+
+    /** A pasted list: two or more words that all look like VINs, containers, BLs or stock numbers. */
+    private function isIdentifierList(array $tokens): bool
+    {
+        if (count($tokens) < 2) return false;
+        foreach ($tokens as $token) {
+            if (strlen($token) < 6 || ! preg_match('/^[a-z0-9]+$/', $token) || ! preg_match('/\d/', $token)) return false;
+        }
+
+        return true;
+    }
+
+    /** Any listed identifier may match, so one unknown VIN never hides the others; results follow the pasted order. */
+    private function idsFromList(array $tokens, array $records): array
+    {
+        $firstMatch = [];
+        foreach ($records as $id => $fields) {
+            foreach ($tokens as $position => $token) {
+                foreach (['vin', 'container_no', 'stock_no', 'bill_of_lading'] as $name) {
+                    if (str_contains($fields[$name], $token)) {
+                        $firstMatch[$id] = $position;
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        uksort($firstMatch, fn ($a, $b) => $firstMatch[$a] <=> $firstMatch[$b] ?: $b <=> $a);
+
+        return array_keys($firstMatch);
     }
 
     /** Keeps the query in relevance order for small result sets and lets the caller's own order decide for large ones. */
