@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Vehicle;
+use App\Services\ImageKitService;
 use Illuminate\Http\Request;
 
 class ReleaseApprovalsController extends Controller
@@ -21,7 +22,7 @@ class ReleaseApprovalsController extends Controller
                         'id'            => $a->id,
                         'original_name' => $a->original_name,
                         'url'           => $a->external
-                            ? $a->external_url
+                            ? ImageKitService::deliveryUrl($a->external_url, $a->mime_type)
                             : url('storage/' . $a->path),
                         'mime_type'     => $a->mime_type,
                     ];

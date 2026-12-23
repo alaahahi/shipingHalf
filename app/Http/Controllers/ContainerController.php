@@ -250,7 +250,7 @@ class ContainerController extends Controller
     public function downloadAttachment(Container $container, ContainerAttachment $attachment)
     {
         abort_unless($attachment->container_id === $container->id, 404);
-        if ($attachment->external) return redirect()->away($attachment->external_url);
+        if ($attachment->external) return redirect()->away(ImageKitService::deliveryUrl($attachment->external_url, $attachment->mime_type));
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return Storage::disk('local')->response(

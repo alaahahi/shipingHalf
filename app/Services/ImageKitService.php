@@ -9,6 +9,18 @@ use Illuminate\Support\Str;
 
 class ImageKitService
 {
+    /**
+     * ImageKit re-encodes a video on delivery, which spends the plan's limited video units.
+     * Ask for the stored file as it is instead.
+     */
+    public static function deliveryUrl(?string $url, ?string $mime): ?string
+    {
+        if (! $url || ! str_starts_with((string) $mime, 'video/') || ! str_starts_with($url, 'https://ik.imagekit.io/')) {
+            return $url;
+        }
+
+        return $url.(str_contains($url, '?') ? '&' : '?').'tr=orig-true';
+    }
     public function settings(): array
     {
         $values = Schema::hasTable('app_settings')

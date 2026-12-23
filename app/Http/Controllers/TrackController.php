@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Trader;
 use App\Models\Vehicle;
+use App\Services\ImageKitService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -62,7 +63,7 @@ class TrackController extends Controller
                     'id'            => $a->id,
                     'original_name' => $a->original_name,
                     'mime_type'     => $a->mime_type,
-                    'url'           => $a->external_url ?? asset("storage/{$a->path}"),
+                    'url'           => ImageKitService::deliveryUrl($a->external_url, $a->mime_type) ?? asset("storage/{$a->path}"),
                 ])->values(),
             ]);
 

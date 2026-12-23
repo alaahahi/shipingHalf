@@ -51,7 +51,7 @@ class VehicleAttachmentController extends Controller
     public function show(Vehicle $vehicle, VehicleAttachment $attachment)
     {
         abort_unless($attachment->vehicle_id === $vehicle->id, 404);
-        if ($attachment->external) return redirect()->away($attachment->external_url);
+        if ($attachment->external) return redirect()->away(ImageKitService::deliveryUrl($attachment->external_url, $attachment->mime_type));
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return Storage::disk('local')->response($attachment->path, $attachment->original_name, [
