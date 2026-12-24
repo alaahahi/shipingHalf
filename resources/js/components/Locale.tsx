@@ -73,6 +73,8 @@ const english: Record<string, string> = {
     'التكلفة الحالية': 'Current Cost', 'اختر التاجر': 'Select Trader', 'حفظ عملية الشراء': 'Save Purchase',
     'يرجى مراجعة بيانات عملية الشراء.': 'Please review the purchase information.', 'لا توجد مشتريات': 'No purchases',
     'بحث بـ VIN أو المخزون أو التاجر...': 'Search by VIN, stock, or trader...',
+    'رقم شاصي بكل سطر...': 'One VIN per line...',
+    'عدة أسطر': 'Multiple lines',
     'المرفقات': 'Attachments', 'المحذوفات': 'Trash', 'عرض السيارات': 'Show Vehicles',
     'استرجاع': 'Restore', 'حذف': 'Delete', 'لا توجد سيارات محذوفة': 'No deleted vehicles',
     'اختيار صورة أو PDF': 'Choose Image or PDF', 'إرفاق الملف': 'Attach File', 'جارٍ الرفع...': 'Uploading...',
