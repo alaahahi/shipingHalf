@@ -110,7 +110,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
 
     return (
         <>
-            <Head title="تتبع سيارتك" />
+            <Head title="سلام جلال أيوب" />
             <div className="mx-auto min-h-screen max-w-4xl px-3 py-3 sm:py-6" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
                 {/* Header */}
                 <div>
@@ -119,7 +119,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
                         </div>
                         <div>
-                            <h1 className="text-[26px] font-semibold leading-tight">تتبع سيارتك</h1>
+                            <h1 className="text-[26px] font-semibold leading-tight">سلام جلال أيوب</h1>
                             <p className="text-xs text-slate-500">أدخل آخر 10 أرقام من رقم هاتفك لرؤية سياراتك</p>
                         </div>
                     </div>
