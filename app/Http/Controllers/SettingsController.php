@@ -6,7 +6,9 @@ use App\Services\VehicleMessageTemplateService;
 use App\Services\WaQueueService;
 use App\Services\ImageKitService;
 use App\Services\GoogleSheetsService;
+use App\Models\Garage;
 use App\Models\VehicleLocation;
+use App\Services\TrackingAdmins;
 use App\Models\ContainerStatus;
 use App\Models\AppSetting;
 use Illuminate\Http\Request;
@@ -51,7 +53,26 @@ class SettingsController extends Controller
                 ? ContainerStatus::query()->orderBy('sort_order')->orderBy('id')->get()
                 : [],
             'apiToken' => AppSetting::where('key', 'api_token')->value('value'),
+            'trackingAdmins' => app(TrackingAdmins::class)->all(),
+            'garages' => Garage::choices(),
         ]);
+    }
+
+    public function updateTrackingAdmins(Request $request, TrackingAdmins $admins)
+    {
+        $phones = array_map(function ($phone) {
+            $digits = strtr((string) $phone, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+
+            return preg_replace('/[^0-9+]/', '', $digits);
+        }, (array) $request->input('phones', []));
+        $request->merge(['phones' => array_values(array_filter($phones, fn ($phone) => $phone !== ''))]);
+        $data = $request->validate(
+            ['phones' => ['present', 'array', 'max:20'], 'phones.*' => ['string', 'regex:/^\+?[0-9]{10,20}$/']],
+            ['phones.*.regex' => 'رقم الإدارة يجب أن يكون 10 أرقام على الأقل.'],
+        );
+        $admins->save($data['phones']);
+
+        return back()->with('success', 'تم حفظ أرقام الإدارة لصفحة التتبع.');
     }
 
     public function updateAppName(Request $request)

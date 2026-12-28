@@ -58,6 +58,7 @@ class VehicleLocationController extends Controller
         ]);
         $data['enabled'] = $request->boolean('enabled');
         $data['is_delivery_default'] = $request->boolean('is_delivery_default');
+        $data['has_garage'] = $request->boolean('has_garage');
 
         return $data;
     }

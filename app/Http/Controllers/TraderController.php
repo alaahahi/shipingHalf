@@ -20,6 +20,7 @@ class TraderController extends Controller
                 ->when($search, fn ($query) => $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhere('phone2', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
                         ->orWhereHas('aliases', fn ($q) => $q->where('normalized_name', 'like', '%'.TraderAlias::keyFor($search).'%'));
                 }))
@@ -47,6 +48,7 @@ class TraderController extends Controller
 
             $target->update([
                 'phone' => $target->phone ?: $trader->phone,
+                'phone2' => $target->phone2 ?: collect($trader->phones())->first(fn ($phone) => $phone !== ($target->phone ?: $trader->phone)),
                 'email' => $target->email ?: $trader->email,
                 'opening_balance' => round((float) $target->opening_balance + (float) $trader->opening_balance, 2),
             ]);
@@ -116,20 +118,22 @@ class TraderController extends Controller
 
     private function validated(Request $request): array
     {
-        if ($request->has('phone')) {
-            $request->merge([
-                'phone' => preg_replace('/[^0-9+]/', '', (string) $request->input('phone')),
-            ]);
+        foreach (['phone', 'phone2'] as $field) {
+            if ($request->has($field)) {
+                $request->merge([$field => preg_replace('/[^0-9+]/', '', (string) $request->input($field))]);
+            }
         }
 
         return $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'type' => ['required', Rule::in(['trader', 'company'])],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9]{7,20}$/'],
+            'phone2' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9]{7,20}$/'],
             'email' => ['nullable', 'email', 'max:150'],
             'opening_balance' => ['nullable', 'numeric'],
         ], [
             'phone.regex' => 'أدخل رقم الهاتف بالأرقام فقط، ويمكن أن يبدأ بعلامة +.',
+            'phone2.regex' => 'أدخل الرقم الثاني بالأرقام فقط، ويمكن أن يبدأ بعلامة +.',
         ]);
     }
 }

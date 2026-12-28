@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Garage;
 use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Models\VehicleLocation;
@@ -25,7 +26,7 @@ class VehicleController extends Controller
             ->locationChangedBetween($filters['moved_from'] ?? null, $filters['moved_to'] ?? null)
             ->latest()->paginate(15)->withQueryString();
 
-        return Inertia::render('Vehicles/Index', ['vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'companies' => Trader::where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']), 'vehicleLocations' => VehicleLocation::where('enabled', true)->orderBy('sort_order')->get(), 'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'), 'filters' => $filters]);
+        return Inertia::render('Vehicles/Index', ['garages' => Garage::choices(), 'vehicles' => $vehicles, 'traders' => Trader::orderBy('name')->get(['id', 'name']), 'companies' => Trader::where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']), 'vehicleLocations' => VehicleLocation::where('enabled', true)->orderBy('sort_order')->get(), 'sources' => Vehicle::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'), 'filters' => $filters]);
     }
 
     public function bulkUpdateLocation(Request $request)

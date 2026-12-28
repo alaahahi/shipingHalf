@@ -42,7 +42,7 @@ class VehicleBulkLocationController extends Controller
         $row = fn (array $entry) => [
             'id' => $entry['vehicle']->id, 'vin' => $entry['vehicle']->vin,
             'vehicle' => trim($entry['vehicle']->make.' '.$entry['vehicle']->model.' '.$entry['vehicle']->year),
-            'trader' => $entry['vehicle']->trader?->name, 'trader_has_phone' => filled($entry['vehicle']->trader?->phone),
+            'trader' => $entry['vehicle']->trader?->name, 'trader_has_phone' => (bool) $entry['vehicle']->trader?->phones(),
             'crossing' => $entry['vehicle']->crossing_point, 'from' => $entry['vehicle']->location?->name_ar, 'to' => $entry['to']?->name_ar,
             'reason' => $entry['reason'], 'note' => $entry['note'], 'location_changes' => $entry['location_changes'],
         ];
@@ -83,7 +83,7 @@ class VehicleBulkLocationController extends Controller
             $trader = $group->first()['vehicle']->trader;
 
             return [
-                'trader_id' => $trader?->id, 'name' => $trader?->name ?? 'بدون تاجر', 'phone' => $trader?->phone, 'has_phone' => filled($trader?->phone),
+                'trader_id' => $trader?->id, 'name' => $trader?->name ?? 'بدون تاجر', 'phone' => $trader?->phone, 'has_phone' => (bool) $trader?->phones(),
                 'vehicles' => $group->map(fn ($move) => [
                     'id' => $move['vehicle']->id, 'vin' => $move['vehicle']->vin,
                     'vehicle' => trim($move['vehicle']->make.' '.$move['vehicle']->model), 'location' => $move['to']->name_ar,
@@ -99,7 +99,7 @@ class VehicleBulkLocationController extends Controller
     {
         $data = $request->validate(['trader_id' => ['required', 'integer', 'exists:traders,id'], 'vehicle_ids' => ['required', 'array', 'min:1', 'max:500'], 'vehicle_ids.*' => ['integer']]);
         $trader = Trader::findOrFail($data['trader_id']);
-        if (! $trader->phone) return $this->failure('لا يوجد رقم هاتف للتاجر '.$trader->name.'.');
+        if (! $trader->phones()) return $this->failure('لا يوجد رقم هاتف للتاجر '.$trader->name.'.');
         $vehicles = $this->vehicles(Vehicle::whereIn('id', $data['vehicle_ids']));
         if ($vehicles->isEmpty() || $vehicles->contains(fn ($vehicle) => (int) $vehicle->trader_id !== (int) $trader->id)) {
             return $this->failure('بعض السيارات لا تتبع هذا التاجر.');
@@ -111,21 +111,26 @@ class VehicleBulkLocationController extends Controller
             foreach ($group as $vehicle) $message .= '- '.trim($vehicle->make.' '.$vehicle->model)." — VIN: {$vehicle->vin}\n";
         }
         $message = trim($message);
-        $result = $waQueue->enqueueMessage($trader->phone, $message, 'location', $trader->name, 'bulk-location-'.$trader->id.'-'.now()->timestamp.'-'.substr(md5(implode(',', $data['vehicle_ids'])), 0, 6));
-        foreach ($vehicles as $vehicle) {
-            $vehicle->messageLogs()->create([
-                'trader_id' => $trader->id, 'template_type' => 'location', 'locale' => 'ar', 'phone' => $waQueue->formatPhone($trader->phone),
-                'message' => $message, 'status' => $result['ok'] ? 'sent' : 'failed', 'provider_reference' => data_get($result, 'data.id'), 'sent_at' => now(),
-            ]);
+        $key = 'bulk-location-'.$trader->id.'-'.now()->timestamp.'-'.substr(md5(implode(',', $data['vehicle_ids'])), 0, 6);
+        $failed = null;
+        foreach ($trader->phones() as $index => $phone) {
+            $result = $waQueue->enqueueMessage($phone, $message, 'location', $trader->name, $key.($index ? '-'.$index : ''));
+            foreach ($vehicles as $vehicle) {
+                $vehicle->messageLogs()->create([
+                    'trader_id' => $trader->id, 'template_type' => 'location', 'locale' => 'ar', 'phone' => $waQueue->formatPhone($phone),
+                    'message' => $message, 'status' => $result['ok'] ? 'sent' : 'failed', 'provider_reference' => data_get($result, 'data.id'), 'sent_at' => now(),
+                ]);
+            }
+            if (! $result['ok']) $failed = $result['message'];
         }
-        if (! $result['ok']) return $this->failure($result['message']);
+        if ($failed) return $this->failure($failed);
 
         return response()->json(['ok' => true, 'message' => $result['message']]);
     }
 
     private function vehicles($query): Collection
     {
-        return $query->with(['trader:id,name,phone', 'location:id,name_ar,sort_order'])->get();
+        return $query->with(['trader:id,name,phone,phone2', 'location:id,name_ar,sort_order'])->get();
     }
 
     /** The crossing the user forced for the whole file, or null to follow each car's own crossing. */

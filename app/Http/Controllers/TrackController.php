@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Services\ImageKitService;
+use App\Services\TrackingAdmins;
+use App\Services\VehicleSearch;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -15,37 +17,48 @@ class TrackController extends Controller
         return Inertia::render('Track/Index');
     }
 
-    public function lookup(Request $request)
+    public function lookup(Request $request, TrackingAdmins $admins, VehicleSearch $searcher)
     {
         $request->validate([
             'phone_last10' => ['required', 'string', 'regex:/^\d{10,11}$/'],
+            'query' => ['nullable', 'string', 'max:100'],
         ]);
 
         $last10 = substr($request->phone_last10, -10);
+        $admin = $admins->matches($last10);
+        // Only an admin phone may search beyond its own cars.
+        $query = $admin ? trim((string) $request->input('query')) : '';
 
         // Strip spaces/dashes from raw phone col before LIKE — phones may be stored un-normalized
-        $traderIds = Trader::whereRaw(
-            "REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') LIKE ?",
-            ["%{$last10}"]
-        )->pluck('id');
+        $traderIds = Trader::where(function ($traders) use ($last10) {
+            foreach (['phone', 'phone2'] as $column) {
+                $traders->orWhereRaw("REPLACE(REPLACE(REPLACE({$column}, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$last10}"]);
+            }
+        })->pluck('id');
 
-        if ($traderIds->isEmpty()) {
+        if (! $admin && $traderIds->isEmpty()) {
             return Inertia::render('Track/Index', [
                 'vehicles' => [],
                 'searched' => true,
                 'notFound' => true,
+                'admin' => false,
+                'query' => '',
             ]);
         }
 
-        $vehicles = Vehicle::with(['location', 'attachments'])
+        $found = $query === '' ? null : array_slice($searcher->ids($query, Vehicle::query()) ?? [], 0, 50);
+
+        $vehicles = Vehicle::with(['location', 'attachments', 'trader:id,name'])
             ->whereNull('deleted_at')
-            ->where(function ($q) use ($traderIds) {
-                $q->whereIn('trader_id', $traderIds)
-                  ->orWhereIn('consignee_trader_id', $traderIds);
-            })
+            ->when(
+                $found === null,
+                fn ($vehicles) => $vehicles->where(fn ($own) => $own->whereIn('trader_id', $traderIds)->orWhereIn('consignee_trader_id', $traderIds)),
+                fn ($vehicles) => $vehicles->whereIn('id', $found),
+            )
             ->latest()
             ->get()
             ->map(fn ($v) => [
+                'trader'   => $admin ? $v->trader?->name : null,
                 'id'       => $v->id,
                 'stock_no' => $v->stock_no,
                 'vin'      => $v->vin,
@@ -71,6 +84,8 @@ class TrackController extends Controller
             'vehicles' => $vehicles,
             'searched' => true,
             'notFound' => false,
+            'admin' => $admin,
+            'query' => $query,
         ]);
     }
 }

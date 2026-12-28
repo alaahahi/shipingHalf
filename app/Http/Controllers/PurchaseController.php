@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Garage;
 use App\Models\Trader;
 use App\Models\Vehicle;
 use App\Models\VehicleLocation;
@@ -43,6 +44,7 @@ class PurchaseController extends Controller
             'companies' => Trader::query()->where('type', 'company')->orderBy('name')->get(['id', 'name', 'phone']),
             'filters' => ['search' => $search, 'deleted' => $showDeleted] + $extraFilters,
             'deletedCount' => Vehicle::onlyTrashed()->count(),
+            'garages' => Garage::choices(),
             'messageTemplates' => [
                 'registration' => $messageTemplates->templates('registration'),
                 'erbil_arrival' => $messageTemplates->templates('erbil_arrival'),
@@ -54,7 +56,7 @@ class PurchaseController extends Controller
             'deliveries' => in_array('deliveries', array_map('trim', explode(',', $request->header('X-Inertia-Partial-Data', ''))))
                 ? $this->searched($this->deliveryScope($extraFilters)->orderByRaw('CASE WHEN delivery_approved_at IS NULL THEN 0 ELSE 1 END'), $search, $searcher)
                     ->with(['trader', 'consigneeTrader', 'location', 'attachments', 'container:id,container_no'])
-                    ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'container_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
+                    ->get(['id', 'stock_no', 'vin', 'make', 'model', 'year', 'color', 'vehicle_location_id', 'garage_id', 'container_id', 'trader_id', 'consignee_trader_id', 'delivery_approved_at', 'delivery_approval_note', 'created_at'])
                 : null,
         ]);
     }

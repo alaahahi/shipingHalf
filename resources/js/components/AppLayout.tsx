@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, LogOut, MapPin, Moon, MoreHorizontal, PackageOpen, ReceiptText, Search, Settings, ShoppingCart, Sun, Truck, UserCog, Users, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Boxes, Car, ChevronDown, CircleDollarSign, Container, FileBarChart, Gauge, LogOut, MapPin, Moon, MoreHorizontal, PackageOpen, ReceiptText, Search, Settings, ShoppingCart, Sun, Truck, UserCog, Users, Warehouse, X } from 'lucide-react';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import PageGuide from './PageGuide';
@@ -10,7 +10,7 @@ const primaryItems = [
     ['السيارات', '/vehicles', Car], ['التجار', '/traders', Users], ['الحاويات', '/containers', Container],
 ] as const;
 const moreItems = [
-    ['النقل البري', '/road-shipments', Truck], ['المصاريف والغرامات', '/expenses', ReceiptText],
+    ['الكراجات', '/garages', Warehouse], ['النقل البري', '/road-shipments', Truck], ['المصاريف والغرامات', '/expenses', ReceiptText],
     ['المحاسبة', '/accounting', CircleDollarSign], ['دفتر الحسابات', '/ledger', BookOpen],
     ['التقارير', '/reports', FileBarChart], ['المستخدمون', '/users', UserCog], ['الإعدادات', '/settings', Settings],
 ] as const;

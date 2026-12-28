@@ -16,6 +16,7 @@ use App\Http\Controllers\TransportReceiptController;
 use App\Http\Controllers\VehicleBulkLocationController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleAttachmentController;
+use App\Http\Controllers\GarageController;
 use App\Http\Controllers\ImageKitController;
 use App\Http\Controllers\VehicleMessageLogController;
 use App\Http\Controllers\VehicleMessageController;
@@ -30,7 +31,7 @@ Route::post('/login', [AuthController::class, 'store'])->name('login.store')->mi
 
 // Public track page
 Route::get('/track', [TrackController::class, 'index'])->name('track');
-Route::post('/track', [TrackController::class, 'lookup'])->name('track.lookup');
+Route::post('/track', [TrackController::class, 'lookup'])->middleware('throttle:30,1')->name('track.lookup');
 
 // Protected routes
 // API token management handled inside auth group
@@ -42,10 +43,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/dashboard/search', [DashboardController::class, 'search'])->name('api.dashboard.search');
     Route::get('/api/imagekit/upload-auth', [ImageKitController::class, 'uploadAuth'])->middleware('throttle:30,1')->name('api.imagekit.upload-auth');
 
+    Route::get('/garages', [GarageController::class, 'index'])->name('garages.index');
+    Route::put('/garages/assign', [GarageController::class, 'assign'])->name('garages.assign');
     Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
     Route::post('/vehicles/bulk-location/preview', [VehicleBulkLocationController::class, 'preview'])->name('vehicles.bulk-location.preview');
     Route::post('/vehicles/bulk-location/notify', [VehicleBulkLocationController::class, 'notify'])->name('vehicles.bulk-location.notify');
-    Route::post('/vehicles/bulk-location', [VehicleBulkLocationController::class, 'apply'])->name('vehicles.bulk-location');
+    Route::post('/vehicles/bulk-location', [VehicleBulkLocationController::class, 'apply'])->name('vehicles.bulk-location.apply');
     Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
     Route::put('/vehicles/bulk-location', [VehicleController::class, 'bulkUpdateLocation'])->name('vehicles.bulk-location');
     Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
@@ -119,6 +122,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings/garages', [GarageController::class, 'store'])->name('settings.garages.store');
+    Route::put('/settings/garages/{garage}', [GarageController::class, 'update'])->name('settings.garages.update');
+    Route::put('/settings/tracking-admins', [SettingsController::class, 'updateTrackingAdmins'])->name('settings.tracking-admins');
     Route::put('/settings/app-name', [SettingsController::class, 'updateAppName'])->name('settings.app-name');
     Route::post('/settings/api-token/regenerate', [SettingsController::class, 'regenerateApiToken'])->name('settings.api-token.regenerate');
     Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');

@@ -40,6 +40,21 @@ class Trader extends Model
         );
     }
 
+    protected function phone2(): Attribute
+    {
+        return $this->phone();
+    }
+
+    /**
+     * Every number of this trader, the main one first; messages go to all of them.
+     *
+     * @return list<string>
+     */
+    public function phones(): array
+    {
+        return array_values(array_unique(array_filter([$this->phone, $this->phone2])));
+    }
+
     private function normalizePhone(?string $value): ?string
     {
         if (! filled($value)) {

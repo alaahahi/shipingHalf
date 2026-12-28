@@ -1,3 +1,4 @@
+import GarageSelect, { GarageChoice } from '../../components/GarageSelect';
 import LocationMessage from '../../components/LocationMessage';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardCheck, LoaderCircle, Plus, Search } from 'lucide-react';
@@ -22,7 +23,7 @@ const vehicleColumns = [
 type VehicleColumn = typeof vehicleColumns[number][0];
 const defaultColumns: VehicleColumn[] = ['stock_no', 'vin', 'vehicle', 'source', 'trader', 'container', 'crossing', 'destination', 'consignee', 'dates', 'approval', 'status', 'transport', 'road_cost', 'total_cost'];
 
-export default function Vehicles({ vehicles, traders, companies, vehicleLocations, sources, filters }: { vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; vehicleLocations: { id:number; name_ar:string; name_en:string }[]; sources: string[]; filters: { search?: string; location?:string; source?:string; approval?:string; status?:string; moved_from?:string; moved_to?:string } }) {
+export default function Vehicles({ garages = [], vehicles, traders, companies, vehicleLocations, sources, filters }: { garages?: GarageChoice[]; vehicles: Pagination<Vehicle>; traders: Trader[]; companies: Trader[]; vehicleLocations: { id:number; name_ar:string; name_en:string }[]; sources: string[]; filters: { search?: string; location?:string; source?:string; approval?:string; status?:string; moved_from?:string; moved_to?:string } }) {
     const { locale } = useLocale();
     const [open, setOpen] = useState(false);
     const [columnsOpen, setColumnsOpen] = useState(false);
@@ -122,7 +123,7 @@ export default function Vehicles({ vehicles, traders, companies, vehicleLocation
             case 'total_cost': return <span className="font-black">{money(vehicle.total_cost)}</span>;
             case 'status': return <><div>{vehicle.status}</div><Select aria-label="موقع السيارة" value={vehicle.vehicle_location_id ?? ''} onChange={event => router.put('/vehicles/' + vehicle.id + '/location', {vehicle_location_id:event.target.value}, {preserveScroll:true})}>
                 <option disabled value="">اختر الموقع</option>{vehicleLocations.map(loc => <option key={loc.id} value={loc.id}>{loc.name_ar}</option>)}
-            </Select></>;
+            </Select><GarageSelect vehicle={vehicle} garages={garages} className="mt-1 block"/></>;
             case 'created_at': return vehicle.created_at || '—';
         }
     };

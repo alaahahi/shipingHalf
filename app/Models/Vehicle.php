@@ -37,8 +37,8 @@ class Vehicle extends Model
             }
             if (is_numeric($term)) $matches->orWhere('year', (int) $term);
 
-            $matches->orWhereHas('trader', fn (Builder $trader) => $trader->where('name', 'like', $like)->orWhere('phone', 'like', $like))
-                ->orWhereHas('consigneeTrader', fn (Builder $trader) => $trader->where('name', 'like', $like)->orWhere('phone', 'like', $like))
+            $matches->orWhereHas('trader', fn (Builder $trader) => $trader->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('phone2', 'like', $like))
+                ->orWhereHas('consigneeTrader', fn (Builder $trader) => $trader->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('phone2', 'like', $like))
                 ->orWhereHas('container', fn (Builder $container) => $container->where('container_no', 'like', $like)->orWhere('bill_of_lading', 'like', $like))
                 ->orWhereHas('roadShipment', fn (Builder $shipment) => $shipment->where('reference', 'like', $like)->orWhere('carrier_name', 'like', $like)->orWhere('truck_plate', 'like', $like)->orWhere('driver_name', 'like', $like)->orWhere('driver_phone', 'like', $like))
                 ->orWhereHas('location', fn (Builder $location) => $location->where('name_ar', 'like', $like)->orWhere('name_en', 'like', $like));
@@ -102,6 +102,11 @@ class Vehicle extends Model
     public function salePayments()
     {
         return $this->hasMany(VehicleSalePayment::class)->orderByDesc('paid_at')->orderByDesc('id');
+    }
+
+    public function garage()
+    {
+        return $this->belongsTo(Garage::class);
     }
 
     public function location()

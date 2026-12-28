@@ -132,7 +132,7 @@ class VehicleSearch
                 'model' => self::normalize($vehicle->model),
                 'trader' => self::normalize($vehicle->trader?->name),
                 'consignee' => self::normalize($vehicle->consigneeTrader?->name.' '.$vehicle->consignee_name),
-                'phone' => $this->phones($vehicle->trader?->phone, $vehicle->consigneeTrader?->phone),
+                'phone' => $this->phones($vehicle->trader?->phone, $vehicle->trader?->phone2, $vehicle->consigneeTrader?->phone, $vehicle->consigneeTrader?->phone2),
                 'year' => self::normalize((string) $vehicle->year),
                 'color' => self::normalize($vehicle->color),
                 'location' => self::normalize($vehicle->location?->name_ar.' '.$vehicle->location?->name_en),

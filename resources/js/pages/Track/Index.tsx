@@ -1,25 +1,57 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 type VehicleLocation = { name_ar: string; latitude: number | null; longitude: number | null; color: string };
 type Attachment = { id: number; original_name: string; mime_type: string; url: string };
-type Vehicle = { id: number; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[] };
+type Vehicle = { id: number; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[]; trader?: string | null };
 
-type Props = { vehicles?: Vehicle[]; searched?: boolean; notFound?: boolean };
+type Props = { vehicles?: Vehicle[]; searched?: boolean; notFound?: boolean; admin?: boolean; query?: string };
 
-export default function Track({ vehicles = [], searched = false, notFound = false }: Props) {
-    const { data, setData, processing } = useForm({ phone_last10: '' });
+/** The phone is remembered on this device so the page opens with the cars already shown. */
+const PHONE_KEY = 'track-phone';
+
+export default function Track({ vehicles = [], searched = false, notFound = false, admin = false, query = '' }: Props) {
+    const [savedPhone, setSavedPhone] = useState(() => (typeof window === 'undefined' ? '' : localStorage.getItem(PHONE_KEY) ?? ''));
+    const { data, setData, processing } = useForm({ phone_last10: savedPhone });
+    const [adminQuery, setAdminQuery] = useState(query);
+    const autoLoaded = useRef(false);
     const mapRef = useRef<HTMLDivElement>(null);
     const mapInstance = useRef<L.Map | null>(null);
 
+    const lookup = (phone: string, search = '') => {
+        const digits = phone.replace(/\D/g, '');
+        if (digits.length < 10 || digits.length > 11) return;
+        router.post('/track', { phone_last10: digits.slice(-10), query: search || undefined }, {
+            preserveScroll: Boolean(search),
+            preserveState: true,
+            onSuccess: page => {
+                // A number with no cars is not worth remembering.
+                if (page.props.notFound) return;
+                localStorage.setItem(PHONE_KEY, phone);
+                setSavedPhone(phone);
+            },
+        });
+    };
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        const digits = data.phone_last10.replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 11) return;
-        router.post('/track', { phone_last10: digits.slice(-10) }, { preserveScroll: false });
+        setAdminQuery('');
+        lookup(data.phone_last10);
     };
+
+    const forget = () => {
+        localStorage.removeItem(PHONE_KEY);
+        setSavedPhone('');
+        router.get('/track', {}, { preserveState: false });
+    };
+
+    useEffect(() => {
+        if (autoLoaded.current || searched || !savedPhone) return;
+        autoLoaded.current = true;
+        lookup(savedPhone);
+    }, []);
 
     useEffect(() => {
         if (!mapRef.current) return;
@@ -114,7 +146,19 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                                 {processing ? 'جارٍ البحث...' : 'بحث'}
                             </button>
                         </form>
+                        {savedPhone && <button type="button" onClick={forget} className="mt-3 text-xs font-bold text-slate-500 underline">نسيان رقمي على هذا الجهاز</button>}
                     </div>
+
+                    {admin && (
+                        <div className="card p-5 mb-[18px]">
+                            <p className="mb-2 text-sm font-bold">بحث الإدارة: أي سيارة</p>
+                            <form onSubmit={e => { e.preventDefault(); if (adminQuery.trim()) lookup(data.phone_last10, adminQuery.trim()); }} className="flex gap-3 flex-wrap">
+                                <input value={adminQuery} onChange={e => setAdminQuery(e.target.value)} placeholder="رقم الشاصي أو المخزون أو الحاوية أو اسم التاجر" className="input flex-1 min-w-48 !h-12" />
+                                <button type="submit" disabled={processing || !adminQuery.trim()} className="btn btn-primary !min-h-12 !px-7">بحث</button>
+                            </form>
+                            {query && vehicles.length === 0 && <p className="mt-3 text-sm font-bold text-[var(--warn)]">لا توجد سيارة مطابقة</p>}
+                        </div>
+                    )}
 
                     {/* Not found */}
                     {searched && notFound && (
@@ -128,7 +172,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                     {searched && !notFound && vehicles.length > 0 && (
                         <>
                             <div className="mb-3 flex items-center justify-between">
-                                <h2 className="card-title">سياراتك ({vehicles.length})</h2>
+                                <h2 className="card-title">{query ? 'نتيجة البحث' : 'سياراتك'} ({vehicles.length})</h2>
                             </div>
 
                             {/* Map */}
@@ -151,6 +195,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                                                 <div>
                                                     <h3 className="card-title">{v.make} {v.model} {v.year ?? ''}</h3>
                                                     {v.color && <p className="text-sm text-slate-500 mt-0.5">اللون: {v.color}</p>}
+                                                    {v.trader && <p className="text-sm text-slate-500 mt-0.5">التاجر: {v.trader}</p>}
                                                 </div>
                                                 {v.stock_no && (
                                                     <span className="pill pill-accent font-mono shrink-0">{v.stock_no}</span>
@@ -198,7 +243,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                         </>
                     )}
 
-                    {searched && !notFound && vehicles.length === 0 && !notFound && (
+                    {searched && !notFound && !admin && vehicles.length === 0 && (
                         <div className="card p-6 text-center">
                             <p className="text-slate-600 font-bold">لا توجد سيارات مرتبطة بهذا الرقم حالياً</p>
                         </div>
