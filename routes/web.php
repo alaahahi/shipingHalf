@@ -45,6 +45,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/garages', [GarageController::class, 'index'])->name('garages.index');
     Route::put('/garages/assign', [GarageController::class, 'assign'])->name('garages.assign');
+    Route::get('/garages/export', [GarageController::class, 'export'])->name('garages.export');
+    Route::put('/garages/{vehicle}/note', [GarageController::class, 'note'])->whereNumber('vehicle')->name('garages.note');
     Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
     Route::post('/vehicles/bulk-location/preview', [VehicleBulkLocationController::class, 'preview'])->name('vehicles.bulk-location.preview');
     Route::post('/vehicles/bulk-location/notify', [VehicleBulkLocationController::class, 'notify'])->name('vehicles.bulk-location.notify');

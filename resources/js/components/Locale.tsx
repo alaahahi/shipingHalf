@@ -75,6 +75,7 @@ const english: Record<string, string> = {
     'بحث بـ VIN أو المخزون أو التاجر...': 'Search by VIN, stock, or trader...',
     'رقم شاصي بكل سطر...': 'One VIN per line...',
     'عدة أسطر': 'Multiple lines',
+    'تصدير Excel': 'Export Excel', 'عدد السيارات الواصلة في كل كراج': 'Arrived cars in each garage', 'أضف الكراجات من الإعدادات': 'Add garages in Settings', 'فلتر الكراج': 'Garage filter', 'ملاحظة الكراج': 'Garage note', 'ملاحظة...': 'Note...', 'تم حفظ ملاحظة الكراج.': 'Garage note saved.',
     'الكراجات': 'Garages', 'الكراج': 'Garage', 'اختر الكراج': 'Choose garage', 'بدون كراج': 'No garage', 'كل السيارات': 'All cars',
     'إضافة كراج': 'Add garage', 'فيه كراجات': 'Has garages', 'تاريخ الوصول': 'Arrival date', 'رقم هاتف ثاني (اختياري)': 'Second phone (optional)',
     'أرقام الإدارة لصفحة التتبع': 'Admin phones for the tracking page', 'إضافة رقم': 'Add number', 'حفظ الأرقام': 'Save numbers',

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { Car, Container, DollarSign, PackageOpen, Plus, Search, Users } from 'lucide-react';
+import { Car, Container, DollarSign, PackageOpen, Plus, Search, Users, Warehouse } from 'lucide-react';
 import AppLayout, { TrackReminder } from '../components/AppLayout';
 import { Card, Mono, money, Stat } from '../components/UI';
 import { Vehicle } from '../types';
 
 type Stats = { vehicles: number; containers: number; traders: number; inventoryCost: number };
+type GarageStats = { garages: { id: number; name: string; enabled: boolean; count: number }[]; unassigned: number; total: number };
 type Result = Pick<Vehicle, 'id' | 'stock_no' | 'vin' | 'make' | 'model' | 'year' | 'status' | 'trader' | 'location'>;
 
-export default function Dashboard({ stats, recentVehicles }: { stats: Stats; recentVehicles: Vehicle[] }) {
+export default function Dashboard({ stats, recentVehicles, garageStats }: { stats: Stats; recentVehicles: Vehicle[]; garageStats: GarageStats }) {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Result[]>([]);
     const [loading, setLoading] = useState(false);
@@ -74,6 +75,22 @@ export default function Dashboard({ stats, recentVehicles }: { stats: Stats; rec
             <Stat label="التجار" value={stats.traders} icon={<Users size={19}/>} tone={1}/>
             <Stat label="تكلفة المخزون" value={money(stats.inventoryCost)} icon={<DollarSign size={19}/>} tone={3}/>
         </div>
+
+        <Card className="mt-[18px] p-5">
+            <header className="mb-3 flex items-start justify-between gap-3">
+                <div><h2 className="card-title">الكراجات</h2><p className="card-sub">عدد السيارات الواصلة في كل كراج</p></div>
+                <Link href="/garages" className="link">عرض الكل</Link>
+            </header>
+            {garageStats.garages.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                {[
+                    ...garageStats.garages.filter(garage => garage.enabled || garage.count > 0).map(garage => ({ key: String(garage.id), name: garage.name, count: garage.count })),
+                    { key: 'none', name: 'بدون كراج', count: garageStats.unassigned },
+                ].map(garage => <Link key={garage.key} href={`/garages?garage=${garage.key}`} className="rounded-xl bg-[var(--soft)] p-4">
+                    <div className="truncate text-sm font-bold">{garage.name}</div>
+                    <div className="text-3xl font-black">{garage.count}</div>
+                </Link>)}
+            </div> : <div className="empty"><Warehouse size={30}/><Link href="/settings" className="link">أضف الكراجات من الإعدادات</Link></div>}
+        </Card>
 
         <div className="mt-[18px] grid gap-[18px] xl:grid-cols-5">
             <Card className="p-5 xl:col-span-3">
