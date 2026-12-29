@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Trader;
 use App\Models\Vehicle;
+use App\Models\VehicleLocation;
 use App\Services\ImageKitService;
 use App\Services\TrackingAdmins;
 use App\Services\TrackingPhone;
+use App\Services\TrackingActivity;
 use App\Services\VehicleSearch;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,11 +20,53 @@ class TrackController extends Controller
         return Inertia::render('Track/Index');
     }
 
-    public function lookup(Request $request, TrackingAdmins $admins, VehicleSearch $searcher)
+    public function activity(Request $request, TrackingActivity $activity)
+    {
+        $data = $request->validate([
+            'token' => 'required|string|max:4096',
+            'event' => ['required', \Illuminate\Validation\Rule::in(array_keys(TrackingActivity::EVENTS))],
+            'query' => 'nullable|string|max:100', 'results' => 'integer|min:0|max:1000000',
+            'vehicle_id' => 'integer|min:1', 'attachment_id' => 'integer|min:1',
+            'position' => 'numeric|min:0|max:999999', 'watched' => 'numeric|min:0|max:999999',
+            'location' => 'string|max:150',
+        ]);
+        $context = $activity->context($request);
+        if (isset($data['vehicle_id'])) {
+            $vehicle = Vehicle::with(['trader', 'consigneeTrader'])->findOrFail($data['vehicle_id']);
+            if (!$context['admin']) {
+                $phones = array_merge($vehicle->trader?->phones() ?? [], $vehicle->consigneeTrader?->phones() ?? []);
+                abort_unless(in_array($context['phone'], array_map([TrackingPhone::class, 'normalize'], $phones), true), 403);
+            }
+            $data['vin'] = $vehicle->vin;
+            if (isset($data['attachment_id'])) {
+                $data['file'] = $vehicle->attachments()->findOrFail($data['attachment_id'])->original_name;
+            }
+        }
+        $event = $data['event'];
+        unset($data['token'], $data['event']);
+        $activity->write($context, TrackingActivity::EVENTS[$event], $data);
+        return response()->noContent();
+    }
+
+    public function recent(TrackingActivity $activity)
+    {
+        return response()->json($activity->recent())->header('Cache-Control', 'no-store');
+    }
+
+    public function download(Request $request, TrackingActivity $activity)
+    {
+        $phone = TrackingPhone::normalize($request->validate(['phone' => 'required|string|max:40'])['phone']);
+        abort_unless($phone && is_file($activity->path($phone)), 404);
+        return response()->download($activity->path($phone), $phone.'.txt', ['Cache-Control' => 'private, no-store']);
+    }
+
+    public function lookup(Request $request, TrackingAdmins $admins, VehicleSearch $searcher, TrackingActivity $activity)
     {
         $request->validate([
             'phone' => ['required', 'string', 'max:40'],
             'query' => ['nullable', 'string', 'max:100'],
+            'location' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'string', 'max:50'],
         ]);
 
         $number = TrackingPhone::normalize($request->phone);
@@ -48,9 +92,14 @@ class TrackController extends Controller
             ]);
         }
 
-        $found = $query === '' ? null : array_slice($searcher->ids($query, Vehicle::query()) ?? [], 0, 50);
+        $location = $admin ? $request->integer('location') : 0;
+        $status = $admin ? (string) $request->input('status') : '';
+        $scope = Vehicle::query()
+            ->when($location, fn ($q) => $q->where('vehicle_location_id', $location))
+            ->when($status !== '', fn ($q) => $q->where('status', $status));
+        $found = $query === '' ? null : array_slice($searcher->ids($query, $scope) ?? [], 0, 50);
 
-        $vehicles = Vehicle::with(['location', 'attachments', 'trader:id,name', 'container:id,container_no'])
+        $vehicles = $scope->with(['location', 'attachments', 'trader:id,name', 'container:id,container_no'])
             ->whereNull('deleted_at')
             ->when(!$admin, fn ($vehicles) => $vehicles->where(
                 fn ($own) => $own->whereIn('trader_id', $traderIds)->orWhereIn('consignee_trader_id', $traderIds)
@@ -62,6 +111,7 @@ class TrackController extends Controller
             ->get()
             ->map(fn ($v) => [
                 'trader'   => $admin ? $v->trader?->name : null,
+                'status' => $admin ? $v->status : null,
                 'id'       => $v->id,
                 'stock_no' => $v->stock_no,
                 'container_no' => $v->container?->container_no,
@@ -84,12 +134,17 @@ class TrackController extends Controller
                 ])->values(),
             ]);
 
+        $name = $traders->count() === 1 ? $traders->first()->name : ($admin ? 'الإدارة' : 'ملف التتبّع');
         return Inertia::render('Track/Index', [
+            'activityToken' => $activity->start($request, $number, $name, $admin, $vehicles->count()),
+            'locations' => $admin ? VehicleLocation::orderBy('sort_order')->get(['id','name_ar']) : [],
+            'statuses' => $admin ? Vehicle::distinct()->orderBy('status')->pluck('status') : [],
+            'filters' => ['location' => $location ? (string) $location : '', 'status' => $status],
             'vehicles' => $vehicles,
             'searched' => true,
             'notFound' => false,
             'admin' => $admin,
-            'profileName' => $traders->count() === 1 ? $traders->first()->name : ($admin ? 'الإدارة' : 'ملف التتبّع'),
+            'profileName' => $name,
             'profilePhone' => $request->phone,
             'query' => $query,
         ]);

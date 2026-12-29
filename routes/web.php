@@ -31,6 +31,7 @@ Route::post('/login', [AuthController::class, 'store'])->name('login.store')->mi
 
 // Public track page
 Route::get('/track', [TrackController::class, 'index'])->name('track');
+Route::post('/track/activity', [TrackController::class, 'activity'])->middleware('throttle:120,1');
 Route::post('/track', [TrackController::class, 'lookup'])->middleware('throttle:30,1')->name('track.lookup');
 
 // Protected routes
@@ -124,6 +125,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::get('/settings/tracking-activity', [TrackController::class, 'recent']);
+    Route::post('/settings/tracking-activity/download', [TrackController::class, 'download']);
     Route::post('/settings/garages', [GarageController::class, 'store'])->name('settings.garages.store');
     Route::put('/settings/garages/{garage}', [GarageController::class, 'update'])->name('settings.garages.update');
     Route::put('/settings/tracking-admins', [SettingsController::class, 'updateTrackingAdmins'])->name('settings.tracking-admins');
