@@ -1,57 +1,72 @@
-import { useEffect, useRef, useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Phone, Search, UserRound, X } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 type VehicleLocation = { name_ar: string; latitude: number | null; longitude: number | null; color: string };
 type Attachment = { id: number; original_name: string; mime_type: string; url: string };
-type Vehicle = { id: number; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[]; trader?: string | null };
+type Vehicle = { id: number; container_no?: string; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[]; trader?: string | null };
 
-type Props = { vehicles?: Vehicle[]; searched?: boolean; notFound?: boolean; admin?: boolean; query?: string };
+type Props = { profileName?: string; profilePhone?: string; vehicles?: Vehicle[]; searched?: boolean; notFound?: boolean; admin?: boolean; query?: string };
 
 /** The phone is remembered on this device so the page opens with the cars already shown. */
 const PHONE_KEY = 'track-phone';
 
-export default function Track({ vehicles = [], searched = false, notFound = false, admin = false, query = '' }: Props) {
+export default function Track({ profileName, profilePhone, vehicles: cars = [], searched = false, notFound = false, admin = false, query = '' }: Props) {
     const [savedPhone, setSavedPhone] = useState(() => (typeof window === 'undefined' ? '' : localStorage.getItem(PHONE_KEY) ?? ''));
-    const { data, setData, processing } = useForm({ phone_last10: savedPhone });
-    const [adminQuery, setAdminQuery] = useState(query);
+    const { branding } = usePage<{branding?: {app_name?: string}}>().props;
+    const appName = branding?.app_name || 'هاف أوتو';
+    const [phone, setPhone] = useState(profilePhone ?? savedPhone);
+    const [editing, setEditing] = useState(false);
+    const [processing, setProcessing] = useState(false);
+    const [error, setError] = useState('');
+    const [term, setTerm] = useState(query);
     const autoLoaded = useRef(false);
     const mapRef = useRef<HTMLDivElement>(null);
     const mapInstance = useRef<L.Map | null>(null);
-
-    const lookup = (phone: string, search = '') => {
-        const digits = phone.replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 11) return;
-        router.post('/track', { phone_last10: digits.slice(-10), query: search || undefined }, {
-            preserveScroll: Boolean(search),
-            preserveState: true,
-            onSuccess: page => {
-                // A number with no cars is not worth remembering.
-                if (page.props.notFound) return;
-                localStorage.setItem(PHONE_KEY, phone);
-                setSavedPhone(phone);
-            },
+    const active = searched && !notFound && !!profilePhone && !editing;
+    const vehicles = useMemo(() => {
+        if (!active) return [];
+        if (admin || !term.trim()) return cars;
+        const words = term.trim().toLowerCase().split(/\s+/);
+        return cars.filter(v => {
+            const text = [v.vin,v.stock_no,v.container_no,v.make,v.model,v.year,v.color,v.location?.name_ar].join(' ').toLowerCase();
+            return words.every(word => text.includes(word));
         });
-    };
+    }, [active, admin, cars, term]);
 
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setAdminQuery('');
-        lookup(data.phone_last10);
-    };
-
-    const forget = () => {
-        localStorage.removeItem(PHONE_KEY);
-        setSavedPhone('');
-        router.get('/track', {}, { preserveState: false });
-    };
+    function lookup(number: string, search = '') {
+        setError('');
+        setProcessing(true);
+        router.post('/track', { phone: number.trim(), query: search }, {
+            preserveScroll: active, preserveState: true, replace: true,
+            onSuccess: page => {
+                if (page.props.notFound) {
+                    localStorage.removeItem(PHONE_KEY);
+                    setSavedPhone('');
+                    return;
+                }
+                localStorage.setItem(PHONE_KEY, number.trim());
+                setSavedPhone(number.trim());
+                setEditing(false);
+            },
+            onError: errors => setError(errors.phone || errors.query || 'تعذر تحميل السيارات'),
+            onFinish: () => setProcessing(false),
+        });
+    }
 
     useEffect(() => {
         if (autoLoaded.current || searched || !savedPhone) return;
         autoLoaded.current = true;
         lookup(savedPhone);
     }, []);
+
+    useEffect(() => {
+        if (!active || !admin || term.trim() === query) return;
+        const timer = window.setTimeout(() => lookup(profilePhone!, term.trim()), 400);
+        return () => window.clearTimeout(timer);
+    }, [active, admin, term, query, profilePhone]);
 
     useEffect(() => {
         if (!mapRef.current) return;
@@ -110,75 +125,53 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
 
     return (
         <>
-            <Head title="سلام جلال أيوب" />
-            <div className="mx-auto min-h-screen max-w-4xl px-3 py-3 sm:py-6" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
-                {/* Header */}
-                <div>
-                    <div className="px-4 pt-6 sm:px-6 flex items-center gap-3">
-                        <div className="size-11 shrink-0 rounded-[13px] bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+            <Head title={appName + ' · تتبّع السيارات'} />
+            <div className="mx-auto min-h-screen max-w-4xl px-3 py-4 sm:py-8" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
+                <header className="bg-gradient-to-bl from-teal-800 to-slate-900 p-6 text-white sm:p-8">
+                    <div className="mb-5 text-sm font-bold text-teal-100">{appName} · تتبّع السيارات</div>
+                    <div className="flex flex-wrap items-center gap-4">
+                        <div className="grid size-16 place-items-center rounded-full bg-white/15 text-2xl font-bold ring-2 ring-white/25">{active && profileName ? profileName.slice(0,1) : <UserRound size={30}/>}</div>
+                        <div className="flex-1"><h1 className="text-xl font-bold">{active ? profileName : 'تتبّع سياراتك'}</h1>
+                            {active && <div dir="ltr" className="mt-1 text-right font-mono text-teal-100">{profilePhone}</div>}
                         </div>
-                        <div>
-                            <h1 className="text-[26px] font-semibold leading-tight">سلام جلال أيوب</h1>
-                            <p className="text-xs text-slate-500">أدخل آخر 10 أرقام من رقم هاتفك لرؤية سياراتك</p>
-                        </div>
+                        {active && <button disabled={processing} onClick={() => { setEditing(true); setTerm(''); setPhone(''); setError(''); }} className="flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-teal-900"><Phone size={17}/>تغيير الرقم</button>}
                     </div>
-                </div>
-
+                </header>
                 <div className="px-4 py-5 sm:px-6">
-                    {/* Search form */}
-                    <div className="card p-5 mb-[18px]">
-                        <form onSubmit={submit} className="flex gap-3 flex-wrap">
-                            <input
-                                type="tel"
-                                value={data.phone_last10}
-                                onChange={e => setData('phone_last10', e.target.value)}
-                                placeholder="أدخل رقمك (10 أو 11 رقم)"
-                                maxLength={15}
-                                dir="ltr"
-                                className="input flex-1 min-w-48 !h-12 !text-lg font-mono tracking-widest placeholder:font-sans placeholder:text-base placeholder:tracking-normal"
-                            />
-                            <button
-                                type="submit"
-                                disabled={processing || (data.phone_last10.replace(/\D/g, '').length < 10 || data.phone_last10.replace(/\D/g, '').length > 11)}
-                                className="btn btn-primary !min-h-12 !px-7"
-                            >
-                                {processing ? 'جارٍ البحث...' : 'بحث'}
-                            </button>
-                        </form>
-                        {savedPhone && <button type="button" onClick={forget} className="mt-3 text-xs font-bold text-slate-500 underline">نسيان رقمي على هذا الجهاز</button>}
-                    </div>
-
-                    {admin && (
-                        <div className="card p-5 mb-[18px]">
-                            <p className="mb-2 text-sm font-bold">بحث الإدارة: أي سيارة</p>
-                            <form onSubmit={e => { e.preventDefault(); if (adminQuery.trim()) lookup(data.phone_last10, adminQuery.trim()); }} className="flex gap-3 flex-wrap">
-                                <input value={adminQuery} onChange={e => setAdminQuery(e.target.value)} placeholder="رقم الشاصي أو المخزون أو الحاوية أو اسم التاجر" className="input flex-1 min-w-48 !h-12" />
-                                <button type="submit" disabled={processing || !adminQuery.trim()} className="btn btn-primary !min-h-12 !px-7">بحث</button>
-                            </form>
-                            {query && vehicles.length === 0 && <p className="mt-3 text-sm font-bold text-[var(--warn)]">لا توجد سيارة مطابقة</p>}
+                    {!active ? <form className="card mb-4 space-y-3 p-5" onSubmit={e => { e.preventDefault(); lookup(phone); }}>
+                        <label htmlFor="track-phone" className="font-bold">رقم الهاتف</label>
+                        <p className="text-sm text-slate-500">أدخل الرقم مع رمز البلد مثل <bdi dir="ltr">+90 532 123 4567</bdi> أو رقم الموبايل العراقي المحلي.</p>
+                        <div className="flex flex-wrap gap-3">
+                            <input id="track-phone" type="tel" autoComplete="tel" autoFocus={editing} value={phone} disabled={processing} required maxLength={40} dir="ltr" placeholder="+964 750 000 0000" className="input min-w-40 flex-1 !h-12 font-mono" onChange={e => {setPhone(e.target.value); setError('');}}/>
+                            <button disabled={processing || !phone.trim()} className="btn btn-primary !min-h-12">{processing ? 'جارٍ التحميل…' : 'عرض السيارات'}</button>
+                            {editing && profilePhone && <button type="button" disabled={processing} onClick={() => { setPhone(profilePhone); setTerm(query); setEditing(false); setError(''); }}>إلغاء</button>}
                         </div>
-                    )}
-
-                    {/* Not found */}
-                    {searched && notFound && (
-                        <div className="card p-6 text-center mb-[18px] !bg-[var(--warn-tint)]">
-                            <p className="text-[var(--warn)] font-bold">لم يتم العثور على سيارات مرتبطة بهذا الرقم</p>
-                            <p className="text-[var(--warn)] text-sm mt-1">تأكد من إدخال آخر 10 أرقام بشكل صحيح</p>
+                        {notFound && !processing && <p role="alert" className="text-[var(--warn)]">ما لقينا حساب بهالرقم. تأكد من الرقم ورمز البلد.</p>}
+                    </form> : <div className="mb-5">
+                        <div className="relative">
+                            <Search className="absolute right-4 top-4 text-slate-400" size={19}/>
+                            <input aria-label="بحث السيارات" className="input !h-13 w-full !px-12" placeholder={admin ? 'ابحث في كل السيارات بالشاصي أو الحاوية أو التاجر' : 'ابحث بالشاصي، الموديل، الحاوية أو الموقع'} maxLength={100} value={term} onChange={e => setTerm(e.target.value)}/>
+                            {term && <button aria-label="مسح البحث" onClick={() => setTerm('')} className="absolute left-3 top-3 p-1"><X size={18}/></button>}
                         </div>
-                    )}
+                        <div className="mt-3 flex justify-between gap-2 text-xs text-slate-500">
+                            <span aria-live="polite">{processing ? 'جارٍ البحث…' : term.trim() ? 'نتائج البحث · ' + vehicles.length : 'السيارات المرتبطة · ' + cars.length}</span>
+                            <button disabled={processing} onClick={() => { localStorage.removeItem(PHONE_KEY); setSavedPhone(''); router.get('/track', {}, {replace:true, preserveState:false}); }}>نسيان الرقم على هذا الجهاز</button>
+                        </div>
+                        {!processing && term.trim() && !vehicles.length && <p className="p-5 text-center font-bold">لا توجد سيارة مطابقة</p>}
+                    </div>}
+                    {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
 
                     {/* Results */}
-                    {searched && !notFound && vehicles.length > 0 && (
+                    {active && vehicles.length > 0 && (
                         <>
                             <div className="mb-3 flex items-center justify-between">
-                                <h2 className="card-title">{query ? 'نتيجة البحث' : 'سياراتك'} ({vehicles.length})</h2>
+                                <h2 className="card-title">{term.trim() ? 'نتيجة البحث' : 'سياراتك'} ({vehicles.length})</h2>
                             </div>
 
                             {/* Map */}
-                            <div className="card isolate overflow-hidden mb-[18px]">
+                            {vehicles.some(v => v.location?.latitude && v.location.longitude) && <div className="card isolate overflow-hidden mb-[18px]">
                                 <div ref={mapRef} style={{ height: '360px', width: '100%' }} />
-                            </div>
+                            </div>}
 
                             {/* Vehicle cards */}
                             <div className="grid gap-[18px] sm:grid-cols-2">
@@ -243,7 +236,7 @@ export default function Track({ vehicles = [], searched = false, notFound = fals
                         </>
                     )}
 
-                    {searched && !notFound && !admin && vehicles.length === 0 && (
+                    {active && !term.trim() && !processing && vehicles.length === 0 && (
                         <div className="card p-6 text-center">
                             <p className="text-slate-600 font-bold">لا توجد سيارات مرتبطة بهذا الرقم حالياً</p>
                         </div>

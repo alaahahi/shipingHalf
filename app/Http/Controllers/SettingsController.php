@@ -9,6 +9,7 @@ use App\Services\GoogleSheetsService;
 use App\Models\Garage;
 use App\Models\VehicleLocation;
 use App\Services\TrackingAdmins;
+use App\Services\TrackingPhone;
 use App\Models\ContainerStatus;
 use App\Models\AppSetting;
 use Illuminate\Http\Request;
@@ -60,17 +61,17 @@ class SettingsController extends Controller
 
     public function updateTrackingAdmins(Request $request, TrackingAdmins $admins)
     {
-        $phones = array_map(function ($phone) {
-            $digits = strtr((string) $phone, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
-
-            return preg_replace('/[^0-9+]/', '', $digits);
-        }, (array) $request->input('phones', []));
-        $request->merge(['phones' => array_values(array_filter($phones, fn ($phone) => $phone !== ''))]);
-        $data = $request->validate(
-            ['phones' => ['present', 'array', 'max:20'], 'phones.*' => ['string', 'regex:/^\+?[0-9]{10,20}$/']],
-            ['phones.*.regex' => 'رقم الإدارة يجب أن يكون 10 أرقام على الأقل.'],
-        );
-        $admins->save($data['phones']);
+        $data = $request->validate(['phones' => ['sometimes', 'array', 'max:20'], 'phones.*' => ['nullable', 'string', 'max:40']]);
+        $phones = [];
+        foreach ($data['phones'] ?? [] as $index => $phone) {
+            if (blank($phone)) continue;
+            $number = TrackingPhone::normalize($phone);
+            if (!$number) {
+                throw ValidationException::withMessages(["phones.$index" => 'أدخل رقم الإدارة كاملًا مع رمز البلد أو رقم موبايل عراقي محلي.']);
+            }
+            $phones[] = '+'.$number;
+        }
+        $admins->save($phones);
 
         return back()->with('success', 'تم حفظ أرقام الإدارة لصفحة التتبع.');
     }

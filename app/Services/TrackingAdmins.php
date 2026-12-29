@@ -23,10 +23,10 @@ class TrackingAdmins
         AppSetting::query()->updateOrCreate(['key' => self::KEY], ['value' => json_encode(array_values(array_unique($phones)))]);
     }
 
-    public function matches(string $lastTenDigits): bool
+    public function matches(string $number): bool
     {
         foreach ($this->all() as $phone) {
-            if (substr(preg_replace('/\D+/', '', $phone) ?? '', -10) === $lastTenDigits) return true;
+            if (TrackingPhone::normalize($phone) === $number) return true;
         }
 
         return false;
