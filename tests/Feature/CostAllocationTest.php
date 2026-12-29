@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Models\Container;
 use App\Models\Trader;
 use App\Models\Vehicle;
@@ -12,6 +13,12 @@ use Tests\TestCase;
 class CostAllocationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_container_expenses_are_distributed_exactly_across_vehicles(): void
     {

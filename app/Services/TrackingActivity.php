@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class TrackingActivity
@@ -56,7 +57,7 @@ class TrackingActivity
 
     public function path(string $number): string
     {
-        return storage_path('app/private/tracking-logs/'.$number.'.txt');
+        return Storage::disk('local')->path('tracking-logs/'.$number.'.txt');
     }
 
     public function write(array $context, string $action, array $details): void

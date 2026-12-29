@@ -76,6 +76,7 @@ const english: Record<string, string> = {
     'رقم شاصي بكل سطر...': 'One VIN per line...',
     'عدة أسطر': 'Multiple lines',
     'تصدير Excel': 'Export Excel', 'عدد السيارات الواصلة في كل كراج': 'Arrived cars in each garage', 'أضف الكراجات من الإعدادات': 'Add garages in Settings', 'فلتر الكراج': 'Garage filter', 'ملاحظة الكراج': 'Garage note', 'ملاحظة...': 'Note...', 'تم حفظ ملاحظة الكراج.': 'Garage note saved.',
+    'موقع غير محدد': 'No location',
     'الكراجات': 'Garages', 'الكراج': 'Garage', 'اختر الكراج': 'Choose garage', 'بدون كراج': 'No garage', 'كل السيارات': 'All cars',
     'إضافة كراج': 'Add garage', 'فيه كراجات': 'Has garages', 'تاريخ الوصول': 'Arrival date', 'رقم هاتف ثاني (اختياري)': 'Second phone (optional)',
     'أرقام الإدارة لصفحة التتبع': 'Admin phones for the tracking page', 'إضافة رقم': 'Add number', 'حفظ الأرقام': 'Save numbers',
@@ -200,6 +201,7 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem('locale') === 'en' ? 'en' : 'ar'));
     const originals = useRef(new WeakMap<Node, string>());
     const attributeOriginals = useRef(new WeakMap<Element, Map<string, string>>());
+    const written = useRef(new WeakMap<Node, string>());
     const setLocale = (next: Locale) => { localStorage.setItem('locale', next); setLocaleState(next); };
 
     useEffect(() => {
@@ -207,10 +209,12 @@ export function LocaleProvider({ children }: PropsWithChildren) {
         document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
         const apply = (root: Node) => {
             if (root.nodeType === Node.TEXT_NODE) {
-                if (!originals.current.has(root)) originals.current.set(root, root.nodeValue ?? '');
+                // A value this component did not write is new text from React, not something to undo.
+                if (!originals.current.has(root) || root.nodeValue !== written.current.get(root)) originals.current.set(root, root.nodeValue ?? '');
                 const original = originals.current.get(root) ?? '';
                 const display = normalizeDisplay(original);
                 const next = locale === 'en' ? translate(display) : display;
+                written.current.set(root, next);
                 if (root.nodeValue !== next) root.nodeValue = next;
                 return;
             }

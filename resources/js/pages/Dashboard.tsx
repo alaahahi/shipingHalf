@@ -63,7 +63,7 @@ export default function Dashboard({ stats, recentVehicles, garageStats }: { stat
                     <Mono name={vehicle.make}/>
                     <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap justify-between gap-2"><b>{vehicle.make} {vehicle.model} {vehicle.year ?? ''}</b><span className="pill pill-accent">{vehicle.stock_no}</span></span>
-                        <span className="mt-1 flex flex-wrap gap-x-4 text-xs text-slate-500 dark:text-slate-400"><span dir="ltr">VIN: {vehicle.vin}</span><span>{vehicle.trader?.name ?? 'بدون تاجر'}</span><span>{vehicle.location?.name_ar ?? vehicle.status}</span></span>
+                        <span className="mt-1 flex flex-wrap gap-x-4 text-xs text-slate-500 dark:text-slate-400"><span dir="ltr">VIN: {vehicle.vin}</span><span>{vehicle.trader?.name ?? 'بدون تاجر'}</span><span>{vehicle.location?.name_ar ?? 'موقع غير محدد'}</span></span>
                     </span>
                 </Link>) : <div className="p-3 text-sm text-slate-500">لا توجد نتائج مطابقة</div>}
             </div>}

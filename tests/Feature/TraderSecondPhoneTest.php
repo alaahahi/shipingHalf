@@ -7,12 +7,19 @@ use App\Models\Trader;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class TraderSecondPhoneTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
 
     private function trader(array $extra = []): Trader
     {
@@ -45,7 +52,7 @@ class TraderSecondPhoneTest extends TestCase
     {
         $this->vehicle($this->trader());
 
-        $this->post('/track', ['phone_last10' => '7702222222'])
+        $this->post('/track', ['phone' => '7702222222'])
             ->assertInertia(fn ($page) => $page->has('vehicles', 1)->where('notFound', false));
     }
 

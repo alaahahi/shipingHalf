@@ -1,6 +1,6 @@
 import { Modal } from '../../components/UI';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { History, Phone, Search, UserRound, X } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -19,8 +19,6 @@ const PHONE_KEY = 'track-phone';
 
 export default function Track({ filters = emptyFilters, locations = [], statuses = [], activityToken, profileName, profilePhone, vehicles: cars = [], searched = false, notFound = false, admin = false, query = '' }: Props) {
     const [savedPhone, setSavedPhone] = useState(() => (typeof window === 'undefined' ? '' : localStorage.getItem(PHONE_KEY) ?? ''));
-    const { branding } = usePage<{branding?: {app_name?: string}}>().props;
-    const appName = branding?.app_name || 'هاف أوتو';
     const [phone, setPhone] = useState(profilePhone ?? savedPhone);
     const [editing, setEditing] = useState(false);
     const [processing, setProcessing] = useState(false);
@@ -200,10 +198,10 @@ export default function Track({ filters = emptyFilters, locations = [], statuses
                     </> : <p>لا توجد تغييرات مسجّلة على الموقع بعد.</p>}
                 </div>
             </Modal>}
-            <Head title={appName + ' · تتبّع السيارات'} />
+            <Head title="سلام جلال أيوب" />
             <div className="mx-auto min-h-screen w-full px-3 py-4 sm:p-5 lg:p-8" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
                 <header className="bg-gradient-to-bl from-teal-800 to-slate-900 p-6 text-white sm:p-8">
-                    <div className="mb-5 text-sm font-bold text-teal-100">{appName} · تتبّع السيارات</div>
+                    <div className="mb-5 text-sm font-bold text-teal-100">سلام جلال أيوب · تتبّع السيارات</div>
                     <div className="flex flex-wrap items-center gap-4">
                         <div className="grid size-16 place-items-center rounded-full bg-white/15 text-2xl font-bold ring-2 ring-white/25">{active && profileName ? profileName.slice(0,1) : <UserRound size={30}/>}</div>
                         <div className="flex-1"><h1 className="text-xl font-bold">{active ? profileName : 'تتبّع سياراتك'}</h1>
