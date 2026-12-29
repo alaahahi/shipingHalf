@@ -65,6 +65,16 @@ class TrackController extends Controller
         return response()->json($activity->history($number, $data))->header('Cache-Control', 'no-store');
     }
 
+    public function resetLog(Request $request, TrackingActivity $activity)
+    {
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'regex:/^[1-9][0-9]{6,14}$/D'],
+            'bytes' => ['required', 'integer', 'min:1'],
+        ]);
+        $activity->resetLog($data['phone'], (int) $data['bytes']);
+        return response()->noContent();
+    }
+
     public function download(Request $request, TrackingActivity $activity)
     {
         $phone = TrackingPhone::normalize($request->validate(['phone' => 'required|string|max:40'])['phone']);

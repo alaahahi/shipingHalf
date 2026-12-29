@@ -116,6 +116,20 @@ class TrackingActivity
         return ['rows' => $rows, 'more' => false];
     }
 
+    public function resetLog(string $number, int $expectedBytes): void
+    {
+        $path = $this->path($number);
+        abort_unless(is_file($path), 404);
+        $file = fopen($path, 'r+b');
+        try {
+            abort_unless(flock($file, LOCK_EX), 503);
+            abort_if(fstat($file)['size'] !== $expectedBytes, 409);
+            abort_unless(ftruncate($file, 0), 500);
+        } finally {
+            fclose($file);
+        }
+    }
+
     public function recent(bool $all = false): array
     {
         $recent = [];
@@ -126,10 +140,13 @@ class TrackingActivity
             if (!$file) continue;
             try {
                 flock($file, LOCK_SH);
-                fseek($file, max(0, fstat($file)['size'] - 8192));
+                $bytes = fstat($file)['size'];
+                if (!$bytes) continue;
+                fseek($file, max(0, $bytes - 8192));
                 $lines = explode("\n", trim(stream_get_contents($file)));
                 $last = json_decode(end($lines), true);
                 if ($last && ($all || strtotime($last['time']) >= $cutoff)) {
+                    $last['bytes'] = $bytes;
                     $last['active'] = strtotime($last['time']) >= $cutoff;
                     $last['today'] = str_starts_with($last['time'], now('Asia/Baghdad')->toDateString());
                     unset($last['details']);

@@ -4,7 +4,11 @@ import { Activity, Users, CalendarDays, Shield, Download, RefreshCw, History } f
 import AppLayout from '../../components/AppLayout';
 import { Button, Card, Modal } from '../../components/UI';
 
-type Row = { phone:string; name:string; action:string; time:string; admin:boolean; active:boolean; today:boolean };
+function size(bytes:number) {
+    const unit = Math.min(4, Math.floor(Math.log(Math.max(1,bytes))/Math.log(1024)));
+    return (bytes / 1024 ** unit).toLocaleString('en-US',{maximumFractionDigits:2}) + ' ' + ['B','KB','MB','GB','TB'][unit];
+}
+type Row = { bytes:number; phone:string; name:string; action:string; time:string; admin:boolean; active:boolean; today:boolean };
 type Entry = Row & {details:Record<string,string|number|null>};
 const labels:Record<string,string> = {
     vin:'الشاصي', vehicle_id:'رقم السيارة', attachment_id:'رقم المرفق', file:'الملف', query:'البحث',
@@ -17,6 +21,10 @@ const scopes = ['الكل','آخر 5 دقائق','اليوم','الإدارة','
 export default function Index() {
     const [rows,setRows] = useState<Row[]>([]);
     const [selected,setSelected] = useState<Row|null>(null);
+    const [largest,setLargest] = useState(false);
+    const [target,setTarget] = useState<Row|null>(null);
+    const [busy,setBusy] = useState(false);
+    const [notice,setNotice] = useState('');
     const [scope,setScope] = useState(0);
     const [term,setTerm] = useState('');
     const [page,setPage] = useState(1);
@@ -57,6 +65,21 @@ export default function Index() {
         } catch { setError('تعذر تنزيل السجل. تأكد من الرقم ووجود نشاط سابق.'); }
     }
 
+    async function resetLog(row:Row) {
+        setBusy(true);
+        setError('');
+        try {
+            const response = await axios.delete('/tracking-activity/log',{data:{phone:row.phone,bytes:row.bytes}});
+            if (response.status !== 204) throw new Error();
+            setRows(old=>old.filter(r=>r.phone!==row.phone));
+            setNotice('تم تفريغ سجل ' + row.name + ' (' + row.phone + '). سيظهر مجدداً عند أول تفاعل جديد.');
+            setTarget(null);
+        } catch (e) {
+            setError(axios.isAxiosError(e) && e.response?.status===409
+                ? 'تغيّر حجم السجل منذ فتح النافذة. أغلقها وراجع الحجم الجديد قبل التفريغ.'
+                : 'تعذر تفريغ السجل. أعد المحاولة.');
+        } finally { setBusy(false); refresh(v=>v+1); }
+    }
     const summary = [
         {label:'كل الأرقام',icon:Users,value:rows.length},
         {label:'نشط خلال 5 دقائق',icon:Activity,value:rows.filter(r=>r.active).length},
@@ -67,6 +90,7 @@ export default function Index() {
     const number = digits(q);
     const filtered = rows.filter(r => [true,r.active,r.today,r.admin,!r.admin][scope] &&
         (!q || (number && r.phone.includes(number)) || (r.name+' '+r.action).toLowerCase().includes(q)));
+    if (largest) filtered.sort((a,b)=>b.bytes-a.bytes);
     const pages = Math.max(1,Math.ceil(filtered.length/25));
     const current = Math.min(page,pages);
     function choose(index:number) {setScope(index);setPage(1);}
@@ -82,25 +106,44 @@ export default function Index() {
             <div className="flex flex-wrap items-center gap-3 p-4">
                 <input type="search" className="input min-w-48 flex-1" placeholder="بحث بالاسم أو رقم الهاتف أو آخر تفاعل" value={term} onChange={e=>{setTerm(e.target.value);setPage(1);}}/>
                 <select className="input max-w-44" aria-label="عرض النشاط" value={scope} onChange={e=>choose(Number(e.target.value))}>{scopes.map((s,i)=><option key={s} value={i}>{s}</option>)}</select>
+                <select aria-label="ترتيب السجلات" className="input max-w-48" value={largest?'size':'time'} onChange={e=>{setLargest(e.target.value==='size');setPage(1);}}>
+                    <option value="time">الأحدث نشاطاً</option><option value="size">الأكبر حجماً أولاً</option>
+                </select>
                 <span className="text-xs text-slate-500">تحديث كل 15 ثانية · {updated || '…'}</span>
             </div>
+            {notice && <p role="status" className="p-4 text-teal-600">{notice}</p>}
             {(failed || error) && <p role="alert" className="p-4 text-red-600">{error || 'تعذر تحديث القائمة. البيانات الظاهرة قديمة.'}</p>}
             <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-start text-sm">
-                <thead className="bg-[var(--soft)]"><tr>{['الاسم والرقم','الصلاحية','النشاط','آخر تفاعل','التاريخ والوقت','السجل'].map(label=><th key={label} className="p-4 text-start">{label}</th>)}</tr></thead>
+                <thead className="bg-[var(--soft)]"><tr>{['الاسم والرقم','الصلاحية','النشاط','آخر تفاعل','التاريخ والوقت','حجم الملف','السجل'].map(label=><th key={label} className="p-4 text-start">{label}</th>)}</tr></thead>
                 <tbody>{filtered.slice((current-1)*25,current*25).map(row=><tr key={row.phone} className="border-t">
                     <td className="p-4"><button className="text-start font-bold" onClick={()=>setSelected(row)}>{row.name}<div className="font-mono text-xs text-slate-500" dir="ltr">+{row.phone}</div></button></td>
                     <td className="p-4">{row.admin?'إدارة':'عميل'}</td>
                     <td className="p-4">{row.active?<span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">نشط</span>:<span className="text-slate-500">غير نشط</span>}</td>
                     <td className="p-4">{row.action}</td><td className="p-4"><bdi dir="ltr">{stamp(row.time)}</bdi></td>
-                    <td className="p-4"><div className="flex gap-2"><Button small variant="soft" onClick={()=>setSelected(row)}><History size={15}/> التفاصيل</Button><Button small variant="ghost" onClick={()=>download('+'+row.phone)}><Download size={15}/> TXT</Button></div></td>
+                    <td className="p-4 whitespace-nowrap font-mono"><bdi dir="ltr">{size(row.bytes)}</bdi></td>
+                    <td className="p-4"><div className="flex gap-2"><Button small variant="soft" onClick={()=>setSelected(row)}><History size={15}/> التفاصيل</Button><Button small variant="ghost" onClick={()=>download('+'+row.phone)}><Download size={15}/> TXT</Button>
+                        <Button small variant="danger" onClick={()=>{setTarget(row);setError('');setNotice('');}}>تفريغ</Button>
+                    </div></td>
                 </tr>)}</tbody>
             </table></div>
             {!filtered.length && !failed && <p className="p-10 text-center text-slate-500">{!updated?'جارٍ تحميل النشاط…':rows.length?'لا توجد أرقام مطابقة':'لم يُسجّل أي تفاعل بعد'}</p>}
             <div className="flex items-center justify-between border-t p-4 text-sm">
-                <span>{filtered.length} رقم</span>
+                <span>{filtered.length} رقم · <bdi dir="ltr">{size(filtered.reduce((sum,r)=>sum+r.bytes,0))}</bdi></span>
                 <div className="flex items-center gap-3"><Button small variant="soft" disabled={current===1} onClick={()=>setPage(current-1)}>السابق</Button>{current} / {pages}<Button small variant="soft" disabled={current===pages} onClick={()=>setPage(current+1)}>التالي</Button></div>
             </div>
         </Card>
+        {target && <Modal open title="تفريغ سجل التتبّع" onClose={()=>{if (!busy) setTarget(null);}}>
+            <div className="space-y-4 p-5">
+                <div className="rounded-xl bg-[var(--soft)] p-4"><b>{target.name}</b> · <bdi dir="ltr">+{target.phone}</bdi> · <bdi dir="ltr">{size(target.bytes)}</bdi></div>
+                <p>سيُحذف كل نشاط هذا الرقم نهائيًا من ملف المتابعة. تبقى بيانات التاجر والسيارات محفوظة.</p>
+                {error && <p role="alert" className="text-red-600">{error}</p>}
+                <div className="flex flex-wrap gap-2">
+                    <Button disabled={busy} variant="soft" onClick={()=>download('+'+target.phone)}>تنزيل نسخة TXT</Button>
+                    <Button disabled={busy} variant="ghost" onClick={()=>setTarget(null)}>إلغاء</Button>
+                    <Button disabled={busy} variant="danger" onClick={()=>resetLog(target)}>{busy?'جارٍ التفريغ…':'تأكيد التفريغ'}</Button>
+                </div>
+            </div>
+        </Modal>}
         {selected && <ActivityHistory row={selected} close={()=>setSelected(null)}/>}
     </AppLayout>;
 }

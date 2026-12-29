@@ -127,6 +127,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::get('/tracking-activity', fn () => \Inertia\Inertia::render('TrackingActivity/Index'))->name('tracking-activity');
     Route::post('/tracking-activity/history', [TrackController::class, 'history']);
+    Route::delete('/tracking-activity/log', [TrackController::class, 'resetLog']);
     Route::get('/settings/tracking-activity', [TrackController::class, 'recent']);
     Route::post('/settings/tracking-activity/download', [TrackController::class, 'download']);
     Route::post('/settings/garages', [GarageController::class, 'store'])->name('settings.garages.store');
