@@ -5,6 +5,8 @@ import { clsx } from 'clsx';
 import PageGuide from './PageGuide';
 import { useLocale } from './Locale';
 
+import { Activity } from 'lucide-react';
+
 const primaryItems = [
     ['الرئيسية', '/', Gauge], ['المشتريات', '/purchases', PackageOpen], ['المبيعات', '/sales', ShoppingCart],
     ['السيارات', '/vehicles', Car], ['التجار', '/traders', Users], ['الحاويات', '/containers', Container],
@@ -12,7 +14,7 @@ const primaryItems = [
 const moreItems = [
     ['الكراجات', '/garages', Warehouse], ['النقل البري', '/road-shipments', Truck], ['المصاريف والغرامات', '/expenses', ReceiptText],
     ['المحاسبة', '/accounting', CircleDollarSign], ['دفتر الحسابات', '/ledger', BookOpen],
-    ['التقارير', '/reports', FileBarChart], ['المستخدمون', '/users', UserCog], ['الإعدادات', '/settings', Settings],
+    ['التقارير', '/reports', FileBarChart], ['نشاط التتبّع', '/tracking-activity', Activity], ['المستخدمون', '/users', UserCog], ['الإعدادات', '/settings', Settings],
 ] as const;
 const items = [...primaryItems, ...moreItems];
 

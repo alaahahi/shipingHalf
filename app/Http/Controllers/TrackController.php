@@ -48,9 +48,21 @@ class TrackController extends Controller
         return response()->noContent();
     }
 
-    public function recent(TrackingActivity $activity)
+    public function recent(Request $request, TrackingActivity $activity)
     {
-        return response()->json($activity->recent())->header('Cache-Control', 'no-store');
+        return response()->json($activity->recent($request->boolean('all')))->header('Cache-Control', 'no-store');
+    }
+
+    public function history(Request $request, TrackingActivity $activity)
+    {
+        $data = $request->validate([
+            'phone' => 'required|string|max:40', 'page' => 'required|integer|min:1|max:100000',
+            'date' => 'nullable|date_format:Y-m-d', 'query' => 'nullable|string|max:100',
+            'kind' => 'nullable|in:search,video,image,location',
+        ]);
+        $number = TrackingPhone::normalize($data['phone']);
+        abort_unless($number && is_file($activity->path($number)), 404);
+        return response()->json($activity->history($number, $data))->header('Cache-Control', 'no-store');
     }
 
     public function download(Request $request, TrackingActivity $activity)

@@ -75,12 +75,53 @@ class TrackingActivity
         }
     }
 
-    public function recent(): array
+    public function history(string $number, array $filters): array
+    {
+        $file = fopen($this->path($number), 'rb');
+        $offset = ($filters['page'] - 1) * 30;
+        $matches = 0;
+        $rows = [];
+        $query = mb_strtolower($filters['query'] ?? '');
+        try {
+            // Read from the latest event backwards, without loading the full log.
+            $position = fstat($file)['size'];
+            $partial = '';
+            while ($position > 0) {
+                $length = min(32768, $position);
+                $position -= $length;
+                fseek($file, $position);
+                $lines = explode("\n", fread($file, $length).$partial);
+                $partial = $position ? array_shift($lines) : '';
+                foreach (array_reverse($lines) as $line) {
+                    $event = json_decode($line, true);
+                    if (!isset($event['time'], $event['action'])) continue;
+                    if (!empty($filters['date']) && !str_starts_with($event['time'], $filters['date'])) continue;
+                    $action = $event['action'];
+                    $include = match ($filters['kind'] ?? '') {
+                        'video' => isset($event['details']['position']) || str_contains($action, 'فيديو'),
+                        'search' => str_contains($action, 'بحث'),
+                        'image' => $action === self::EVENTS['image'],
+                        'location' => str_contains($action, 'مواقع') || str_contains($action, 'الخريطة'),
+                        default => true,
+                    };
+                    if (!$include || ($query !== '' && !str_contains(mb_strtolower($line), $query))) continue;
+                    if ($matches++ < $offset) continue;
+                    if (count($rows) === 30) return ['rows' => $rows, 'more' => true];
+                    $rows[] = $event;
+                }
+            }
+        } finally {
+            fclose($file);
+        }
+        return ['rows' => $rows, 'more' => false];
+    }
+
+    public function recent(bool $all = false): array
     {
         $recent = [];
         $cutoff = time() - 300;
         foreach (glob($this->path('*')) ?: [] as $path) {
-            if (filemtime($path) < $cutoff) continue;
+            if (!$all && filemtime($path) < $cutoff) continue;
             $file = fopen($path, 'rb');
             if (!$file) continue;
             try {
@@ -88,7 +129,9 @@ class TrackingActivity
                 fseek($file, max(0, fstat($file)['size'] - 8192));
                 $lines = explode("\n", trim(stream_get_contents($file)));
                 $last = json_decode(end($lines), true);
-                if ($last && strtotime($last['time']) >= $cutoff) {
+                if ($last && ($all || strtotime($last['time']) >= $cutoff)) {
+                    $last['active'] = strtotime($last['time']) >= $cutoff;
+                    $last['today'] = str_starts_with($last['time'], now('Asia/Baghdad')->toDateString());
                     unset($last['details']);
                     $recent[] = $last;
                 }
