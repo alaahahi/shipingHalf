@@ -1,13 +1,14 @@
 import { Modal } from '../../components/UI';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Phone, Search, UserRound, X } from 'lucide-react';
+import { History, Phone, Search, UserRound, X } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 type VehicleLocation = { name_ar: string; latitude: number | null; longitude: number | null; color: string };
 type Attachment = { id: number; original_name: string; mime_type: string; url: string };
-type Vehicle = { status?: string; id: number; container_no?: string; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[]; trader?: string | null };
+type Movement = { id: number; from: string | null; to: string | null; time: string };
+type Vehicle = { location_history: Movement[]; status?: string; id: number; container_no?: string; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[]; trader?: string | null };
 
 const statusLabels: Record<string,string> = { purchased:'تم الشراء', in_container:'داخل الحاوية', port_arrived:'وصلت الميناء', road_transport:'النقل البري', delivered:'تم التسليم', sold:'مباعة' };
 const emptyFilters = { location:'', status:'' };
@@ -45,6 +46,8 @@ export default function Track({ filters = emptyFilters, locations = [], statuses
     }, [active, admin, cars, term, selected.location]);
 
     const [media, setMedia] = useState<{vehicle: Vehicle; file: Attachment} | null>(null);
+    const [historyId, setHistoryId] = useState<number | null>(null);
+    const historyVehicle = active ? vehicles.find(v => v.id === historyId) : undefined;
     const log = useCallback((event: string, details: Record<string,string|number> = {}) => {
         if (!activityToken) return;
         const csrf = document.cookie.split('; ').find(c => c.startsWith('XSRF-TOKEN='))?.slice(11);
@@ -180,6 +183,23 @@ export default function Track({ filters = emptyFilters, locations = [], statuses
     return (
         <>
             {media && <MediaViewer media={media} log={log} close={() => setMedia(null)}/>}
+            {historyVehicle && <Modal open title="سجل مواقع السيارة" onClose={() => setHistoryId(null)}>
+                <div className="max-h-[75vh] overflow-y-auto p-5" dir="rtl">
+                    <h3 className="font-bold">{historyVehicle.make} {historyVehicle.model} {historyVehicle.year}</h3>
+                    <bdi className="font-mono text-sm">{historyVehicle.vin}</bdi>
+                    <p className="my-3 rounded-xl bg-[var(--soft)] p-3">الموقع الحالي · {historyVehicle.location?.name_ar ?? 'غير محدد'}</p>
+                    {historyVehicle.location_history.length ? <>
+                        <p className="mb-4 text-xs text-slate-500">الأحدث أولًا · توقيت بغداد</p>
+                        <ol className="ms-2 border-s-2 border-teal-500/30">
+                            {historyVehicle.location_history.map((move, index) => <li key={move.id} className="relative ps-5 pb-5">
+                                <span className={`absolute -start-[7px] top-1 size-3 rounded-full ${index ? 'bg-slate-400' : 'bg-teal-600'}`}/>
+                                <div className="font-bold">{move.from ? move.from + ' ← ' : ''}{move.to ?? 'موقع غير متاح'}</div>
+                                <time dir="ltr" className="inline-block text-sm tabular-nums text-slate-500">{move.time}</time>
+                            </li>)}
+                        </ol>
+                    </> : <p>لا توجد تغييرات مسجّلة على الموقع بعد.</p>}
+                </div>
+            </Modal>}
             <Head title={appName + ' · تتبّع السيارات'} />
             <div className="mx-auto min-h-screen w-full px-3 py-4 sm:p-5 lg:p-8" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
                 <header className="bg-gradient-to-bl from-teal-800 to-slate-900 p-6 text-white sm:p-8">
@@ -263,6 +283,17 @@ export default function Track({ filters = emptyFilters, locations = [], statuses
                                             {v.vin && (
                                                 <p className="text-xs text-slate-400 mt-2 font-mono" dir="ltr">VIN: {v.vin}</p>
                                             )}
+
+                                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                                                <div className="text-xs text-slate-500">آخر تحديث للموقع
+                                                    <div className="mt-1 font-bold tabular-nums"><bdi dir="ltr">{v.location_history[0]?.time ?? 'غير مسجّل'}</bdi></div>
+                                                </div>
+                                                <button type="button" className="btn btn-primary flex items-center gap-2" onClick={e => {
+                                                    e.stopPropagation();
+                                                    setHistoryId(v.id);
+                                                    log('locations', {vehicle_id:v.id, results:v.location_history.length});
+                                                }}><History size={16}/>سجل المواقع</button>
+                                            </div>
 
                                             {/* Attachments */}
                                             {v.attachments.length > 0 && (

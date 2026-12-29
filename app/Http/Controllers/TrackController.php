@@ -99,7 +99,12 @@ class TrackController extends Controller
             ->when($status !== '', fn ($q) => $q->where('status', $status));
         $found = $query === '' ? null : array_slice($searcher->ids($query, $scope) ?? [], 0, 50);
 
-        $vehicles = $scope->with(['location', 'attachments', 'trader:id,name', 'container:id,container_no'])
+        $vehicles = $scope->with([
+            'location', 'attachments', 'trader:id,name', 'container:id,container_no',
+            'locationHistory' => fn ($history) => $history
+                ->with(['fromLocation:id,name_ar', 'toLocation:id,name_ar'])
+                ->latest('changed_at')->latest('id'),
+        ])
             ->whereNull('deleted_at')
             ->when(!$admin, fn ($vehicles) => $vehicles->where(
                 fn ($own) => $own->whereIn('trader_id', $traderIds)->orWhereIn('consignee_trader_id', $traderIds)
@@ -120,6 +125,12 @@ class TrackController extends Controller
                 'model'    => $v->model,
                 'year'     => $v->year,
                 'color'    => $v->color,
+                'location_history' => $v->locationHistory->map(fn ($movement) => [
+                    'id' => $movement->id,
+                    'from' => $movement->fromLocation?->name_ar,
+                    'to' => $movement->toLocation?->name_ar,
+                    'time' => $movement->changed_at->timezone('Asia/Baghdad')->format('d/m/Y H:i'),
+                ])->values(),
                 'location' => $v->location ? [
                     'name_ar'   => $v->location->name_ar,
                     'latitude'  => $v->location->latitude ? (float) $v->location->latitude : null,

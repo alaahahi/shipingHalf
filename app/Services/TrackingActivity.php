@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 class TrackingActivity
 {
     public const EVENTS = [
+        'locations' => 'عرض سجل مواقع السيارة',
         'search' => 'بحث', 'clear' => 'مسح البحث', 'map' => 'فتح موقع على الخريطة',
         'zoom' => 'تغيير تكبير الخريطة', 'drag' => 'تحريك الخريطة',
         'vehicle' => 'ضغط على بطاقة سيارة', 'image' => 'عرض صورة', 'file' => 'فتح مرفق',
