@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 
 class Vehicle extends Model
 {
@@ -42,15 +41,6 @@ class Vehicle extends Model
                 ->orWhereHas('container', fn (Builder $container) => $container->where('container_no', 'like', $like)->orWhere('bill_of_lading', 'like', $like))
                 ->orWhereHas('roadShipment', fn (Builder $shipment) => $shipment->where('reference', 'like', $like)->orWhere('carrier_name', 'like', $like)->orWhere('truck_plate', 'like', $like)->orWhere('driver_name', 'like', $like)->orWhere('driver_phone', 'like', $like))
                 ->orWhereHas('location', fn (Builder $location) => $location->where('name_ar', 'like', $like)->orWhere('name_en', 'like', $like));
-        });
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (Vehicle $vehicle) {
-            if (! $vehicle->vehicle_location_id && Schema::hasTable('vehicle_locations')) {
-                $vehicle->vehicle_location_id = VehicleLocation::query()->where('enabled', true)->orderBy('sort_order')->value('id');
-            }
         });
     }
 

@@ -31,7 +31,7 @@ class VehicleController extends Controller
 
     public function bulkUpdateLocation(Request $request)
     {
-        $data = $request->validate(['vehicle_ids' => ['required', 'array', 'min:1'], 'vehicle_ids.*' => ['required', 'integer', 'distinct', 'exists:vehicles,id'], 'vehicle_location_id' => ['required', 'exists:vehicle_locations,id']]);
+        $data = $request->validate(['vehicle_ids' => ['required', 'array', 'min:1'], 'vehicle_ids.*' => ['required', 'integer', 'distinct', 'exists:vehicles,id'], 'vehicle_location_id' => ['required', VehicleLocation::selectable()]]);
         $vehicles = Vehicle::whereIn('id', $data['vehicle_ids'])->get();
         $changedIds = [];
         foreach ($vehicles as $vehicle) {

@@ -116,7 +116,7 @@ class TrackController extends Controller
             ->get()
             ->map(fn ($v) => [
                 'trader'   => $admin ? $v->trader?->name : null,
-                'status' => $admin ? $v->status : null,
+                'status' => $admin && !in_array($v->status, ['purchased', 'in_container'], true) ? $v->status : null,
                 'id'       => $v->id,
                 'stock_no' => $v->stock_no,
                 'container_no' => $v->container?->container_no,
@@ -149,7 +149,7 @@ class TrackController extends Controller
         return Inertia::render('Track/Index', [
             'activityToken' => $activity->start($request, $number, $name, $admin, $vehicles->count()),
             'locations' => $admin ? VehicleLocation::orderBy('sort_order')->get(['id','name_ar']) : [],
-            'statuses' => $admin ? Vehicle::distinct()->orderBy('status')->pluck('status') : [],
+            'statuses' => $admin ? Vehicle::whereNotIn('status', ['purchased', 'in_container'])->distinct()->orderBy('status')->pluck('status') : [],
             'filters' => ['location' => $location ? (string) $location : '', 'status' => $status],
             'vehicles' => $vehicles,
             'searched' => true,

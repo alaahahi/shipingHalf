@@ -31,7 +31,7 @@ class VehicleLocationController extends Controller
 
     public function change(Request $request, Vehicle $vehicle)
     {
-        $data = $request->validate(['vehicle_location_id' => ['required', 'exists:vehicle_locations,id'], 'note' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['vehicle_location_id' => ['required', VehicleLocation::selectable()], 'note' => ['nullable', 'string', 'max:1000']]);
         if ((int) $vehicle->vehicle_location_id === (int) $data['vehicle_location_id']) return back();
 
         DB::transaction(function () use ($vehicle, $data) {
@@ -50,7 +50,7 @@ class VehicleLocationController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'name_ar' => ['required', 'string', 'max:100'], 'name_en' => ['required', 'string', 'max:100'],
+            'name_ar' => ['required', 'string', 'max:100', \Illuminate\Validation\Rule::notIn(VehicleLocation::RETIRED)], 'name_en' => ['required', 'string', 'max:100'],
             'name_ckb' => ['required', 'string', 'max:100'], 'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'sort_order' => ['required', 'integer', 'min:0'], 'enabled' => ['nullable', 'boolean'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],

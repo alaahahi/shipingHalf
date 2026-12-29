@@ -13,6 +13,6 @@ class VehicleLocationHistory extends Model
         return ['changed_at' => 'datetime'];
     }
 
-    public function fromLocation() { return $this->belongsTo(VehicleLocation::class, 'from_location_id'); }
-    public function toLocation() { return $this->belongsTo(VehicleLocation::class, 'to_location_id'); }
+    public function fromLocation() { return $this->belongsTo(VehicleLocation::class, 'from_location_id')->withoutGlobalScope('currentLocations'); }
+    public function toLocation() { return $this->belongsTo(VehicleLocation::class, 'to_location_id')->withoutGlobalScope('currentLocations'); }
 }

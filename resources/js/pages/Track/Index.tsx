@@ -10,7 +10,7 @@ type Attachment = { id: number; original_name: string; mime_type: string; url: s
 type Movement = { id: number; from: string | null; to: string | null; time: string };
 type Vehicle = { location_history: Movement[]; status?: string; id: number; container_no?: string; stock_no: string | null; vin: string; make: string; model: string; year?: number; color?: string; location: VehicleLocation | null; attachments: Attachment[]; trader?: string | null };
 
-const statusLabels: Record<string,string> = { purchased:'تم الشراء', in_container:'داخل الحاوية', port_arrived:'وصلت الميناء', road_transport:'النقل البري', delivered:'تم التسليم', sold:'مباعة' };
+const statusLabels: Record<string,string> = { port_arrived:'وصلت الميناء', road_transport:'النقل البري', delivered:'تم التسليم', sold:'مباعة' };
 const emptyFilters = { location:'', status:'' };
 type Props = { filters?: typeof emptyFilters; locations?: {id:number;name_ar:string}[]; statuses?:string[]; activityToken?: string; profileName?: string; profilePhone?: string; vehicles?: Vehicle[]; searched?: boolean; notFound?: boolean; admin?: boolean; query?: string };
 
