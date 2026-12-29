@@ -52,12 +52,13 @@ class TrackController extends Controller
 
         $vehicles = Vehicle::with(['location', 'attachments', 'trader:id,name', 'container:id,container_no'])
             ->whereNull('deleted_at')
-            ->when(
-                $found === null,
-                fn ($vehicles) => $vehicles->where(fn ($own) => $own->whereIn('trader_id', $traderIds)->orWhereIn('consignee_trader_id', $traderIds)),
-                fn ($vehicles) => $vehicles->whereIn('id', $found),
-            )
+            ->when(!$admin, fn ($vehicles) => $vehicles->where(
+                fn ($own) => $own->whereIn('trader_id', $traderIds)->orWhereIn('consignee_trader_id', $traderIds)
+            ))
+            ->when($found !== null, fn ($vehicles) => $vehicles->whereIn('id', $found))
+            ->when($admin, fn ($vehicles) => $vehicles->limit(50))
             ->latest()
+            ->orderByDesc('id')
             ->get()
             ->map(fn ($v) => [
                 'trader'   => $admin ? $v->trader?->name : null,

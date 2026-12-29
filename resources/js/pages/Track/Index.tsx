@@ -126,7 +126,7 @@ export default function Track({ profileName, profilePhone, vehicles: cars = [], 
     return (
         <>
             <Head title={appName + ' · تتبّع السيارات'} />
-            <div className="mx-auto min-h-screen max-w-4xl px-3 py-4 sm:py-8" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
+            <div className="mx-auto min-h-screen w-full px-3 py-4 sm:p-5 lg:p-8" dir="rtl"><div className="overflow-hidden rounded-[28px] bg-[var(--panel)] pb-2 shadow-[var(--shadow-pop)]">
                 <header className="bg-gradient-to-bl from-teal-800 to-slate-900 p-6 text-white sm:p-8">
                     <div className="mb-5 text-sm font-bold text-teal-100">{appName} · تتبّع السيارات</div>
                     <div className="flex flex-wrap items-center gap-4">
@@ -154,7 +154,7 @@ export default function Track({ profileName, profilePhone, vehicles: cars = [], 
                             {term && <button aria-label="مسح البحث" onClick={() => setTerm('')} className="absolute left-3 top-3 p-1"><X size={18}/></button>}
                         </div>
                         <div className="mt-3 flex justify-between gap-2 text-xs text-slate-500">
-                            <span aria-live="polite">{processing ? 'جارٍ البحث…' : term.trim() ? 'نتائج البحث · ' + vehicles.length : 'السيارات المرتبطة · ' + cars.length}</span>
+                            <span aria-live="polite">{processing ? 'جارٍ البحث…' : term.trim() ? 'نتائج البحث · ' + vehicles.length : admin ? 'الإدارة · البحث يشمل كل السيارات' : 'السيارات المرتبطة · ' + cars.length}</span>
                             <button disabled={processing} onClick={() => { localStorage.removeItem(PHONE_KEY); setSavedPhone(''); router.get('/track', {}, {replace:true, preserveState:false}); }}>نسيان الرقم على هذا الجهاز</button>
                         </div>
                         {!processing && term.trim() && !vehicles.length && <p className="p-5 text-center font-bold">لا توجد سيارة مطابقة</p>}
@@ -165,7 +165,7 @@ export default function Track({ profileName, profilePhone, vehicles: cars = [], 
                     {active && vehicles.length > 0 && (
                         <>
                             <div className="mb-3 flex items-center justify-between">
-                                <h2 className="card-title">{term.trim() ? 'نتيجة البحث' : 'سياراتك'} ({vehicles.length})</h2>
+                                <h2 className="card-title">{term.trim() ? 'نتيجة البحث' : admin ? 'أحدث السيارات' : 'سياراتك'} ({vehicles.length})</h2>
                             </div>
 
                             {/* Map */}
@@ -174,7 +174,7 @@ export default function Track({ profileName, profilePhone, vehicles: cars = [], 
                             </div>}
 
                             {/* Vehicle cards */}
-                            <div className="grid gap-[18px] sm:grid-cols-2">
+                            <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                                 {vehicles.map(v => (
                                     <div key={v.id} className="card overflow-hidden">
                                         {/* Location badge */}
@@ -238,7 +238,7 @@ export default function Track({ profileName, profilePhone, vehicles: cars = [], 
 
                     {active && !term.trim() && !processing && vehicles.length === 0 && (
                         <div className="card p-6 text-center">
-                            <p className="text-slate-600 font-bold">لا توجد سيارات مرتبطة بهذا الرقم حالياً</p>
+                            <p className="text-slate-600 font-bold">{admin ? 'لا توجد سيارات في النظام حالياً' : 'لا توجد سيارات مرتبطة بهذا الرقم حالياً'}</p>
                         </div>
                     )}
                 </div>
