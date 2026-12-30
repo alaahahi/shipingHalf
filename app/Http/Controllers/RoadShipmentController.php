@@ -14,7 +14,8 @@ class RoadShipmentController extends Controller
     public function index()
     {
         return Inertia::render('RoadShipments/Index', [
-            'shipments' => RoadShipment::withCount('vehicles')->withSum('expenses', 'amount')->latest()->paginate(15),
+            'batches' => \App\Models\RoadBatch::orderByDesc('id')->get(['id','name','created_at']),
+            'shipments' => RoadShipment::withCount('vehicles')->withSum('expenses', 'amount')->orderByDesc('id')->paginate(15),
         ]);
     }
 
@@ -34,6 +35,11 @@ class RoadShipmentController extends Controller
     public function show(RoadShipment $roadShipment)
     {
         $roadShipment->load(['vehicles.trader', 'expenses', 'allocations.vehicle']);
+        if ($roadShipment->road_batch_id) {
+            $batch = \App\Models\RoadBatch::findOrFail($roadShipment->road_batch_id);
+            $order = array_flip(array_column($batch->groups[$roadShipment->batch_position - 1]['rows'], 'vin'));
+            $roadShipment->setRelation('vehicles', $roadShipment->vehicles->sortBy(fn ($v) => $order[$v->vin] ?? 99)->values());
+        }
         $containerId = $roadShipment->vehicles()->whereNotNull('container_id')->value('container_id');
 
         return Inertia::render('RoadShipments/Show', [

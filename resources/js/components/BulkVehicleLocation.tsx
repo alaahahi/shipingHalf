@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { router } from '@inertiajs/react';
 import { MapPinned } from 'lucide-react';
+import VehicleCompanyReport from './VehicleCompanyReport';
 import { FormEvent, useState } from 'react';
 import { Button, Modal } from './UI';
 
@@ -83,6 +84,7 @@ export default function BulkVehicleLocation() {
 
     return <>
         <Button type="button" variant="ghost" onClick={() => setOpen(true)}><span className="flex items-center gap-2"><MapPinned size={17}/>تحديث الموقع من ملف</span></Button>
+        <VehicleCompanyReport/>
         <Modal open={open} onClose={close} title={groups ? 'رسائل واتساب للتجار' : 'تحديث موقع السيارات من ملف'} wide>
             <div className="space-y-4 p-5">
                 {groups ? <>

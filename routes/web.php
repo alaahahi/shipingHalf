@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/garages/{vehicle}/note', [GarageController::class, 'note'])->whereNumber('vehicle')->name('garages.note');
     Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
     Route::post('/vehicles/bulk-location/preview', [VehicleBulkLocationController::class, 'preview'])->name('vehicles.bulk-location.preview');
+    Route::post('/vehicles/company-report', \App\Http\Controllers\VehicleCompanyReportController::class);
     Route::post('/vehicles/bulk-location/notify', [VehicleBulkLocationController::class, 'notify'])->name('vehicles.bulk-location.notify');
     Route::post('/vehicles/bulk-location', [VehicleBulkLocationController::class, 'apply'])->name('vehicles.bulk-location.apply');
     Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
@@ -111,6 +112,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/containers/{container}/allocate', [ContainerController::class, 'allocate'])->name('containers.allocate');
 
     Route::get('/road-shipments', [RoadShipmentController::class, 'index'])->name('road-shipments.index');
+    Route::post('/road-batches/report', [\App\Http\Controllers\RoadBatchController::class, 'report']);
+    Route::post('/road-batches/{batch}/load', [\App\Http\Controllers\RoadBatchController::class, 'load']);
     Route::post('/road-shipments', [RoadShipmentController::class, 'store'])->name('road-shipments.store');
     Route::get('/road-shipments/{roadShipment}', [RoadShipmentController::class, 'show'])->name('road-shipments.show');
     Route::put('/road-shipments/{roadShipment}', [RoadShipmentController::class, 'update'])->name('road-shipments.update');
