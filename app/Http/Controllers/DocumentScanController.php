@@ -64,36 +64,42 @@ class DocumentScanController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'trader_id' => ['nullable', 'required_without:company_name', 'exists:traders,id'],
-            'company_name' => ['nullable', 'required_without:trader_id', 'string', 'max:150'],
+            'mode' => ['required', 'in:attach,confirm'],
+            'trader_id' => ['nullable', 'exists:traders,id'],
+            'company_name' => ['nullable', 'string', 'max:150'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
-            'items.*.vin' => ['required', 'string', 'size:17', 'regex:/^[A-HJ-NPR-Z0-9]{17}$/', 'distinct'],
+            'items.*.vehicle_id' => ['required_if:mode,attach', 'integer', 'exists:vehicles,id'],
+            'items.*.vin' => ['required', 'string', 'size:17', 'regex:/^[A-HJ-NPR-Z0-9]{17}$/'],
             'items.*.document_index' => ['required', 'integer', 'min:0', 'max:19'],
             'source_files' => ['required', 'array', 'min:1', 'max:20'],
             'source_files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:15360'],
         ]);
 
         $summary = DB::transaction(function () use ($data) {
-            $trader = filled($data['trader_id'] ?? null)
-                ? Trader::findOrFail($data['trader_id'])
-                : (TraderAlias::resolve($data['company_name']) ?? Trader::firstOrCreate(['name' => trim($data['company_name'])], ['opening_balance' => 0]));
+            $trader = null;
+
             $created = 0;
-            $updated = 0;
+            $attached = 0;
 
             foreach ($data['items'] as $item) {
                 $vin = strtoupper($item['vin']);
-                $vehicle = filled($item['vehicle_id'] ?? null)
-                    ? Vehicle::findOrFail($item['vehicle_id'])
-                    : Vehicle::withTrashed()->whereRaw('UPPER(vin) = ?', [$vin])->first();
+                $source = $data['source_files'][$item['document_index']] ?? null;
+                if (!$source) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['source_files' => 'الملف المطلوب غير موجود.']);
+                }
+                $vehicle = Vehicle::withTrashed()->whereRaw('UPPER(vin) = ?', [$vin])->first();
+                if ($vehicle?->trashed() || ($data['mode'] === 'attach' && $vehicle?->id !== (int) $item['vehicle_id'])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['items' => "تعذر إرفاق الملف للشاصي $vin. تحقق من السيارات المحذوفة وأعد الفحص."]);
+                }
 
-                if ($vehicle) {
-                    if ($vehicle->trashed()) {
-                        $vehicle->restore();
+                if (!$vehicle) {
+                    if (empty($data['trader_id']) && blank($data['company_name'] ?? null)) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['company_name' => 'اختر شركة للسيارة الجديدة.']);
                     }
-                    $vehicle->update(['trader_id' => $trader->id]);
-                    $updated++;
-                } else {
+                    $trader ??= filled($data['trader_id'] ?? null)
+                        ? Trader::findOrFail($data['trader_id'])
+                        : (TraderAlias::resolve($data['company_name']) ?? Trader::firstOrCreate(['name' => trim($data['company_name'])], ['opening_balance' => 0]));
+
                     $decoded = $this->decodeVin($vin);
                     $vehicle = Vehicle::create([
                         'trader_id' => $trader->id,
@@ -109,18 +115,18 @@ class DocumentScanController extends Controller
                     $created++;
                 }
 
-                $source = $data['source_files'][$item['document_index']] ?? null;
-                if ($source && ! $vehicle->attachments()->where('original_name', $source->getClientOriginalName())->where('size', $source->getSize())->exists()) {
+                if (! $vehicle->attachments()->where('original_name', $source->getClientOriginalName())->where('size', $source->getSize())->exists()) {
                     $vehicle->attachments()->create([
                         'original_name' => $source->getClientOriginalName(),
                         'path' => $source->store('vehicle-attachments/'.$vehicle->id),
                         'mime_type' => $source->getMimeType() ?: 'application/octet-stream',
                         'size' => $source->getSize(),
                     ]);
+                    $attached++;
                 }
             }
 
-            return ['created' => $created, 'updated' => $updated, 'trader' => ['id' => $trader->id, 'name' => $trader->name]];
+            return ['created' => $created, 'attached' => $attached, 'skipped' => count($data['items']) - $attached];
         });
 
         return response()->json($summary);

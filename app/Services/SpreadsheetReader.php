@@ -10,6 +10,11 @@ class SpreadsheetReader
 {
     public function rows(string $path, string $extension): array
     {
+        return array_values($this->numberedRows($path, $extension));
+    }
+
+    public function numberedRows(string $path, string $extension): array
+    {
         return strtolower($extension) === 'csv' ? $this->csv($path) : $this->xlsx($path);
     }
 
@@ -24,7 +29,7 @@ class SpreadsheetReader
         $delimiter = substr_count((string) $first, ';') > substr_count((string) $first, ',') ? ';' : ',';
         $rows = [];
         while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
-            $rows[] = array_map(fn ($value) => trim((string) $value), $row);
+            $rows[count($rows) + 1] = array_map(fn ($value) => trim((string) $value), $row);
         }
         fclose($handle);
 
@@ -75,7 +80,9 @@ class SpreadsheetReader
         $sheet = new SimpleXMLElement($sheetXml);
         $rows = [];
         $seenVehicleHeader = false;
+        $line = 0;
         foreach ($sheet->sheetData->row as $row) {
+            $line = (int) $row['r'] ?: $line + 1;
             $values = [];
             foreach ($row->c as $cell) {
                 $reference = (string) $cell['r'];
@@ -98,7 +105,7 @@ class SpreadsheetReader
                     if ($seenVehicleHeader) continue;
                     $seenVehicleHeader = true;
                 }
-                $rows[] = $rowValues;
+                $rows[$line] = $rowValues;
             }
         }
 

@@ -91,8 +91,8 @@ class SpreadsheetImportController extends Controller
             'documents.*' => ['file', 'mimes:pdf', 'max:20480'],
         ]);
         try {
-            $rows = $reader->rows($validated['file']->getRealPath(), $validated['file']->getClientOriginalExtension());
-            [$headers, $dataRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
+            $rows = $reader->numberedRows($validated['file']->getRealPath(), $validated['file']->getClientOriginalExtension());
+            [$headers, $dataRows, $sourceRows] = $type === 'containers' ? $this->containerTable($rows) : $this->vehicleTable($rows);
         } catch (\RuntimeException $exception) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => $exception->getMessage(), 'errors' => ['file' => [$exception->getMessage()]]], 422);
@@ -107,25 +107,35 @@ class SpreadsheetImportController extends Controller
         }
         $duplicateVins = 0;
         $identifierKeys = [];
+        $duplicates = [];
         $owners = [];
         $sheetConsignees = [];
         $sheetCrossings = [];
         $duplicateLabel = $type === 'vehicles' ? 'رقم الشاصي (VIN)' : 'رقم الحاوية';
         $existingMatchLabel = $type === 'vehicles' ? 'شاصي موجود بالنظام' : 'حاوية موجودة بالنظام';
         $changeSummary = ['new' => 0, 'changed' => 0, 'removed' => 0, 'unchanged' => 0, 'details' => []];
-        foreach ($dataRows as $row) {
+        foreach ($dataRows as $index => $row) {
             $data = $this->map($headers, $row);
             $identifier = $type === 'vehicles'
-                ? strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''))
+                ? strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/i', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''))
                 : strtoupper(trim($this->value($data, ['رقمالحاوية', 'containernumber', 'containerno', 'container', 'konteyner']) ?? ''));
-            if ($identifier === '') continue;
-            if (isset($identifierKeys[$identifier])) $duplicateVins++;
-            if ($type === 'vehicles' && strlen($identifier) >= 11 && !isset($identifierKeys[$identifier])) {
+            if ($identifier === '' || ($type === 'vehicles' && strlen($identifier) < 11)) continue;
+            if (isset($identifierKeys[$identifier])) {
+                $duplicateVins++;
+                $duplicates[$identifier] ??= [
+                    'identifier' => $identifier,
+                    'first' => $identifierKeys[$identifier],
+                    'skipped' => [],
+                ];
+                $duplicates[$identifier]['skipped'][] = $sourceRows[$index];
+                continue;
+            }
+            if ($type === 'vehicles') {
                 $owners[$identifier] = $this->value($data, ['الشركة المصدرة', 'التاجر', 'trader', 'owner', 'المالك', 'companyname']);
                 $sheetConsignees[$identifier] = $this->value($data, ['الشركة المستلمة', 'companyname2', 'consignee', 'المستلم']);
                 $sheetCrossings[$identifier] = $this->value($data, ['crosser', 'crossingpoint', 'المعبر']);
             }
-            $identifierKeys[$identifier] = true;
+            $identifierKeys[$identifier] = $sourceRows[$index];
         }
         $existingMatches = [];
         foreach (array_chunk(array_keys($identifierKeys), 400) as $identifierChunk) {
@@ -305,6 +315,7 @@ class SpreadsheetImportController extends Controller
             'total' => count($dataRows),
             'documents' => count($documents),
             'duplicates' => $duplicateVins,
+            'duplicate_details' => array_values($duplicates),
             'duplicate_label' => $duplicateLabel,
             'existing_matches' => count($existingMatches),
             'existing_match_label' => $existingMatchLabel,
@@ -491,7 +502,7 @@ class SpreadsheetImportController extends Controller
         foreach ($rows as $row) {
             $data = $this->map($headers, $row);
             $description = $this->value($data, ['وصف السيارة', 'وصفالسيارة', 'vehicledescription', 'vehicle', 'vehicls', 'car']);
-            $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''));
+            $vin = strtoupper(preg_replace('/[^A-HJ-NPR-Z0-9]/i', '', $this->value($data, ['رقم vin', 'رقمالvin', 'vin', 'رقمالشاصي']) ?? ''));
             $stock = $this->identifier($this->value($data, ['رقمالمخزون', 'stocknumber', 'stock', 'lot']));
             if (strlen($vin) < 11) {
                 $skipped++;
@@ -781,37 +792,37 @@ class SpreadsheetImportController extends Controller
 
     private function vehicleTable(array $rows): array
     {
-        while ($rows !== [] && collect($rows[0])->every(fn ($value) => trim((string) $value) === '')) {
-            array_shift($rows);
+        while ($rows !== [] && collect(reset($rows))->every(fn ($value) => trim((string) $value) === '')) {
+            unset($rows[array_key_first($rows)]);
         }
 
-        $first = $rows[0] ?? [];
+        $first = reset($rows) ?: [];
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
         if ($normalized->contains(fn ($value) => in_array($value, ['vin', 'رقمvin', 'رقمالvin', 'رقمالشاصي', 'stocknumber', 'رقمالمخزون'], true) || ($value === 'vehicls' && $normalized->contains('companyname')))) {
             [$headers, $dataRows] = $this->table($rows);
-            $dataRows = array_values(array_filter(
+            $dataRows = array_filter(
                 $dataRows,
                 fn ($row) => ! (mb_strtoupper(trim((string) ($row[2] ?? ''))) === 'VEHICLS'
                     && mb_strtoupper(trim((string) ($row[3] ?? ''))) === 'VIN'),
-            ));
-            return [$headers, $dataRows];
+            );
+            return [$headers, array_values($dataRows), array_keys($dataRows)];
         }
 
-        return [['vehicledescription', 'vin', 'year', 'stocknumber', 'containernumber', 'trader'], $rows];
+        return [['vehicledescription', 'vin', 'year', 'stocknumber', 'containernumber', 'trader'], array_values($rows), array_keys($rows)];
     }
 
     private function containerTable(array $rows): array
     {
-        while ($rows !== [] && collect($rows[0])->every(fn ($value) => trim((string) $value) === '')) {
-            array_shift($rows);
+        while ($rows !== [] && collect(reset($rows))->every(fn ($value) => trim((string) $value) === '')) {
+            unset($rows[array_key_first($rows)]);
         }
-        $first = $rows[0] ?? [];
+        $first = reset($rows) ?: [];
         $normalized = collect($first)->map(fn ($value) => $this->normalize((string) $value));
         $knownHeaders = ['bookingnumber', 'containernumber', 'consignee', 'blstatus', 'billofladingfilelinks', 'eta', 'nejoumremarks'];
         if ($normalized->intersect($knownHeaders)->count() >= 2) {
             [$headers, $dataRows] = $this->table($rows);
-            $dataRows = array_values(array_filter($dataRows, fn ($row) => collect($row)->contains(fn ($value) => trim((string) $value) !== '')));
-            return [$headers, $dataRows];
+            $dataRows = array_filter($dataRows, fn ($row) => collect($row)->contains(fn ($value) => trim((string) $value) !== ''));
+            return [$headers, array_values($dataRows), array_keys($dataRows)];
         }
 
         throw new \RuntimeException('لم أتعرف على عناوين ملف الحاويات. الأعمدة المتوقعة: Booking Number, Container Number, Consignee, BL STATUS, Bill of Lading file Links, ETA.');
@@ -821,7 +832,8 @@ class SpreadsheetImportController extends Controller
     {
         $headers = [];
         $seen = [];
-        $headerRow = array_shift($rows) ?? [];
+        $headerRow = reset($rows) ?: [];
+        if ($rows) unset($rows[array_key_first($rows)]);
         while ($headerRow !== [] && trim((string) end($headerRow)) === '') array_pop($headerRow);
         foreach ($headerRow as $header) {
             $normalized = $this->normalize((string) $header);
